@@ -61,7 +61,7 @@ CREATE TABLE profiles (
 CREATE TABLE marketing_consents (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
-  purpose TEXT NOT NULL CHECK (purpose IN ('email', 'targeting')),
+  purpose TEXT NOT NULL CHECK (purpose IN ('email', 'targeting', 'episodes', 'news', 'offers')),
   given INTEGER NOT NULL CHECK (given IN (0, 1)),
   wording TEXT NOT NULL,
   created_at INTEGER NOT NULL

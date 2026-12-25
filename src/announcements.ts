@@ -1,0 +1,144 @@
+import { brand } from "../brand/brand";
+import type { Announcement, AnnouncementDraft, Reach } from "../shared/types";
+import { currentTiers, HAS_ACCESS } from "./access";
+import type { Bindings } from "./env";
+import { IS_LIVE } from "./episodes";
+import { type Notice, type Phone, push } from "./push";
+
+/** Cloudflare lets six outside calls run side by side. */
+const AT_ONCE = 6;
+const TRIES = 3;
+const TRY_AGAIN_MS = 5 * 60_000;
+/** Something still not sent this long after it was due is dropped, because it is no longer news. */
+const TOO_LATE_MS = 12 * 3_600_000;
+const KEEP_TRYING_SECONDS = 12 * 3600;
+
+type Who = Pick<AnnouncementDraft, "kind" | "audience" | "topicId">;
+interface Row { id: string; kind: Who["kind"]; audience: Who["audience"]; topic_id: string | null; topic: string | null; episode_id: string | null; title: string; message: string; send_at: number; status: Announcement["status"]; people: number; opened: number; waiting: number }
+
+/** The next moment a phone in this time zone may be disturbed. */
+export function wakingTime(now: number, timeZone: string): number {
+  const { from, until } = brand.quietHours;
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(now);
+  const part = (type: string) => Number(parts.find((one) => one.type === type)!.value);
+  const minutes = part("hour") * 60 + part("minute");
+  const [start, end] = [from * 60, until * 60];
+  const quiet = start > end ? minutes >= start || minutes < end : minutes >= start && minutes < end;
+  return quiet ? now + ((end - minutes + 1440) % 1440) * 60_000 : now;
+}
+
+/** Everyone's newest answer counts, so changing their mind works straight away. */
+const AGREED = `EXISTS (SELECT 1 FROM marketing_consents m WHERE m.user_id = p.user_id AND m.purpose = ? AND m.given = 1
+  AND NOT EXISTS (SELECT 1 FROM marketing_consents later WHERE later.user_id = m.user_id AND later.purpose = m.purpose AND later.id > m.id))`;
+
+/** The phones a notification may go to. Nobody is ever included who hasn't agreed to this kind. */
+function phonesFor({ kind, audience, topicId }: Who, now: number): { from: string; values: (string | number | null)[] } {
+  const rules = [AGREED];
+  const values: (string | number | null)[] = [kind];
+  if (audience === "members" || audience === "free") {
+    rules.push(audience === "members" ? HAS_ACCESS : `NOT ${HAS_ACCESS}`);
+    values.push(now, currentTiers());
+  }
+  if (audience === "topic") {
+    rules.push("EXISTS (SELECT 1 FROM listener_topics t WHERE t.user_id = p.user_id AND t.topic_id = ?)");
+    values.push(topicId);
+    // Choosing offers by what someone likes is targeting, which they agree to separately.
+    if (kind === "offers") {
+      rules.push(AGREED);
+      values.push("targeting");
+    }
+  }
+  return { from: `FROM push_subscriptions p JOIN "user" u ON u."id" = p.user_id WHERE ${rules.join(" AND ")}`, values };
+}
+
+export async function reach(env: Bindings, who: Who): Promise<Reach> {
+  const { from, values } = phonesFor(who, Date.now());
+  const row = await env.MAIN_DB.prepare(`SELECT COUNT(DISTINCT p.user_id) AS people ${from}`).bind(...values).first<Reach>();
+  return { people: row!.people };
+}
+
+export async function listAnnouncements(env: Bindings): Promise<Announcement[]> {
+  const { results } = await env.MAIN_DB.prepare(
+    `SELECT a.*, t.name AS topic,
+       COUNT(DISTINCT CASE WHEN d.sent_at IS NOT NULL THEN d.user_id END) AS people,
+       COUNT(DISTINCT CASE WHEN d.opened_at IS NOT NULL THEN d.user_id END) AS opened,
+       COUNT(DISTINCT CASE WHEN d.claimed_at IS NULL AND d.due_at > ? THEN d.user_id END) AS waiting
+     FROM announcements a LEFT JOIN topics t ON t.id = a.topic_id LEFT JOIN announcement_deliveries d ON d.announcement_id = a.id
+     GROUP BY a.id ORDER BY a.send_at DESC LIMIT 100`,
+  ).bind(Date.now() - TOO_LATE_MS).all<Row>();
+  return results.map((row) => ({
+    id: row.id, kind: row.kind, audience: row.audience, topicId: row.topic_id, topic: row.topic, episodeId: row.episode_id,
+    title: row.title, message: row.message, sendAt: row.send_at, status: row.status, people: row.people, opened: row.opened, waiting: row.waiting,
+  }));
+}
+
+/** Works out who gets each notification that has come due, and when, letting people sleep. */
+async function start(env: Bindings, now: number): Promise<void> {
+  const { results } = await env.MAIN_DB.prepare("SELECT id, kind, audience, topic_id FROM announcements WHERE status = 'scheduled' AND send_at <= ?")
+    .bind(now).all<Pick<Row, "id" | "kind" | "audience" | "topic_id">>();
+  for (const { id, kind, audience, topic_id } of results) {
+    const { from, values } = phonesFor({ kind, audience, topicId: topic_id }, now);
+    const { results: zones } = await env.MAIN_DB.prepare(`SELECT DISTINCT p.time_zone ${from}`).bind(...values).all<{ time_zone: string }>();
+    const due = Object.fromEntries(zones.map(({ time_zone }) => [time_zone, wakingTime(now, time_zone)]));
+    await env.MAIN_DB.batch([
+      env.MAIN_DB.prepare(
+        `INSERT OR IGNORE INTO announcement_deliveries (id, announcement_id, user_id, endpoint, due_at)
+         SELECT lower(hex(randomblob(16))), ?, p.user_id, p.endpoint, (SELECT value FROM json_each(?) WHERE key = p.time_zone)
+         ${from} AND EXISTS (SELECT 1 FROM json_each(?) WHERE key = p.time_zone) AND EXISTS (SELECT 1 FROM announcements WHERE id = ? AND status = 'scheduled')`,
+      ).bind(id, JSON.stringify(due), ...values, JSON.stringify(due), id),
+      env.MAIN_DB.prepare("UPDATE announcements SET status = 'sending' WHERE id = ? AND status = 'scheduled'").bind(id),
+    ]);
+  }
+}
+
+interface Delivery extends Phone { id: string; attempts: number; title: string; message: string; episode_id: string | null }
+
+async function deliverDue(env: Bindings, now: number): Promise<void> {
+  const db = env.MAIN_DB;
+  const { results: claimed } = await db.prepare(
+    `UPDATE announcement_deliveries SET claimed_at = ?1, attempts = attempts + 1 WHERE id IN (
+       SELECT id FROM announcement_deliveries WHERE claimed_at IS NULL AND due_at <= ?1 AND due_at > ?2 ORDER BY due_at LIMIT ?3) RETURNING id`,
+  ).bind(now, now - TOO_LATE_MS, Number(env.NOTIFICATIONS_PER_RUN)).all<{ id: string }>();
+  if (claimed.length === 0) return;
+  // A phone that has since signed out, or been passed to someone else, is left out here.
+  const { results: waiting } = await db.prepare(
+    `SELECT d.id, d.attempts, p.endpoint, p.p256dh, p.auth, a.title, a.message,
+       (SELECT e.id FROM episodes e JOIN shows s ON s.id = e.show_id WHERE e.id = a.episode_id AND ${IS_LIVE}) AS episode_id
+     FROM announcement_deliveries d JOIN announcements a ON a.id = d.announcement_id
+     JOIN push_subscriptions p ON p.endpoint = d.endpoint AND p.user_id = d.user_id
+     WHERE a.status = 'sending' AND d.id IN (SELECT value FROM json_each(?))`,
+  ).bind(now, JSON.stringify(claimed.map(({ id }) => id))).all<Delivery>();
+
+  const outcomes: Record<"sent" | "gone" | "failed", Delivery[]> = { sent: [], gone: [], failed: [] };
+  const passes = new Map<string, Promise<string>>();
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    for (let next = waiting.shift(); next; next = waiting.shift()) {
+      const outcome = await push(env, next, toNotice(next.title, next.message, next.episode_id, next.id), now, KEEP_TRYING_SECONDS, passes).catch((error) => {
+        console.error("Notification failed:", error);
+        return "failed" as const;
+      });
+      outcomes[outcome].push(next);
+    }
+  }));
+  const ids = (list: Delivery[]) => JSON.stringify(list.map(({ id }) => id));
+  await db.batch([
+    db.prepare("UPDATE announcement_deliveries SET sent_at = ? WHERE id IN (SELECT value FROM json_each(?))").bind(now, ids(outcomes.sent)),
+    db.prepare("UPDATE announcement_deliveries SET claimed_at = NULL, due_at = ? WHERE id IN (SELECT value FROM json_each(?))")
+      .bind(now + TRY_AGAIN_MS, ids(outcomes.failed.filter(({ attempts }) => attempts < TRIES))),
+    db.prepare("DELETE FROM push_subscriptions WHERE endpoint IN (SELECT value FROM json_each(?))").bind(JSON.stringify(outcomes.gone.map(({ endpoint }) => endpoint))),
+  ]);
+}
+
+/** Runs every minute, and as soon as the owner taps Send. */
+export async function sendAnnouncements(env: Bindings, now: number): Promise<void> {
+  await start(env, now);
+  await deliverDue(env, now);
+}
+
+export function toNotice(title: string, body: string, episodeId: string | null, deliveryId?: string): Notice {
+  return { title, body, path: `${episodeId ? `/episode/${episodeId}` : "/"}${deliveryId ? `?n=${deliveryId}` : ""}` };
+}
+
+/** Turning a kind off also stops anything of that kind already on its way to them. */
+export const stopWaiting = (db: D1Database, userId: string, kind: string) =>
+  db.prepare("DELETE FROM announcement_deliveries WHERE user_id = ? AND claimed_at IS NULL AND announcement_id IN (SELECT id FROM announcements WHERE kind = ?)").bind(userId, kind);

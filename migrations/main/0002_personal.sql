@@ -20,9 +20,13 @@ CREATE TABLE reminders (
 );
 CREATE INDEX reminders_due_idx ON reminders (sent_at, remind_at);
 
--- A phone or browser that agreed to notifications. The endpoint is the address its maker gave us.
+-- A phone or browser that agreed to notifications. The endpoint is the address its maker gave us, and only
+-- that phone can read what is locked with p256dh and auth. The time zone is so nobody is woken at night.
 CREATE TABLE push_subscriptions (
   endpoint TEXT PRIMARY KEY,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  time_zone TEXT NOT NULL,
   user_id TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
   created_at INTEGER NOT NULL
 );

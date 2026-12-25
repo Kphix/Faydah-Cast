@@ -76,6 +76,12 @@ nav .brand { display: none; }
 .tabs { flex: 1; min-width: 0; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); }
 .tabs a { flex: 1; display: grid; place-items: center; min-height: 44px; border-radius: 10px; color: var(--soft); font-weight: 600; text-decoration: none; }
 .tabs a[aria-current] { background: var(--accent); color: var(--on-accent); }
+.admin-tabs { margin-bottom: 24px; }
+.admin-tabs a { padding: 0 4px; font-size: 0.875rem; }
+.steps { padding-left: 22px; }
+.steps li { margin: 10px 0; }
+.notice { display: grid; gap: 2px; margin: 20px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); }
+.notice small { color: var(--soft); }
 .reflected { margin-top: 28px; }
 .reflected header { display: flex; align-items: center; gap: 12px; }
 .reflected h2 { margin: 0; font-size: 1.05rem; }

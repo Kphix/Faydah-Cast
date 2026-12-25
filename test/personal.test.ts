@@ -5,7 +5,7 @@ import { publicKey } from "../src/push";
 import { sendDueReminders } from "../src/reminders";
 import { nightly } from "../src/stats";
 import { sunIsUp, timeOfDay } from "../web/src/dawn";
-import { addEpisode, call, count, DURATION_MS, env, OWNER, signIn } from "./helpers";
+import { addEpisode, call, count, PHONE_KEYS, DURATION_MS, env, OWNER, signIn } from "./helpers";
 
 const DAY = 86_400_000;
 const send = (path: string, method: string, cookie: string, body: unknown = {}) => call(`/api${path}`, { method, cookie, body });
@@ -109,10 +109,10 @@ describe("reminders", () => {
     expect((await read("/library", ada)).reminders).toHaveLength(0);
   });
 
-  it("wakes the phone with a valid signature and no content, and falls back to email when the phone is gone", async () => {
+  it("sends the phone a signed and locked message, and falls back to email when the phone is gone", async () => {
     const [id, ada] = [await addEpisode(), await signIn("ada@example.com")];
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    await send("/phones", "POST", ada, { endpoint: phone });
+    await send("/phones", "POST", ada, { endpoint: phone, ...PHONE_KEYS });
     let status = 201;
     const calls: Request[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => { calls.push(new Request(input as string, init as RequestInit)); return new Response(null, { status }); });
@@ -120,7 +120,8 @@ describe("reminders", () => {
     await send(`/reminders/${id}`, "PUT", ada, { at });
     await sendDueReminders(env, at);
     expect(calls).toHaveLength(1);
-    expect(await calls[0]!.text()).toBe("");
+    expect(calls[0]!.headers.get("content-encoding")).toBe("aes128gcm");
+    expect(await calls[0]!.text()).not.toContain("An episode");
     const [, pass, key] = /^vapid t=([^,]+), k=(.+)$/.exec(calls[0]!.headers.get("authorization")!)!;
     expect(key).toBe(publicKey(env));
     const [head, claims, signature] = pass!.split(".");
@@ -140,7 +141,7 @@ describe("reminders", () => {
   it("never sends to an address that isn't a real push service", async () => {
     const ada = await signIn("ada@example.com");
     for (const endpoint of ["https://evil.example/x", "http://web.push.apple.com/x", "https://web.push.apple.com.evil.example/", "https://localhost/", "https://web.push.apple.com:8443/x", "nonsense"]) {
-      expect((await send("/phones", "POST", ada, { endpoint })).status, endpoint).toBe(400);
+      expect((await send("/phones", "POST", ada, { endpoint, ...PHONE_KEYS })).status, endpoint).toBe(400);
     }
   });
 });
@@ -248,7 +249,7 @@ describe("feedback, names and invitations", () => {
     const [id, ada] = [await addEpisode(), await signIn("ada@example.com")];
     await send(`/favourites/${id}`, "PUT", ada);
     await send(`/reminders/${id}`, "PUT", ada, { at: Date.now() + DAY });
-    await send("/phones", "POST", ada, { endpoint: "https://fcm.googleapis.com/x" });
+    await send("/phones", "POST", ada, { endpoint: "https://fcm.googleapis.com/x", ...PHONE_KEYS });
     brand.features.freeReflections = true;
     expect((await send(`/episodes/${id}/reflections`, "POST", ada, { positionMs: 0, message: "x" })).status).toBe(201);
     await send("/feedback", "POST", ada, { message: "x" });

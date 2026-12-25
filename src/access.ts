@@ -8,11 +8,16 @@ const levelOf = (tier: string) => brand.tiers.findIndex((one) => one.id === tier
 
 /**
  * Whether member extras and paid episodes are open to someone. The owner has everything.
- * When payments arrive, a listener's access is the highest of what they pay for and what they were given.
+ * When payments arrive, change HAS_ACCESS below as well: a listener's access is the highest of what they pay for and what they were given.
  */
 export function isPaying(listener: Listener): boolean {
   return listener.isAdmin || (listener.access !== null && levelOf(listener.access.tier) > 0);
 }
+
+/** The same rule as isPaying, for choosing many listeners at once. Takes the current time and currentTiers(), with "user" as u. */
+export const HAS_ACCESS = `EXISTS (SELECT 1 FROM given_access g WHERE g.email = u."email"
+  AND (g.expires_at IS NULL OR g.expires_at > ?) AND g.tier IN (SELECT value FROM json_each(?)))`;
+export const currentTiers = () => JSON.stringify(brand.tiers.map(({ id }) => id));
 
 /** What the owner gave this address, if it hasn't ended. */
 export async function accessGivenTo(db: D1Database, email: string): Promise<MyAccess | null> {

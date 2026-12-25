@@ -16,10 +16,12 @@
     { "binding": "LISTENING_DB", "database_name": "faydah-cast-listening", "database_id": "00000000-0000-0000-0000-000000000002", "migrations_dir": "migrations/listening" }
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "faydah-cast-media" }],
-  "triggers": { "crons": ["10 8 * * *", "*/5 * * * *"] },
+  "triggers": { "crons": ["10 8 * * *", "* * * * *"] },
   "vars": {
     "BASE_URL": "http://localhost:8787",
     "EMAIL_FROM": "",
-    "DAILY_CODE_LIMIT": "90"
+    "DAILY_CODE_LIMIT": "90",
+    // How many phones to notify each minute. The free Cloudflare plan can't go much higher. On the paid plan, use 500.
+    "NOTIFICATIONS_PER_RUN": "15"
   }
 }

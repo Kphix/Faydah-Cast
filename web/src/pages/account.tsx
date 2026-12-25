@@ -192,6 +192,9 @@ export function Account() {
       <label class="check"><input type="checkbox" checked={who.emailConsent} onChange={(event) => choose("email", event.currentTarget.checked)} />{EMAIL_CONSENT}</label>
       {brand.features.targeting && <label class="check"><input type="checkbox" checked={who.targetingConsent} onChange={(event) => choose("targeting", event.currentTarget.checked)} />{TARGETING_CONSENT}</label>}
       {error && <Problem message={error} />}
+      <h2>Notifications</h2>
+      <p>Choose what we tell you about on this device.</p>
+      <p><Link to="/notifications" class="quiet">Notifications</Link></p>
       <h2>Install the app</h2>
       <p>On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open your browser's menu, then tap Install app or Add to Home screen.</p>
       <h2>Leave</h2>

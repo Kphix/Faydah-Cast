@@ -2,7 +2,6 @@ import { useState } from "preact/hooks";
 import type { Feedback } from "../../../shared/types";
 import { api } from "../api";
 import { date } from "../format";
-import { Link } from "../router";
 import { useApi } from "../state";
 import { Empty, Loading, Problem, useTitle } from "../ui";
 
@@ -13,7 +12,6 @@ export function AdminFeedbackPage() {
   const mark = (id: number, handled: boolean) => api(`/admin/feedback/${id}`, { method: "PUT", body: { handled } }).then(reload, (failure: Error) => setProblem(failure.message));
   return (
     <>
-      <p><Link to="/admin">Manage</Link></p>
       <h1>Feedback</h1>
       {(error ?? problem) && <Problem message={(error ?? problem)!} retry={reload} />}
       {!data ? !error && <Loading /> : data.length === 0 ? <Empty title="Nothing yet">Messages from listeners will appear here.</Empty> : (

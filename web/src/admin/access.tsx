@@ -3,7 +3,6 @@ import { brand } from "../../../brand/brand";
 import type { GivenAccess } from "../../../shared/types";
 import { api } from "../api";
 import { date } from "../format";
-import { Link } from "../router";
 import { useApi } from "../state";
 import { Empty, Loading, Problem, useTitle } from "../ui";
 
@@ -34,7 +33,6 @@ export function AdminAccessPage() {
   };
   return (
     <>
-      <p><Link to="/admin">Manage</Link></p>
       <h1>Private access</h1>
       <p>Give someone access without payment. If they haven't joined yet, it starts when they sign in with this email. The app doesn't email them, so let them know yourself.</p>
       <form class="narrow" onSubmit={give}>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Episode, Reminder } from "../../shared/types";
 import { api } from "./api";
+import { dayAndTime, fieldTime } from "./format";
 import { library, refreshLibrary } from "./library";
 import { allowNotifications, needsInstalling, prepareNotifications } from "./notify";
 import { goSignIn, Link } from "./router";
@@ -8,7 +9,7 @@ import { me } from "./state";
 import { Icon, Problem } from "./ui";
 
 const HOUR_MS = 3_600_000;
-const when = (time: number | Date) => new Date(time).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const when = (time: number | Date) => dayAndTime(Number(time));
 
 function at(now: Date, daysAhead: number, hour: number): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead, hour);
@@ -23,9 +24,6 @@ function choices(now: Date): [string, Date][] {
     ["Tomorrow evening", at(now, 1, 20)],
   ];
 }
-
-/** The value a date and time field expects, in the listener's own time. */
-const fieldValue = (time: Date) => new Date(time.getTime() - time.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 async function remove(id: string) {
   await api(`/reminders/${id}`, { method: "DELETE" });
@@ -60,7 +58,7 @@ export function RemindMe({ episode }: { episode: Episode }) {
     const notified = await allowNotifications(); // First, while the tap still counts.
     await api(`/reminders/${episode.id}`, { method: "PUT", body: { at: time.getTime() } });
     await refreshLibrary();
-    setDone(`${when(time)}. ${notified ? "We'll send a notification to this device." : `We'll email you.${needsInstalling() ? " To get a notification instead, add the app to your Home Screen from your Account page, then set reminders there." : ""}`}`);
+    setDone(`${when(time)}. ${notified ? "We'll send a notification to this device." : `We'll email you.${needsInstalling() ? " To get a notification instead, see Notifications on your Account page." : ""}`}`);
   });
 
   return (
@@ -73,7 +71,7 @@ export function RemindMe({ episode }: { episode: Episode }) {
             {current && <p class="meta">Set for {when(current.remindAt)}. Pick another time to change it.</p>}
             {choices(now).map(([label, time]) => <button key={label} class="quiet" onClick={() => set(time)}>{label}<span>{time.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span></button>)}
             <form class="inline" onSubmit={(event) => { event.preventDefault(); void set(new Date(custom)); }}>
-              <label>Another time<input type="datetime-local" required min={fieldValue(now)} value={custom} onInput={(event) => setCustom(event.currentTarget.value)} /></label>
+              <label>Another time<input type="datetime-local" required min={fieldTime(now)} value={custom} onInput={(event) => setCustom(event.currentTarget.value)} /></label>
               <button class="primary">Set</button>
             </form>
           </div>

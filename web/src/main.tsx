@@ -4,15 +4,21 @@ import "./styles.css";
 import { render } from "preact";
 import { useEffect } from "preact/hooks";
 import { brand } from "../../brand/brand";
-import { AdminEpisodePage, AdminHome, AdminShowPage } from "./admin/admin";
+import { AdminEpisodePage, AdminShowPage, AdminShowsPage } from "./admin/admin";
 import { AdminFeedbackPage } from "./admin/feedback";
 import { AdminAccessPage } from "./admin/access";
+import { DashboardPage } from "./admin/dashboard";
+import { AdminMembersPage } from "./admin/members";
+import { AdminNotificationsPage } from "./admin/notifications";
+import { AdminTabs } from "./admin/tabs";
 import { AdminTopicsPage } from "./admin/topics";
 import { StatsPage } from "./admin/stats";
 import { Account, rememberSource, SignIn, Welcome } from "./pages/account";
 import { EpisodePage, Home, LibraryPage, ShowPage } from "./pages/listen";
 import { FeedbackPage } from "./pages/feedback";
 import { InvocationsPage } from "./pages/invocations";
+import { NotificationsPage } from "./pages/notifications";
+import { countOpening, refreshPhone } from "./notify";
 import { Privacy } from "./pages/privacy";
 import { refreshProgress } from "./player";
 import { refreshInvocations } from "./invocations";
@@ -37,9 +43,13 @@ const PAGES: [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JS
   [/^\/sign-in$/, "anyone", () => <SignIn />],
   [/^\/library$/, "listener", () => <LibraryPage />],
   [/^\/account$/, "listener", () => <Account />],
+  [/^\/notifications$/, "listener", () => <NotificationsPage />],
   [/^\/reflections$/, "listener", () => <ReflectionsPage />],
   [/^\/feedback$/, "listener", () => <FeedbackPage />],
-  [/^\/admin$/, "owner", () => <AdminHome />],
+  [/^\/admin$/, "owner", () => <DashboardPage />],
+  [/^\/admin\/shows$/, "owner", () => <AdminShowsPage />],
+  [/^\/admin\/members$/, "owner", () => <AdminMembersPage />],
+  [/^\/admin\/notifications$/, "owner", () => <AdminNotificationsPage />],
   [/^\/admin\/stats$/, "owner", () => <StatsPage />],
   [/^\/admin\/access$/, "owner", () => <AdminAccessPage />],
   [/^\/admin\/topics$/, "owner", () => <AdminTopicsPage />],
@@ -69,7 +79,8 @@ function Page() {
     if (!match) continue;
     if (audience !== "anyone" && !who) return <Redirect to={`/sign-in${next}`} />;
     if (audience === "owner" && !who!.isAdmin) return <NotFound />;
-    return show(match[1] ?? "");
+    const page = show(match[1] ?? "");
+    return audience === "owner" ? <><AdminTabs here={here} />{page}</> : page;
   }
   return <NotFound />;
 }
@@ -96,11 +107,12 @@ function App() {
 }
 
 startLook();
+if (new URLSearchParams(location.search).has("n")) history.replaceState(null, "", countOpening(location.href));
 rememberSource();
 render(<App />, document.getElementById("app")!);
 
 // If this fails they are most likely offline. Show the public pages, which explain that themselves.
-refreshMe().then(() => Promise.all([refreshProgress(), refreshLibrary(), refreshReflections()])).catch(() => me.get() === undefined && me.set(null));
+refreshMe().then(() => Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshPhone().catch((error) => console.warn("Notifications not refreshed:", error))])).catch(() => me.get() === undefined && me.set(null));
 refreshInvocations().catch((error) => console.warn("Invocations not loaded:", error));
 void letGo(); // A track held for repeating last time, if the app was closed part-way.
 document.addEventListener("visibilitychange", () => {
@@ -109,6 +121,6 @@ document.addEventListener("visibilitychange", () => {
 });
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   void navigator.serviceWorker.register("/sw.js");
-  // A tapped reminder opens its episode in the window that is already open.
-  navigator.serviceWorker.addEventListener("message", (event) => { if (typeof event.data?.open === "string") go(event.data.open); });
+  // A tapped notification opens its page in the window that is already open.
+  navigator.serviceWorker.addEventListener("message", (event) => { if (typeof event.data?.open === "string") go(countOpening(event.data.open)); });
 }

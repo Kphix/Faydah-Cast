@@ -2,11 +2,12 @@ import type { Reminder } from "../shared/types";
 import { sendReminder } from "./email";
 import type { Bindings } from "./env";
 import { EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, toEpisode } from "./episodes";
-import { wake } from "./push";
+import { type Phone, push } from "./push";
 
 /** Kept small because each run may only make a limited number of outside calls. */
-const PER_RUN = 15;
+const PER_RUN = 10;
 const PHONES_PER_LISTENER = 2;
+const KEEP_TRYING_SECONDS = 3600;
 /** A reminder that still can't be sent this long after its time is dropped. It stays visible in the app. */
 const GIVE_UP_AFTER_MS = 2 * 3_600_000;
 
@@ -20,21 +21,15 @@ export async function listReminders(env: Bindings, userId: string): Promise<Remi
   return results.map(toReminder);
 }
 
-/** The reminders a phone may just have been woken for. */
-export async function justSent(env: Bindings, userId: string): Promise<Reminder[]> {
-  const now = Date.now();
-  const { results } = await env.MAIN_DB.prepare(`${REMINDERS} AND r.sent_at > ? ORDER BY r.sent_at DESC LIMIT 5`).bind(now, userId, now - 3_600_000).all<ReminderRow>();
-  return results.map(toReminder);
-}
-
 async function deliver(env: Bindings, userId: string, email: string, episode: EpisodeRow, now: number): Promise<boolean> {
-  const { results: phones } = await env.MAIN_DB.prepare("SELECT endpoint FROM push_subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?")
-    .bind(userId, PHONES_PER_LISTENER).all<{ endpoint: string }>();
+  const { results: phones } = await env.MAIN_DB.prepare("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?")
+    .bind(userId, PHONES_PER_LISTENER).all<Phone>();
   let reached = false;
-  for (const { endpoint } of phones) {
-    const outcome = await wake(env, endpoint, now);
+  const notice = { title: episode.title, body: `You asked to be reminded. From ${episode.show_title}.`, path: `/episode/${episode.id}` };
+  for (const phone of phones) {
+    const outcome = await push(env, phone, notice, now, KEEP_TRYING_SECONDS);
     if (outcome === "sent") reached = true;
-    if (outcome === "gone") await env.MAIN_DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").bind(endpoint).run();
+    if (outcome === "gone") await env.MAIN_DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").bind(phone.endpoint).run();
   }
   return reached || sendReminder(env, email, episode.title, `${env.BASE_URL}/episode/${episode.id}`);
 }

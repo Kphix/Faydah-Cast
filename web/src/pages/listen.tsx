@@ -5,7 +5,7 @@ import { date, length } from "../format";
 import { Greeting } from "../Greeting";
 import { library, MarkButton, refreshLibrary } from "../library";
 import { HomeTabs } from "../HomeTabs";
-import { LookSuggestion } from "../LookPanel";
+import { HomeCard } from "./notifications";
 import { ReminderRow, RemindMe } from "../reminders";
 import { usual } from "../repeat";
 import { Link } from "../router";
@@ -38,7 +38,7 @@ export function Home() {
         </section>
       )}
       <HomeTabs here="/" />
-      {who && <LookSuggestion />}
+      {who && <HomeCard listened={mine.history.length > 0} />}
       {who && brand.features.greetings && <Greeting name={who.name} />}
       {who && <UpgradeInvite />}
       <Row title="You asked to be reminded" episodes={due} />

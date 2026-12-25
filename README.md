@@ -51,12 +51,14 @@ The privacy notice is in `web/src/pages/privacy.tsx`. Update it whenever the app
    ```
 2. Copy the two database ids into `wrangler.jsonc`. Set `BASE_URL` to the app's address and `EMAIL_FROM` to a sender on a domain verified in Resend.
 3. Fill in `businessName` and `contactEmail` in `brand/brand.ts`.
-4. Run `npx wrangler secret put` for `BETTER_AUTH_SECRET` (a long random string), `ADMIN_EMAILS` and `RESEND_API_KEY`. For reminders by phone notification, run `npm run push-key` and save what it prints as `PUSH_KEY`. Without it, reminders go by email.
+4. Run `npx wrangler secret put` for `BETTER_AUTH_SECRET` (a long random string), `ADMIN_EMAILS` and `RESEND_API_KEY`. For phone notifications, run `npm run push-key` and save what it prints as `PUSH_KEY`. Without it, reminders go by email and the Notifications page in Manage can't send. Keep the same key afterwards: a new one disconnects every phone.
 5. Run `npm run db:remote`, then `npm run deploy`.
 
 `DAILY_CODE_LIMIT` keeps sign-in emails under Resend's free allowance. Raise it when you move to a paid email plan.
 
-Two scheduled jobs are set in `wrangler.jsonc`: one sends reminders every five minutes, and one prepares the stats each night.
+On the paid Cloudflare plan, raise `NOTIFICATIONS_PER_RUN` in `wrangler.jsonc` to 500 so notifications to many people go out faster.
+
+Two scheduled jobs are set in `wrangler.jsonc`: one sends reminders and notifications every minute, and one prepares the stats each night.
 
 ## Make a copy for another business
 

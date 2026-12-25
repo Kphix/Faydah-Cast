@@ -1,16 +1,20 @@
 import { Hono } from "hono";
-import { EMAIL_CONSENT, NOTICE_VERSION, TARGETING_CONSENT } from "../../brand/wording";
+import { EMAIL_CONSENT, EPISODES_CONSENT, NEWS_CONSENT, NOTICE_VERSION, NOTIFICATIONS_ASK, OFFERS_CONSENT, TARGETING_CONSENT } from "../../brand/wording";
 import { brand } from "../../brand/brand";
 import type { Me } from "../../shared/types";
 import { forgetGiven, isPaying } from "../access";
+import { stopWaiting } from "../announcements";
 import { readyListener, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { fail, readJson, text } from "../util";
 
 const MAX_NAME = 40;
 
-type Purpose = "email" | "targeting";
-const WORDING: Record<Purpose, string> = { email: EMAIL_CONSENT, targeting: TARGETING_CONSENT };
+type Purpose = "email" | "targeting" | "episodes" | "news" | "offers";
+const WORDING: Record<Purpose, string> = { email: EMAIL_CONSENT, targeting: TARGETING_CONSENT, 
+  // For these, what they read before turning notifications on is part of what they agreed to.
+  episodes: `${NOTIFICATIONS_ASK} ${EPISODES_CONSENT}.`, news: `${NOTIFICATIONS_ASK} ${NEWS_CONSENT}.`, offers: `Send me notifications: ${OFFERS_CONSENT}.`,
+};
 
 async function consents(c: AppContext, userId: string): Promise<Record<Purpose, boolean>> {
   const { results } = await c.env.MAIN_DB.prepare(
@@ -18,7 +22,7 @@ async function consents(c: AppContext, userId: string): Promise<Record<Purpose, 
      WHERE id IN (SELECT MAX(id) FROM marketing_consents WHERE user_id = ? GROUP BY purpose)`,
   ).bind(userId).all<{ purpose: Purpose; given: number }>();
   const given = (purpose: Purpose) => results.some((row) => row.purpose === purpose && row.given === 1);
-  return { email: given("email"), targeting: given("targeting") };
+  return { email: given("email"), targeting: given("targeting"), episodes: given("episodes"), news: given("news"), offers: given("offers") };
 }
 
 function recordConsent(c: AppContext, userId: string, purpose: Purpose, given: boolean) {
@@ -38,7 +42,7 @@ export const account = new Hono<AppEnv>()
     const choice = await consents(c, listener.id);
     const me: Me = {
       email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready, name: listener.name,
-      emailConsent: choice.email, targetingConsent: choice.targeting,
+      emailConsent: choice.email, targetingConsent: choice.targeting, episodesConsent: choice.episodes, newsConsent: choice.news, offersConsent: choice.offers,
       paying: isPaying(listener), access: listener.access, font: isPaying(listener) ? listener.font : null,
     };
     return c.json(me);
@@ -63,8 +67,13 @@ export const account = new Hono<AppEnv>()
   .put("/me/consents", async (c) => {
     const listener = signedIn(c);
     const body = await readJson(c);
-    if (body.purpose !== "email" && !(body.purpose === "targeting" && brand.features.targeting)) fail(400, "That request was not understood.");
-    await recordConsent(c, listener.id, body.purpose, yesOrNo(body.given)).run();
+    const purpose = (Object.keys(WORDING) as Purpose[]).find((one) => one === body.purpose);
+    if (!purpose || (purpose === "targeting" && !brand.features.targeting)) fail(400, "That request was not understood.");
+    const given = yesOrNo(body.given);
+    await c.env.MAIN_DB.batch([
+      recordConsent(c, listener.id, purpose, given),
+      ...(given ? [] : [stopWaiting(c.env.MAIN_DB, listener.id, purpose)]),
+    ]);
     return c.json({ ok: true });
   })
   .put("/me/name", async (c) => {

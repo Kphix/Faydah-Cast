@@ -1,7 +1,6 @@
 import { useState } from "preact/hooks";
 import type { Topic } from "../../../shared/types";
 import { api } from "../api";
-import { Link } from "../router";
 import { useApi } from "../state";
 import { Loading, Problem, useTitle } from "../ui";
 import { NewItem } from "./admin";
@@ -14,7 +13,6 @@ export function AdminTopicsPage() {
   const remove = (id: string) => api(`/admin/topics/${id}`, { method: "DELETE" }).then(() => { setRemoving(null); reload(); }, (failure: Error) => setProblem(failure.message));
   return (
     <>
-      <p><Link to="/admin">Manage</Link></p>
       <h1>Topics</h1>
       <p>Add topics here, then tick them on each episode. Listeners choose their favourites when they join, and we recommend episodes to match.</p>
       <NewItem label="New topic" button="Add topic" maxLength={40} create={async (name) => { await api("/admin/topics", { method: "POST", body: { name } }); reload(); }} />

@@ -26,15 +26,15 @@ export function NewItem({ label, button, create, maxLength = 200 }: { label: str
   );
 }
 
-export function AdminHome() {
-  useTitle("Manage");
+export function AdminShowsPage() {
+  useTitle("Shows");
   const { data: shows, error, reload } = useApi<AdminShow[]>("/admin/shows");
   const [preview, setPreview] = useState(false);
   if (error) return <Problem message={error} retry={reload} />;
   if (!shows) return <Loading />;
   return (
     <>
-      <header class="split"><h1>Manage</h1><div class="actions"><Link to="/admin/stats" class="quiet">See listening stats</Link><Link to="/admin/access" class="quiet">Private access</Link><Link to="/admin/topics" class="quiet">Topics</Link><Link to="/admin/feedback" class="quiet">Read feedback</Link><button class="quiet" onClick={() => setPreview(true)}>Preview upgrade pop-up</button></div></header>
+      <header class="split"><h1>Shows</h1><button class="quiet" onClick={() => setPreview(true)}>Preview upgrade pop-up</button></header>
       {preview && <InviteCard invite={{ kind: "fewLeft", left: 3, written: 7 }} onAnswer={() => setPreview(false)} />}
       <ul class="episodes">
         {shows.map((show) => (
@@ -79,7 +79,7 @@ export function AdminShowPage({ id }: { id: string }) {
   const { title, description, published, isInvocations } = form;
   return (
     <>
-      <p><Link to="/admin">All shows</Link></p>
+      <p><Link to="/admin/shows">All shows</Link></p>
       <form class="stack" onSubmit={(event) => {
         event.preventDefault();
         void run(() => api(`/admin/shows/${id}`, { method: "PUT", body: { title, description, published, isInvocations } }), "Saved.");

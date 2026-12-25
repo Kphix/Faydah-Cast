@@ -9,6 +9,10 @@ export interface Me {
   name: string | null;
   emailConsent: boolean;
   targetingConsent: boolean;
+  /** Which notifications they agreed to, besides the reminders they set. */
+  episodesConsent: boolean;
+  newsConsent: boolean;
+  offersConsent: boolean;
   /** Whether member extras are open to them. */
   paying: boolean;
   /** What they were given privately, or null. */
@@ -168,3 +172,53 @@ export interface Stats {
   daily: { day: string; plays: number; minutes: number }[];
   episodes: EpisodeStats[];
 }
+
+/** A notification the owner writes. */
+export interface AnnouncementDraft {
+  kind: "episodes" | "news" | "offers";
+  audience: "everyone" | "free" | "members" | "topic";
+  topicId: string | null;
+  /** What a tap opens. null is the home page. */
+  episodeId: string | null;
+  title: string;
+  message: string;
+}
+
+export interface Reach { people: number }
+
+export interface Announcement extends AnnouncementDraft, Reach {
+  id: string;
+  topic: string | null;
+  sendAt: number;
+  status: "scheduled" | "sending" | "cancelled";
+  opened: number;
+  /** People it hasn't gone to yet, usually because it is night where they are. */
+  waiting: number;
+}
+
+export interface AnnouncementPage {
+  /** False until the app has its notification key. */
+  ready: boolean;
+  sent: Announcement[];
+  /** What a tap can open, newest first. */
+  episodes: { id: string; title: string; publishAt: number }[];
+}
+
+/** Someone with an account, as the owner sees them. What they write in reflections is never part of this. */
+export interface Member {
+  id: string;
+  email: string;
+  name: string | null;
+  joinedAt: number;
+  access: MyAccess | null;
+  /** The rest is added up overnight. */
+  lastActiveAt: number | null;
+  minutes: number;
+  finished: number;
+  emailConsent: boolean;
+  notifications: boolean;
+}
+
+export interface MemberPage { total: number; members: Member[] }
+
+export interface Dashboard { accounts: number; newThisWeek: number; withAccess: number; reachable: number; feedbackThisWeek: number }

@@ -1,0 +1,50 @@
+import type { Dashboard, Stats } from "../../../shared/types";
+import { percent } from "../format";
+import { Link } from "../router";
+import { useApi } from "../state";
+import { Loading, Problem, useTitle } from "../ui";
+import { DailyChart } from "./stats";
+
+export function DashboardPage() {
+  useTitle("Dashboard");
+  const people = useApi<Dashboard>("/admin/dashboard");
+  const stats = useApi<Stats>("/admin/stats?days=30");
+  const error = people.error ?? stats.error;
+  if (error) return <Problem message={error} retry={() => { people.reload(); stats.reload(); }} />;
+  if (!people.data || !stats.data) return <Loading />;
+  const { accounts, newThisWeek, withAccess, reachable, feedbackThisWeek } = people.data;
+  const { playsToday, minutes, activeListeners, daily, episodes } = stats.data;
+  const figure = (label: string, value: number) => <div><dt>{label}</dt><dd>{value.toLocaleString()}</dd></div>;
+  return (
+    <>
+      <h1>Dashboard</h1>
+      <p class="meta">Only you can open this area.</p>
+      <h2>Listening</h2>
+      <dl class="figures">{figure("Plays today", playsToday)}{figure("Listeners, 30 days", activeListeners)}{figure("Minutes, 30 days", minutes)}</dl>
+      <DailyChart daily={daily} />
+      {episodes.length > 0 && (
+        <>
+          <h2>Finished most</h2>
+          <ul class="episodes">
+            {episodes.slice(0, 3).map((episode) => (
+              <li class="episode" key={episode.episodeId}><div class="about"><Link to={`/admin/episode/${episode.episodeId}`} class="name">{episode.title}</Link><p class="meta">{percent(episode.finishRate)} finished · {episode.minutes.toLocaleString()} minutes heard</p></div></li>
+            ))}
+          </ul>
+        </>
+      )}
+      <div class="actions"><Link to="/admin/stats" class="quiet">See all stats</Link></div>
+      <h2>People</h2>
+      <dl class="figures">{figure("Signed up", accounts)}{figure("New this week", newThisWeek)}{figure("Members", withAccess)}{figure("Notifications on", reachable)}{figure("Feedback this week", feedbackThisWeek)}</dl>
+      <div class="actions">
+        <Link to="/admin/notifications" class="quiet">Send a notification</Link>
+        <Link to="/admin/access" class="quiet">Give access</Link>
+        <Link to="/admin/feedback" class="quiet">Read feedback</Link>
+      </div>
+      <h2>Your audio</h2>
+      <div class="actions">
+        <Link to="/admin/shows" class="quiet">Shows and episodes</Link>
+        <Link to="/admin/topics" class="quiet">Topics</Link>
+      </div>
+    </>
+  );
+}

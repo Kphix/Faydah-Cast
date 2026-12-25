@@ -77,3 +77,6 @@ export async function addEpisode({ published = true, showPublished = true, publi
 
 export const count = async (db: D1Database, sql: string, ...values: unknown[]) =>
   (await db.prepare(sql).bind(...values).first<{ n: number }>())!.n;
+
+/** The example phone in RFC 8291, which publishes its private key too. */
+export const PHONE_KEYS = { p256dh: "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", auth: "BTBZMqHH6r4Tts7J_aSIgg" };

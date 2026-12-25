@@ -45,7 +45,7 @@ async function findEpisode(c: AppContext, id: string): Promise<EpisodeRow> {
   return row ?? fail(404, "That episode isn't here.");
 }
 
-function logged(c: AppContext, action: string, target: string) {
+export function logged(c: AppContext, action: string, target: string) {
   return c.env.MAIN_DB.prepare("INSERT INTO admin_log (admin_email, action, target, created_at) VALUES (?, ?, ?, ?)")
     .bind(signedIn(c).email, action, target, Date.now());
 }

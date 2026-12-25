@@ -13,7 +13,8 @@ execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequenc
 const short = new URL(".tmp/short.mp3", import.meta.url).pathname;
 execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=220:duration=3", "-b:a", "128k", short]);
 
-const server = await startServer(8791);
+const pushKey = execFileSync("node", [new URL("../src/make-push-key.mjs", import.meta.url).pathname], { encoding: "utf8" }).trim();
+const server = await startServer(8791, { PUSH_KEY: pushKey });
 const browser = await launch();
 const problems = [];
 
@@ -47,10 +48,11 @@ try {
     assert.deepEqual(await owner.getByRole("checkbox").evaluateAll((boxes) => boxes.map((box) => box.checked)), [false, false]);
     await shot(owner, "welcome");
     await owner.getByRole("button", { name: "Continue" }).click();
-    await owner.getByRole("heading", { name: "Manage", exact: true }).waitFor();
+    await owner.getByRole("heading", { name: "Dashboard" }).waitFor();
   });
 
   await step("owner creates a show with a cover", async () => {
+    await owner.getByRole("link", { name: "Shows and episodes" }).click();
     await owner.getByLabel("New show title").fill("Morning reflections");
     await owner.getByRole("button", { name: "Create show" }).click();
     await owner.getByLabel("Description").fill("Short talks to start the day.");
@@ -223,7 +225,7 @@ try {
   });
 
   await step("the owner adds a dhikr, and the listener repeats it its usual number of times", async () => {
-    await owner.goto(`${server.url}/admin`);
+    await owner.goto(`${server.url}/admin/shows`);
     await owner.getByLabel("New show title").fill("Daily adhkar");
     await owner.getByRole("button", { name: "Create show" }).click();
     await owner.getByLabel("Listeners can see this show").check();
@@ -266,14 +268,14 @@ try {
   });
 
   await step("the owner sees the listen, live and after the nightly job", async () => {
-    await owner.getByRole("link", { name: "Manage" }).click();
+    await owner.getByRole("link", { name: "Manage", exact: true }).click();
     await owner.getByRole("link", { name: "Read feedback" }).click();
     await owner.getByText("More like this, please.").waitFor();
-    await owner.getByRole("link", { name: "Manage" }).first().click();
+    await owner.goto(`${server.url}/admin/shows`);
     await owner.getByRole("button", { name: "Preview upgrade pop-up" }).click();
     await shot(owner, "upgrade");
     await owner.getByRole("button", { name: "Not now" }).click();
-    await owner.getByRole("link", { name: "See listening stats" }).click();
+    await owner.getByRole("link", { name: "Listening", exact: true }).click();
     await owner.getByText("Plays today", { exact: true }).waitFor();
     assert.equal(await owner.locator(".figures dd").first().textContent(), "5");
     // Run the nightly job as if it were tomorrow, so today's listening is included.
@@ -347,7 +349,7 @@ try {
 
   await step("the owner gives the listener access by email, then removes it", async () => {
     await owner.goto(`${server.url}/admin`);
-    await owner.getByRole("link", { name: "Private access" }).click();
+    await owner.getByRole("link", { name: "Access", exact: true }).click();
     await owner.getByLabel("Email").fill("new@example.com");
     await owner.getByRole("button", { name: "Give access" }).click();
     await owner.getByText("hasn't joined yet").waitFor();
@@ -369,6 +371,83 @@ try {
     await listener.reload();
     await listener.getByRole("heading", { name: "Your look" }).waitFor();
     assert.equal(await listener.getByRole("heading", { name: "Fonts" }).count(), 0);
+  });
+
+  await step("a listener turns on notifications, and the owner writes one for later", async () => {
+    // This browser can't reach a real delivery company, so it is given a made-up address that nothing is ever sent to.
+    await listener.addInitScript(() => {
+      const keys = { p256dh: "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", auth: "BTBZMqHH6r4Tts7J_aSIgg" };
+      const phone = { endpoint: "https://fcm.googleapis.com/e2e", toJSON: () => ({ endpoint: phone.endpoint, keys }), unsubscribe: async () => true };
+      let current = null;
+      PushManager.prototype.getSubscription = async () => current;
+      PushManager.prototype.subscribe = async () => (current = phone);
+      let permission = localStorage.getItem("e2e-permission") ?? "default";
+      Object.defineProperty(Notification, "permission", { get: () => permission });
+      Notification.requestPermission = async () => { localStorage.setItem("e2e-permission", "granted"); return (permission = "granted"); };
+    });
+    await listener.goto(server.url);
+    const offer = listener.getByLabel("Notifications", { exact: true });
+    const lookOffer = listener.getByLabel("Suggestion");
+    await offer.or(lookOffer).first().waitFor();
+    if (await lookOffer.count()) await lookOffer.getByRole("button", { name: "Not now" }).click();
+    await offer.getByRole("link", { name: "See how it works" }).click();
+    await listener.getByRole("button", { name: "Turn on notifications" }).waitFor();
+    await shot(listener, "notifications-ask");
+    await listener.getByRole("button", { name: "Turn on notifications" }).click();
+    await listener.getByText("Tell me about").waitFor();
+    await listener.waitForFunction(() => [...document.querySelectorAll("fieldset input")].map((box) => box.checked).join() === "true,true,false");
+    await shot(listener, "notifications-on");
+
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByRole("link", { name: "Send a notification" }).click();
+    await owner.getByLabel("Title").fill("New: Starting with gratitude");
+    await owner.getByRole("textbox", { name: "Message" }).fill("Three small habits for your morning.");
+    await owner.getByLabel("A tap opens").selectOption({ label: "Starting with gratitude" });
+    await owner.getByLabel("When").selectOption("later");
+    await owner.getByLabel("Date and time").fill("2027-06-01T09:00");
+    await owner.getByRole("button", { name: "Continue" }).click();
+    await owner.getByText("It would reach 1 person today").waitFor();
+    await shot(owner, "notification-compose");
+    await owner.getByRole("button", { name: "Schedule it" }).click();
+    await owner.getByText(/^Goes out/).waitFor();
+    await owner.getByRole("button", { name: "Stop New: Starting with gratitude" }).click();
+    await owner.getByText("Stopped before it was sent").waitFor();
+  });
+
+  await step("a notification shows with the app closed, and opens the right page when tapped", async () => {
+    const context = await browser.newContext();
+    await context.grantPermissions(["notifications"], { origin: server.url });
+    const page = await context.newPage();
+    await page.goto(server.url);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    const cdp = await context.newCDPSession(page);
+    const registered = new Promise((resolve) => cdp.on("ServiceWorker.workerRegistrationUpdated", ({ registrations }) => registrations[0] && resolve(registrations[0].registrationId)));
+    await cdp.send("ServiceWorker.enable");
+    const notice = { web_push: 8030, notification: { title: "Assalamu alaikum", body: "A new series starts today.", navigate: `${episodeUrl}?n=abc` } };
+    await cdp.send("ServiceWorker.deliverPushMessage", { origin: server.url, registrationId: await registered, data: JSON.stringify(notice) });
+    const shown = await page.waitForFunction(async () => {
+      const [first] = await (await navigator.serviceWorker.ready).getNotifications();
+      return first && { title: first.title, body: first.body, data: first.data };
+    });
+    assert.deepEqual(await shown.jsonValue(), { title: notice.notification.title, body: notice.notification.body, data: notice.notification.navigate });
+    const counted = page.waitForRequest(/\/api\/opened\/abc$/);
+    await page.goto(notice.notification.navigate);
+    await counted;
+    assert.equal(page.url(), episodeUrl);
+    await context.close();
+  });
+
+  await step("the owner finds a listener in the members list", async () => {
+    await listener.goto(`${server.url}/account`);
+    const email = await listener.locator("main strong").first().textContent();
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByText("Finished most").waitFor();
+    await shot(owner, "dashboard");
+    await owner.getByRole("link", { name: "Members", exact: true }).click();
+    await owner.getByLabel("Find by email or name").fill(email.toUpperCase());
+    await owner.getByText("1 person", { exact: true }).waitFor();
+    await owner.getByText(/Last listened/).waitFor();
+    await shot(owner, "members");
   });
 
   await step("the listener deletes their account", async () => {

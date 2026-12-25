@@ -60,27 +60,33 @@ async function audio(request) {
   });
 }
 
-// The push itself is empty, so ask the app what to show. Something must always be shown, or iPhones withdraw permission.
+// The notification arrives complete, so it shows with the app closed or signed out.
+// Something must always be shown, or iPhones withdraw permission.
 self.addEventListener("push", (event) => {
-  event.waitUntil(
-    fetch("/api/reminders/sent")
-      .then((response) => (response.ok ? response.json() : []))
-      .catch(() => [])
-      .then((reminders) => {
-        const show = (title, body, url) => self.registration.showNotification(title, { body, tag: url, icon: "/icons/icon-192.png", data: url });
-        if (reminders.length === 0) return show("Your listening reminder", "Open the app to see what you saved for now.", "/");
-        return Promise.all(reminders.map((episode) => show(episode.title, `You asked to be reminded. From ${episode.showTitle}.`, `/episode/${episode.id}`)));
-      }),
-  );
+  event.waitUntil(show(event.data));
 });
 
+function show(data) {
+  let notice = { title: "Something new to listen to", body: "Open the app to see it.", navigate: "/" };
+  try {
+    notice = data.json().notification;
+  } catch (error) {
+    console.error("A notification couldn't be read:", error);
+  }
+  return self.registration.showNotification(notice.title, {
+    body: notice.body, icon: "/icons/icon-192.png", tag: notice.navigate, data: notice.navigate,
+    actions: [{ action: "settings", title: "Notification settings" }],
+  });
+}
+
 self.addEventListener("notificationclick", (event) => {
+  const address = event.action === "settings" ? "/notifications" : event.notification.data;
   event.notification.close();
   event.waitUntil(
     self.clients.matchAll({ type: "window" }).then(async ([open]) => {
-      if (!open) return self.clients.openWindow(event.notification.data);
+      if (!open) return self.clients.openWindow(address);
       await open.focus();
-      open.postMessage({ open: event.notification.data });
+      open.postMessage({ open: address });
     }),
   );
 });

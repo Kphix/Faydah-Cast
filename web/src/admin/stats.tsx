@@ -10,7 +10,7 @@ const INVITES: Record<InviteFacts["kind"], string> = { fewLeft: "Few reflections
 const RANGES = [7, 30, 90, 365];
 const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
 
-function DailyChart({ daily }: { daily: Stats["daily"] }) {
+export function DailyChart({ daily }: { daily: Stats["daily"] }) {
   const busiest = Math.max(...daily.map((day) => day.minutes));
   const most = Math.max(1, busiest);
   return (
@@ -61,7 +61,6 @@ export function StatsPage() {
   const { data, error, reload } = useApi<Stats>(`/admin/stats?days=${days}`);
   return (
     <>
-      <p><Link to="/admin">Manage</Link></p>
       <header class="split">
         <h1>Listening stats</h1>
         <label class="picker">Period<select value={days} onChange={(event) => setDays(Number(event.currentTarget.value))}>{RANGES.map((range) => <option key={range} value={range}>Last {range} days</option>)}</select></label>

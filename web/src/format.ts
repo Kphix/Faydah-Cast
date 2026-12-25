@@ -14,3 +14,9 @@ export function length(ms: number): string {
 export const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 export const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
 export const percent = (fraction: number | null) => (fraction === null ? "None yet" : `${Math.round(fraction * 100)}%`);
+
+/** 22 becomes "10 PM", or "22" where people write it that way. */
+export const hour = (value: number) => new Date(2000, 0, 1, value).toLocaleTimeString(undefined, { hour: "numeric" });
+export const dayAndTime = (time: number) => new Date(time).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+/** The value a date and time field expects, in this device's own time. */
+export const fieldTime = (time: Date) => new Date(time.getTime() - time.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
