@@ -109,7 +109,7 @@ export function EpisodePage({ id }: { id: string }) {
         <div>
           <Link to={`/show/${episode.showId}`} class="show-link">{episode.showTitle}</Link>
           <h1>{episode.title}</h1>
-          <p class="meta">{episode.number !== null && `Episode ${episode.number} · `}{!episode.isInvocation && `${date(episode.publishAt)} · `}{length(episode.durationMs)}{episode.usualTimes && ` · usually ${episode.usualTimes} times`}</p>
+          <p class="meta">{episode.number !== null && `Episode ${episode.number} · `}{!episode.isInvocation && `${date(episode.publishAt)} · `}{length(episode.durationMs)}{episode.usualTimes && ` · usually ${episode.usualTimes} times`}{!episode.isFree && " · Members"}</p>
         </div>
       </header>
       <div class="actions">
@@ -126,6 +126,7 @@ export function EpisodePage({ id }: { id: string }) {
         <section class="offer">
           <h2>{share.welcome.title}</h2>
           <p>{share.welcome.about}</p>
+          {!episode.isFree && <p>{share.welcome.members}</p>}
           <ul class="points">{share.welcome.points.map((point) => <li key={point}><Icon name="check" size={20} />{point}</li>)}</ul>
           <div class="actions"><button class="primary" onClick={goSignIn}>{share.welcome.join}</button><Link to="/" class="quiet">{share.welcome.more}</Link></div>
         </section>

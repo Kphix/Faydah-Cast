@@ -8,6 +8,8 @@ export const share = {
   welcome: {
     title: `Welcome to ${brand.name}`,
     about: "Talks, dhikr and reminders to keep you company through the day. Join free with your email, and there's no password to remember.",
+    /** Added when the shared episode isn't free, so nobody joins expecting to play it straight away. */
+    members: "This episode is for members. When you join free, you can listen to all the free ones.",
     points: [
       "Pick up where you stopped, on any device.",
       "Save favourites and set reminders to listen.",
