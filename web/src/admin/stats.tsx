@@ -1,10 +1,12 @@
 import { useState } from "preact/hooks";
+import type { InviteFacts } from "../../../brand/upgrade";
 import type { EpisodeStats, Stats } from "../../../shared/types";
 import { percent } from "../format";
 import { Link } from "../router";
 import { useApi } from "../state";
 import { Empty, Loading, Problem, useTitle } from "../ui";
 
+const INVITES: Record<InviteFacts["kind"], string> = { fewLeft: "Few reflections left", newEpisodes: "New members' episodes" };
 const RANGES = [7, 30, 90, 365];
 const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -38,13 +40,13 @@ function EpisodeTable({ episodes }: { episodes: EpisodeStats[] }) {
   return (
     <div class="scroll">
       <table>
-        <thead><tr><th>Episode</th><th>Finished</th><th>Listeners</th><th>Minutes</th><th>Plays</th><th>Replays</th><th>Where people stop</th></tr></thead>
+        <thead><tr><th>Episode</th><th>Finished</th><th>Listeners</th><th>Minutes</th><th>Plays</th><th>Replays</th><th>Favourites</th><th>Most bookmarked</th><th>Where people stop</th></tr></thead>
         <tbody>
           {episodes.map((episode) => (
             <tr key={episode.episodeId}>
               <th scope="row"><Link to={`/admin/episode/${episode.episodeId}`}>{episode.title}</Link><span class="meta">{episode.showTitle}</span></th>
               <td>{percent(episode.finishRate)}</td><td>{episode.listeners.toLocaleString()}</td><td>{episode.minutes.toLocaleString()}</td>
-              <td>{episode.plays.toLocaleString()}</td><td>{episode.replays.toLocaleString()}</td><td><Stops stops={episode.stops} /></td>
+              <td>{episode.plays.toLocaleString()}</td><td>{episode.replays.toLocaleString()}</td><td>{episode.favourites.toLocaleString()}</td><td>{episode.topMoment ? `Minute ${episode.topMoment.minute + 1} (${episode.topMoment.listeners})` : "None yet"}</td><td><Stops stops={episode.stops} /></td>
             </tr>
           ))}
         </tbody>
@@ -78,7 +80,16 @@ export function StatsPage() {
           {data.episodes.length === 0
             ? <Empty title="Nothing to compare yet">Totals are added up overnight, so an episode appears here the day after its first play.</Empty>
             : <EpisodeTable episodes={data.episodes} />}
-          <p class="meta">Finished and Listeners count everyone so far. Finished means they reached the end and heard at least half. The rest covers the period you picked, with days running midnight to midnight UTC. Plays today is live, and everything else is added up overnight.</p>
+          {data.invites.length > 0 && (
+            <>
+              <h2>Upgrade invitations</h2>
+              <div class="scroll"><table>
+                <thead><tr><th>Message</th><th>Shown</th><th>Tapped</th><th>Closed</th></tr></thead>
+                <tbody>{data.invites.map((row) => <tr key={row.kind}><th scope="row">{INVITES[row.kind]}</th><td>{row.shown.toLocaleString()}</td><td>{row.accepted.toLocaleString()}</td><td>{row.closed.toLocaleString()}</td></tr>)}</tbody>
+              </table></div>
+            </>
+          )}
+          <p class="meta">Finished, Listeners and Favourites count everyone so far. Most bookmarked appears once three listeners mark the same minute, and their words stay private. Finished means they reached the end and heard at least half. The rest covers the period you picked, with days running midnight to midnight UTC. Plays today and Favourites are live, and everything else is added up overnight.</p>
         </>
       )}
     </>

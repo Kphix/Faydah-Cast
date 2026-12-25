@@ -3,3 +3,5 @@ BETTER_AUTH_SECRET=change-me-to-a-long-random-string
 ADMIN_EMAILS=you@example.com
 # Leave RESEND_API_KEY empty locally: sign-in codes are then printed in the terminal.
 RESEND_API_KEY=
+# Optional: made by `npm run push-key`. Without it, reminders go by email only.
+PUSH_KEY=

@@ -1,10 +1,16 @@
 import { useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import { EMAIL_CONSENT, LISTENING_NOTICE, NOTICE_VERSION, TARGETING_CONSENT } from "../../../brand/wording";
+import type { Topic } from "../../../shared/types";
 import { api } from "../api";
+import { refreshLibrary } from "../library";
+import { type Look, look, LOOKS, setLook } from "../look";
+import { forgetThisPhone } from "../notify";
 import { refreshProgress, stop } from "../player";
+import { refreshReflections } from "../reflections";
 import { go, Link, nextPage } from "../router";
-import { me, refreshMe } from "../state";
+import { me, refreshMe, useApi } from "../state";
+import { TopicPicker } from "../topics";
 import { Problem, useTitle } from "../ui";
 
 /** Runs something when a form is sent, and shows what went wrong if it fails. */
@@ -54,7 +60,7 @@ export function SignIn() {
       throw problem;
     });
     await refreshMe();
-    await refreshProgress();
+    await Promise.all([refreshProgress(), refreshLibrary(), refreshReflections()]);
     if (me.get()?.ready) go(nextPage(), { replace: true });
     else go(`/welcome${location.search}`, { replace: true });
   });
@@ -88,17 +94,25 @@ export function SignIn() {
 
 export function Welcome() {
   useTitle("Finish signing up");
+  const [name, setName] = useState("");
+  const topics = useApi<Topic[]>("/topics").data;
+  const [chosen, setChosen] = useState<string[]>([]);
   const [emailConsent, setEmailConsent] = useState(false);
   const [targetingConsent, setTargetingConsent] = useState(false);
   const finish = useSubmit(async () => {
-    await api("/me/finish", { method: "POST", body: { noticeVersion: NOTICE_VERSION, emailConsent, targetingConsent, source: sessionStorage.getItem(SOURCE) ?? "" } });
+    if (chosen.length) await api("/me/topics", { method: "PUT", body: { topicIds: chosen } });
+    await api("/me/finish", { method: "POST", body: { name, noticeVersion: NOTICE_VERSION, emailConsent, targetingConsent, source: sessionStorage.getItem(SOURCE) ?? "" } });
     await refreshMe();
+    // Leave straight away: once they are ready, this page sends people home rather than where they were going.
     go(nextPage(), { replace: true });
+    await Promise.all([refreshLibrary(), refreshReflections()]);
   });
   return (
     <form class="narrow" onSubmit={finish.submit}>
       <h1>Before you listen</h1>
       <p>{LISTENING_NOTICE} Our <Link to="/privacy">privacy notice</Link> has the details.</p>
+      <label>What should we call you? (optional)<input autocomplete="given-name" maxLength={40} value={name} onInput={(event) => setName(event.currentTarget.value)} /></label>
+      {topics && topics.length > 0 && <fieldset><legend>Topics you like (optional)</legend><TopicPicker topics={topics} chosen={chosen} onChange={setChosen} /></fieldset>}
       <fieldset>
         <legend>Optional. You can listen either way.</legend>
         <label class="check"><input type="checkbox" checked={emailConsent} onChange={(event) => setEmailConsent(event.currentTarget.checked)} />{EMAIL_CONSENT}</label>
@@ -110,6 +124,31 @@ export function Welcome() {
   );
 }
 
+function NameForm({ current }: { current: string | null }) {
+  const [name, setName] = useState(current ?? "");
+  const [saved, setSaved] = useState(false);
+  const save = useSubmit(async () => {
+    await api("/me/name", { method: "PUT", body: { name } });
+    await refreshMe();
+    setSaved(true);
+  });
+  return (
+    <form class="inline" onSubmit={save.submit}>
+      <label>What should we call you?<input autocomplete="given-name" maxLength={40} value={name} onInput={(event) => { setName(event.currentTarget.value); setSaved(false); }} /></label>
+      <button class="primary" disabled={save.busy}>{saved ? "Saved" : "Save name"}</button>
+      {save.error && <Problem message={save.error} />}
+    </form>
+  );
+}
+
+function TopicChoices() {
+  const { data: topics, reload } = useApi<Topic[]>("/topics");
+  const [error, setError] = useState<string | null>(null);
+  if (!topics?.length) return null;
+  const choose = (topicIds: string[]) => api("/me/topics", { method: "PUT", body: { topicIds } }).then(() => { setError(null); reload(); }, (problem: Error) => setError(problem.message));
+  return <fieldset><legend>Topics you like</legend><TopicPicker topics={topics} chosen={topics.filter((topic) => topic.chosen).map((topic) => topic.id)} onChange={choose} />{error && <Problem message={error} />}</fieldset>;
+}
+
 export function Account() {
   useTitle("Account");
   const who = me.use()!;
@@ -119,7 +158,7 @@ export function Account() {
   const leave = async () => {
     stop();
     me.set(null);
-    await refreshProgress();
+    await Promise.all([refreshProgress(), refreshLibrary(), refreshReflections()]);
     go("/");
   };
   const choose = async (purpose: "email" | "targeting", given: boolean) => {
@@ -128,10 +167,12 @@ export function Account() {
     await refreshMe();
   };
   const signOut = useSubmit(async () => {
+    await forgetThisPhone();
     await api("/auth/sign-out", { method: "POST", body: {} });
     await leave();
   });
   const remove = useSubmit(async () => {
+    await forgetThisPhone();
     await api("/me", { method: "DELETE" });
     await leave();
   });
@@ -140,6 +181,10 @@ export function Account() {
     <div class="narrow">
       <h1>Account</h1>
       <p>You're signed in as <strong>{who.email}</strong>.</p>
+      <h2>Make it yours</h2>
+      <NameForm current={who.name} />
+      <label>Appearance<select value={look.use()} onChange={(event) => setLook(event.currentTarget.value as Look)}>{Object.entries(LOOKS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <TopicChoices />
       <h2>Your choices</h2>
       <label class="check"><input type="checkbox" checked={who.emailConsent} onChange={(event) => choose("email", event.currentTarget.checked)} />{EMAIL_CONSENT}</label>
       {brand.features.targeting && <label class="check"><input type="checkbox" checked={who.targetingConsent} onChange={(event) => choose("targeting", event.currentTarget.checked)} />{TARGETING_CONSENT}</label>}
@@ -154,7 +199,7 @@ export function Account() {
       {signOut.error && <Problem message={signOut.error} />}
       {deleting && (
         <div class="problem">
-          <p>This deletes your account, saved episodes and listening history for good.</p>
+          <p>This deletes your account, favourites, saved episodes, reminders, reflections, feedback and listening history for good.</p>
           <div class="actions">
             <button class="primary danger" disabled={remove.busy} onClick={() => remove.submit()}>Delete my account</button>
             <button class="quiet" onClick={() => setDeleting(false)}>Keep it</button>
@@ -162,6 +207,7 @@ export function Account() {
           {remove.error && <p role="alert">{remove.error}</p>}
         </div>
       )}
+      {brand.features.feedback && <p><Link to="/feedback" class="quiet">Send feedback</Link></p>}
       <p class="meta"><Link to="/privacy">Privacy notice</Link></p>
     </div>
   );

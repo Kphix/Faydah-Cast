@@ -1,10 +1,11 @@
 import { Hono } from "hono";
-import type { AdminEpisode, AdminShow } from "../../shared/types";
+import type { AdminEpisode, AdminShow, Feedback } from "../../shared/types";
 import { adminOnly, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { coverUrl } from "../episodes";
 import { readStats } from "../stats";
 import { fail, readJson, text, whole } from "../util";
+import { setTopics, topicIds } from "./topics";
 
 /** Every part except the last must be this size. Small enough for any connection to retry quickly. */
 export const PART_BYTES = 10 * 1024 * 1024;
@@ -15,6 +16,7 @@ interface ShowRow { id: string; title: string; description: string; cover_key: s
 interface EpisodeRow {
   id: string; show_id: string; title: string; number: number | null; description: string;
   status: "draft" | "published"; publish_at: number | null;
+  topic_ids: string;
   bytes: number | null; duration_ms: number | null; content_type: string | null;
 }
 
@@ -24,11 +26,12 @@ const toShow = (row: ShowRow): AdminShow => ({
 
 const toEpisode = (row: EpisodeRow): AdminEpisode => ({
   id: row.id, showId: row.show_id, title: row.title, number: row.number, description: row.description,
-  status: row.status, publishAt: row.publish_at,
+  status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[],
   audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type! },
 });
 
-const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at, a.bytes, a.duration_ms, a.content_type
+const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at,
+  (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids, a.bytes, a.duration_ms, a.content_type
   FROM episodes e LEFT JOIN audio_files a ON a.id = e.audio_file_id`;
 
 async function findShow(c: AppContext, id: string): Promise<ShowRow> {
@@ -144,6 +147,7 @@ export const admin = new Hono<AppEnv>()
     await c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, number = ?, description = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
         .bind(text(body.title, "Title", 200), number, text(body.description, "Description", 20_000, false), body.status, publishAt, Date.now(), episode.id),
+      ...(body.topicIds === undefined ? [] : setTopics(c, "episode", episode.id, topicIds(body.topicIds))),
       logged(c, `Saved episode (${body.status})`, episode.id),
     ]);
     return c.json(toEpisode(await findEpisode(c, episode.id)));
@@ -204,6 +208,19 @@ export const admin = new Hono<AppEnv>()
     ]);
     if (old.results.length) await c.env.MEDIA.delete(old.results.map((file) => file.storage_key));
     return c.json(toEpisode(await findEpisode(c, episodeId)));
+  })
+  .get("/feedback", async (c) => {
+    const { results } = await c.env.MAIN_DB.prepare(
+      `SELECT f.id, u."email" AS email, f.message, f.created_at, f.handled_at FROM feedback f JOIN "user" u ON u."id" = f.user_id
+       ORDER BY f.handled_at IS NOT NULL, f.created_at DESC LIMIT 200`,
+    ).all<{ id: number; email: string; message: string; created_at: number; handled_at: number | null }>();
+    return c.json(results.map((row): Feedback => ({ id: row.id, email: row.email, message: row.message, createdAt: row.created_at, handled: row.handled_at !== null })));
+  })
+  .put("/feedback/:id", async (c) => {
+    const { handled } = await readJson(c);
+    if (typeof handled !== "boolean") fail(400, "That request was not understood.");
+    await c.env.MAIN_DB.prepare("UPDATE feedback SET handled_at = ? WHERE id = ?").bind(handled ? Date.now() : null, whole(Number(c.req.param("id")), "Feedback", 1, Number.MAX_SAFE_INTEGER)).run();
+    return c.json({ ok: true });
   })
   .get("/stats", async (c) => {
     const days = whole(Number(c.req.query("days") ?? 30), "Days", 1, 366);

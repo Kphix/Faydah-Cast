@@ -1,22 +1,29 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
-import type { Episode, LibraryItem, Show } from "../../../shared/types";
-import { api } from "../api";
+import type { Episode, Home as HomeData, Show } from "../../../shared/types";
 import { date, length } from "../format";
-import { goSignIn, Link } from "../router";
+import { Greeting } from "../Greeting";
+import { library, MarkButton, refreshLibrary } from "../library";
+import { reflections } from "../reflections";
+import { ReminderRow, RemindMe } from "../reminders";
+import { Link } from "../router";
 import { me, useApi } from "../state";
+import { UpgradeInvite } from "../UpgradeInvite";
 import { Cover, Empty, EpisodeRow, Loading, PlayButton, Problem, useTitle } from "../ui";
 
-interface Library { history: LibraryItem[]; saved: LibraryItem[] }
+const Row = ({ title, episodes }: { title: string; episodes: Episode[] }) =>
+  episodes.length === 0 ? null : <section><h2>{title}</h2><ul class="episodes">{episodes.map((episode) => <EpisodeRow key={episode.id} episode={episode} />)}</ul></section>;
 
 export function Home() {
   useTitle();
   const who = me.use();
-  const { data, error, reload } = useApi<{ shows: Show[]; latest: Episode[] }>("/home");
-  const library = useApi<Library>(who?.ready ? "/library" : null).data;
+  const { data, error, reload } = useApi<HomeData>("/home");
+  const mine = library.use();
+  useEffect(() => { refreshLibrary().catch((problem) => console.warn("Library not refreshed:", problem)); }, [who?.ready]);
   if (error) return <Problem message={error} retry={reload} />;
   if (!data) return <Loading />;
-  const unfinished = library?.history.filter((item) => !item.progress?.finished).slice(0, 3) ?? [];
+  const due = mine.reminders.filter((item) => item.remindAt <= Date.now());
+  const unfinished = mine.history.filter((item) => !item.progress?.finished).slice(0, 3);
 
   return (
     <>
@@ -27,12 +34,15 @@ export function Home() {
           <Link to="/sign-in" class="primary">Start listening</Link>
         </section>
       )}
-      {unfinished.length > 0 && (
-        <section><h2>Keep listening</h2><ul class="episodes">{unfinished.map((item) => <EpisodeRow key={item.id} episode={item} />)}</ul></section>
-      )}
+      {who && brand.features.greetings && <Greeting name={who.name} />}
+      {who && <UpgradeInvite />}
+      <Row title="You asked to be reminded" episodes={due} />
+      <Row title="Keep listening" episodes={unfinished} />
+      <Row title="Recommended for you" episodes={mine.recommended} />
+      <Row title="Trending this week" episodes={data.trending} />
       {data.latest.length === 0
         ? <Empty title="No episodes yet">New episodes will appear here as soon as they're published.</Empty>
-        : <section><h2>Latest</h2><ul class="episodes">{data.latest.map((episode) => <EpisodeRow key={episode.id} episode={episode} />)}</ul></section>}
+        : <Row title="Latest" episodes={data.latest} />}
       {data.shows.length > 0 && (
         <section>
           <h2>Shows</h2>
@@ -41,6 +51,7 @@ export function Home() {
           </ul>
         </section>
       )}
+      {who && brand.features.feedback && <p class="foot"><Link to="/feedback" class="quiet">Send feedback</Link></p>}
     </>
   );
 }
@@ -62,20 +73,11 @@ export function ShowPage({ id }: { id: string }) {
 }
 
 export function EpisodePage({ id }: { id: string }) {
-  const who = me.use();
   const { data: episode, error, reload } = useApi<Episode>(`/episodes/${id}`);
-  const library = useApi<Library>(who?.ready ? "/library" : null);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   useTitle(episode?.title);
   if (error) return <Problem message={error} retry={reload} />;
   if (!episode) return <Loading />;
-
-  const saved = library.data?.saved.some((item) => item.id === id) ?? false;
-  const save = async () => {
-    if (!who?.ready) return goSignIn();
-    setSaveError(null);
-    await api(`/saved/${id}`, { method: saved ? "DELETE" : "PUT" }).then(library.reload, (problem: Error) => setSaveError(problem.message));
-  };
   return (
     <article>
       <header class="masthead">
@@ -88,30 +90,49 @@ export function EpisodePage({ id }: { id: string }) {
       </header>
       <div class="actions">
         <PlayButton episode={episode} large />
-        <button class="quiet" aria-pressed={saved} onClick={save}>{saved ? "Saved" : "Save"}</button>
+        <MarkButton list="favourites" episode={episode} onProblem={setProblem} />
+        <MarkButton list="saved" episode={episode} onProblem={setProblem} />
+        {brand.features.reminders && <RemindMe episode={episode} />}
       </div>
-      {saveError && <Problem message={saveError} />}
+      {problem && <Problem message={problem} />}
       <p class="prose">{episode.description}</p>
     </article>
   );
 }
 
+function Shelf({ title, episodes, empty }: { title: string; episodes: Episode[]; empty: string }) {
+  return (
+    <section>
+      <h2>{title}</h2>
+      {episodes.length ? <ul class="episodes">{episodes.map((item) => <EpisodeRow key={item.id} episode={item} />)}</ul> : <p class="meta">{empty}</p>}
+    </section>
+  );
+}
+
 export function LibraryPage() {
   useTitle("Library");
-  const { data, error, reload } = useApi<Library>("/library");
-  if (error) return <Problem message={error} retry={reload} />;
-  if (!data) return <Loading />;
+  const mine = library.use();
+  const notes = reflections.use();
+  const [state, setState] = useState<{ loaded: boolean; error: string | null }>({ loaded: false, error: null });
+  const load = () => void refreshLibrary().then(() => setState({ loaded: true, error: null }), (problem: Error) => setState({ loaded: false, error: problem.message }));
+  useEffect(load, []);
+  if (state.error) return <Problem message={state.error} retry={load} />;
+  if (!state.loaded) return <Loading />;
   return (
     <>
       <h1>Library</h1>
-      <section>
-        <h2>Saved</h2>
-        {data.saved.length ? <ul class="episodes">{data.saved.map((item) => <EpisodeRow key={item.id} episode={item} />)}</ul> : <p class="meta">Tap Save on an episode to keep it here.</p>}
-      </section>
-      <section>
-        <h2>Recently played</h2>
-        {data.history.length ? <ul class="episodes">{data.history.map((item) => <EpisodeRow key={item.id} episode={item} />)}</ul> : <p class="meta">Episodes you play will show up here.</p>}
-      </section>
+      {notes && (notes.limit !== 0 || notes.items.length > 0) && <p><Link to="/reflections" class="quiet">My reflections</Link></p>}
+      <Shelf title="Last listened" episodes={mine.history} empty="Episodes you play will show up here." />
+      <Shelf title="Favourites" episodes={mine.favourites} empty="Tap Favourite on an episode you love to keep it here." />
+      <Shelf title="Saved for later" episodes={mine.saved} empty="Tap Save for later on an episode to keep it here." />
+      {brand.features.reminders && (
+        <section>
+          <h2>Reminders</h2>
+          {mine.reminders.length
+            ? <ul class="episodes">{mine.reminders.map((item) => <ReminderRow key={item.id} reminder={item} />)}</ul>
+            : <p class="meta">Tap Remind me on an episode to choose a time.</p>}
+        </section>
+      )}
     </>
   );
 }

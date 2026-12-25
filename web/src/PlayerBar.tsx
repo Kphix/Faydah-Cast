@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { clock } from "./format";
+import { MarkButton } from "./library";
 import { BACK_SECONDS, FORWARD_SECONDS, player, seek, setSpeed, skip, SPEEDS, stop, toggle } from "./player";
+import { PlayerReflections } from "./reflections";
 import { Link } from "./router";
 import { Cover, Icon } from "./ui";
 
@@ -54,8 +56,9 @@ export function PlayerBar() {
           <button class="skip" aria-label={`Back ${BACK_SECONDS} seconds`} onClick={() => skip(-BACK_SECONDS)}>−{BACK_SECONDS}</button>
           {mainButton(34)}
           <button class="skip" aria-label={`Forward ${FORWARD_SECONDS} seconds`} onClick={() => skip(FORWARD_SECONDS)}>+{FORWARD_SECONDS}</button>
-          <span class="speed" />
+          <MarkButton list="favourites" episode={episode} iconOnly />
         </div>
+        <PlayerReflections episode={episode} />
         {error && <p class="problem" role="alert">{error}</p>}
       </dialog>
     </>

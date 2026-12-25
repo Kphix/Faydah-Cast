@@ -10,8 +10,25 @@ export const brand = {
   /** The legal name and contact address in the privacy notice. Both are needed before launch. */
   businessName: "",
   contactEmail: "",
+  /**
+   * How many reflections a free listener can write in total, on free episodes. Paying listeners have no limit.
+   * Use 0 to keep reflections for paying listeners only. Anyone who has some can always read and delete them.
+   */
+  freeReflections: 10,
   features: {
     /** Asks new listeners whether their listening may shape the offers they get. */
     targeting: true,
+    /** The welcome at the top of the home page. Its words are in greetings.ts. */
+    greetings: true,
+    /** Unheard episodes from the shows each listener plays and favourites most. */
+    recommended: true,
+    /** The past week's most played episodes. Hidden until enough people are listening. */
+    trending: true,
+    reminders: true,
+    feedback: true,
+    /** Lets free listeners write reflections, up to the number above. Turn on when payments exist. Until then only the owner can. */
+    freeReflections: false,
+    /** Invites free listeners to upgrade, at most once a week. Turn on only when the /upgrade page and payments exist. */
+    upgradeInvite: false,
   },
 };

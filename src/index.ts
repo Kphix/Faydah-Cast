@@ -6,9 +6,18 @@ import { account } from "./routes/account";
 import { admin } from "./routes/admin";
 import { audio } from "./routes/audio";
 import { catalogue } from "./routes/catalogue";
+import { feedback } from "./routes/feedback";
+import { invite } from "./routes/invite";
 import { listening } from "./routes/listening";
+import { reflections } from "./routes/reflections";
+import { reminders } from "./routes/reminders";
+import { topics } from "./routes/topics";
+import { sendDueReminders } from "./reminders";
 import { nightly } from "./stats";
 import { fail } from "./util";
+
+/** Must match the nightly entry under "crons" in wrangler.jsonc. The other entry sends reminders. */
+const NIGHTLY = "10 8 * * *";
 
 export const app = new Hono<AppEnv>().basePath("/api");
 
@@ -32,6 +41,11 @@ app.route("/", catalogue);
 app.route("/", audio);
 app.route("/", account);
 app.route("/", listening);
+app.route("/", reminders);
+app.route("/", feedback);
+app.route("/", topics);
+app.route("/", invite);
+app.route("/", reflections);
 app.route("/admin", admin);
 
 app.notFound((c) => c.json({ message: "That page isn't here." }, 404));
@@ -44,6 +58,7 @@ app.onError((error, c) => {
 export default {
   fetch: app.fetch,
   async scheduled(controller, env) {
-    await nightly(env, controller.scheduledTime);
+    if (controller.cron === NIGHTLY) await nightly(env, controller.scheduledTime);
+    else await sendDueReminders(env, controller.scheduledTime);
   },
 } satisfies ExportedHandler<Bindings>;

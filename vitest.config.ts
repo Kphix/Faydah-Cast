@@ -1,6 +1,10 @@
+import { generateKeyPairSync } from "node:crypto";
 import path from "node:path";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
+
+// Made fresh for each run, so no key is ever kept in the code.
+const pushKey = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" });
 
 export default defineConfig({
   plugins: [
@@ -13,7 +17,7 @@ export default defineConfig({
         r2Buckets: ["MEDIA"],
         bindings: {
           BASE_URL: "http://localhost:8787",
-          EMAIL_FROM: "", DAILY_CODE_LIMIT: "90", RESEND_API_KEY: "",
+          EMAIL_FROM: "", DAILY_CODE_LIMIT: "90", RESEND_API_KEY: "", PUSH_KEY: JSON.stringify(pushKey),
           BETTER_AUTH_SECRET: "a-test-secret-that-is-long-enough-to-use", ADMIN_EMAILS: "Owner@example.com",
           MAIN_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, "migrations/main")),
           LISTENING_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, "migrations/listening")),

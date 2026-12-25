@@ -5,6 +5,8 @@ export interface Secrets {
   /** Comma-separated emails that can open the admin page. */
   ADMIN_EMAILS: string;
   RESEND_API_KEY?: string;
+  /** Signs phone notifications. Made by `npm run push-key`. Without it, reminders go by email. */
+  PUSH_KEY?: string;
 }
 
 export type Bindings = Omit<Env, keyof Secrets> & Secrets;
@@ -12,6 +14,7 @@ export type Bindings = Omit<Env, keyof Secrets> & Secrets;
 export interface Listener {
   id: string;
   email: string;
+  name: string | null;
   isAdmin: boolean;
   /** True once they have seen the listening notice and finished signing up. */
   ready: boolean;

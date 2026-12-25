@@ -60,11 +60,21 @@ try {
     assert.equal(await owner.getByLabel("Description").inputValue(), "Short talks to start the day.");
   });
 
+  await step("owner names a topic", async () => {
+    const show = owner.url();
+    await owner.goto(`${server.url}/admin/topics`);
+    await owner.getByLabel("New topic").fill("Gratitude");
+    await owner.getByRole("button", { name: "Add topic" }).click();
+    await owner.getByRole("button", { name: "Remove Gratitude" }).waitFor();
+    await owner.goto(show);
+  });
+
   await step("owner uploads and publishes an episode", async () => {
     await owner.getByLabel("New episode title").fill("Starting with gratitude");
     await owner.getByRole("button", { name: "Create episode" }).click();
     assert.ok(await owner.getByRole("button", { name: "Publish" }).isDisabled());
     await owner.getByLabel("Description").fill("Three small habits.\nNone take more than a minute.");
+    await owner.getByRole("button", { name: "Gratitude" }).click();
     await owner.getByLabel("Audio").setInputFiles(recording);
     await owner.getByText("Audio uploaded.").waitFor();
     await owner.getByText("15 min, 14.4 MB").waitFor();
@@ -84,6 +94,9 @@ try {
     await listener.getByRole("heading", { name: "Sign in to listen" }).waitFor();
     await shot(listener, "sign-in");
     await signIn(listener, "ada@example.com");
+    await listener.getByLabel(/What should we call you/).fill("Ada");
+    await listener.getByRole("button", { name: "Gratitude" }).click();
+    await shot(listener, "join");
     await listener.getByLabel(/Email me about new episodes/).check();
     await listener.getByRole("button", { name: "Continue" }).click();
     await listener.waitForURL(episodeUrl);
@@ -91,8 +104,8 @@ try {
 
   const position = () => listener.evaluate(() => navigator.mediaSession.metadata?.title).then(() => listener.getByRole("slider", { name: "Position" }).evaluate((slider) => Number(slider.value)));
   await step("the listener plays, skips, changes speed and saves", async () => {
-    await listener.getByRole("button", { name: "Save" }).click();
-    await listener.getByRole("button", { name: "Saved" }).waitFor();
+    await listener.getByRole("button", { name: "Save for later" }).click();
+    await listener.getByRole("button", { name: "Saved for later" }).waitFor();
     await listener.getByRole("article").getByRole("button", { name: "Play", exact: true }).click();
     await listener.getByRole("article").getByRole("button", { name: "Pause" }).waitFor();
     await shot(listener, "episode");
@@ -107,10 +120,59 @@ try {
     await listener.getByRole("dialog").getByRole("button", { name: "Pause" }).click();
   });
 
+  await step("the listener favourites and sets a reminder", async () => {
+    const sheet = listener.getByRole("dialog", { name: "Now playing" });
+    await sheet.getByRole("button", { name: "Favourite" }).click();
+    assert.equal(await sheet.getByRole("button", { name: "Bookmark this moment" }).count(), 0); // Not until payments.
+    await sheet.getByRole("button", { name: "Close player" }).click();
+    await listener.getByRole("button", { name: "Favourited" }).waitFor();
+    await listener.getByRole("button", { name: "Remind me" }).click();
+    await shot(listener, "remind");
+    await listener.getByRole("button", { name: /^Tomorrow morning/ }).click();
+    await listener.getByText(/We'll email you/).waitFor();
+    await listener.getByRole("button", { name: "Done" }).click();
+    await listener.getByRole("button", { name: "Reminder set" }).waitFor();
+    await listener.getByRole("link", { name: "Library" }).click();
+    await listener.getByRole("button", { name: "Remove the reminder for Starting with gratitude" }).waitFor();
+    await shot(listener, "library");
+  });
+
+  await step("the owner tries reflections while it plays", async () => {
+    await owner.goto(episodeUrl);
+    await owner.getByRole("article").getByRole("button", { name: "Play", exact: true }).click();
+    await owner.getByRole("article").getByRole("button", { name: "Pause" }).waitFor();
+    await owner.getByRole("button", { name: /^Open player/ }).click();
+    const sheet = owner.getByRole("dialog", { name: "Now playing" });
+    await sheet.getByRole("button", { name: "Bookmark this moment" }).click();
+    await sheet.getByLabel("Your reflection").fill("Gratitude first, then the day.");
+    await shot(owner, "reflect");
+    await sheet.getByRole("button", { name: "Save", exact: true }).click();
+    await sheet.getByText("Gratitude first, then the day.").waitFor();
+    await sheet.getByRole("button", { name: "Pause" }).waitFor(); // Writing never stopped the audio.
+    await sheet.getByRole("button", { name: "Pause" }).click();
+    await sheet.getByRole("button", { name: "Close player" }).click();
+    await owner.getByRole("link", { name: "Library" }).click();
+    await owner.getByRole("link", { name: "My reflections" }).click();
+    const page = owner.getByRole("main");
+    await page.getByLabel("Search your reflections").fill("nothing like this");
+    await page.getByText("Nothing matches that.").waitFor();
+    await page.getByLabel("Search your reflections").fill("GRATITUDE FIRST");
+    await page.getByText("Gratitude first, then the day.").waitFor();
+    await shot(owner, "reflections");
+  });
+
+  await step("the listener sends feedback", async () => {
+    await listener.goto(`${server.url}/feedback`);
+    await listener.getByRole("textbox").fill("More like this, please.");
+    await listener.getByRole("button", { name: "Send" }).click();
+    await listener.getByRole("heading", { name: "Thank you" }).waitFor();
+  });
+
   await step("the place is kept after closing the app", async () => {
     await listener.waitForTimeout(500);
     await listener.goto(server.url);
     await listener.getByRole("heading", { name: "Keep listening" }).waitFor();
+    await listener.getByText("Assalamu alaikum, Ada").waitFor();
     await shot(listener, "home-listener");
     await listener.getByRole("button", { name: "Play Starting with gratitude" }).first().click();
     await listener.getByRole("button", { name: /^Open player/ }).click();
@@ -123,7 +185,7 @@ try {
 
   await step("the library, account and privacy pages open", async () => {
     await listener.getByRole("link", { name: "Library" }).click();
-    await listener.getByRole("heading", { name: "Recently played" }).waitFor();
+    await listener.getByRole("heading", { name: "Last listened" }).waitFor();
     await listener.getByRole("link", { name: "Account" }).click();
     assert.ok(await listener.getByLabel(/Email me about new episodes/).isChecked());
     await shot(listener, "account");
@@ -147,9 +209,15 @@ try {
 
   await step("the owner sees the listen, live and after the nightly job", async () => {
     await owner.getByRole("link", { name: "Manage" }).click();
+    await owner.getByRole("link", { name: "Read feedback" }).click();
+    await owner.getByText("More like this, please.").waitFor();
+    await owner.getByRole("link", { name: "Manage" }).first().click();
+    await owner.getByRole("button", { name: "Preview upgrade pop-up" }).click();
+    await shot(owner, "upgrade");
+    await owner.getByRole("button", { name: "Not now" }).click();
     await owner.getByRole("link", { name: "See listening stats" }).click();
     await owner.getByText("Plays today", { exact: true }).waitFor();
-    assert.equal(await owner.locator(".figures dd").first().textContent(), "2");
+    assert.equal(await owner.locator(".figures dd").first().textContent(), "3");
     // Run the nightly job as if it were tomorrow, so today's listening is included.
     const tomorrow = Date.now() + 86_400_000;
     const ran = await fetch(`${server.url}/cdn-cgi/handler/scheduled?cron=10+8+*+*+*&time=${tomorrow}`);

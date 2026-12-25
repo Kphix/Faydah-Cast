@@ -1,22 +1,24 @@
 import { useEffect, useState } from "preact/hooks";
-import type { AdminEpisode, AdminShow } from "../../../shared/types";
+import type { AdminEpisode, AdminShow, Topic } from "../../../shared/types";
 import { api } from "../api";
 import { date, length, megabytes } from "../format";
 import { go, Link } from "../router";
 import { useApi } from "../state";
+import { InviteCard } from "../UpgradeInvite";
+import { TopicPicker } from "../topics";
 import { Cover, Loading, Problem, useTitle } from "../ui";
 import { measure, uploadAudio } from "./upload";
 
-function NewItem({ label, button, create }: { label: string; button: string; create: (title: string) => Promise<void> }) {
+export function NewItem({ label, button, create, maxLength = 200 }: { label: string; button: string; maxLength?: number; create: (title: string) => Promise<void> }) {
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   return (
     <form class="inline" onSubmit={(event) => {
       event.preventDefault();
       setError(null);
-      create(title).catch((problem: Error) => setError(problem.message));
+      create(title).then(() => setTitle(""), (problem: Error) => setError(problem.message));
     }}>
-      <label>{label}<input required maxLength={200} value={title} onInput={(event) => setTitle(event.currentTarget.value)} /></label>
+      <label>{label}<input required maxLength={maxLength} value={title} onInput={(event) => setTitle(event.currentTarget.value)} /></label>
       <button class="primary">{button}</button>
       {error && <Problem message={error} />}
     </form>
@@ -26,11 +28,13 @@ function NewItem({ label, button, create }: { label: string; button: string; cre
 export function AdminHome() {
   useTitle("Manage");
   const { data: shows, error, reload } = useApi<AdminShow[]>("/admin/shows");
+  const [preview, setPreview] = useState(false);
   if (error) return <Problem message={error} retry={reload} />;
   if (!shows) return <Loading />;
   return (
     <>
-      <header class="split"><h1>Manage</h1><Link to="/admin/stats" class="quiet">See listening stats</Link></header>
+      <header class="split"><h1>Manage</h1><div class="actions"><Link to="/admin/stats" class="quiet">See listening stats</Link><Link to="/admin/topics" class="quiet">Topics</Link><Link to="/admin/feedback" class="quiet">Read feedback</Link><button class="quiet" onClick={() => setPreview(true)}>Preview upgrade pop-up</button></div></header>
+      {preview && <InviteCard invite={{ kind: "fewLeft", left: 3, written: 7 }} onAnswer={() => setPreview(false)} />}
       <ul class="episodes">
         {shows.map((show) => (
           <li class="episode" key={show.id}>
@@ -115,6 +119,7 @@ function localInput(ms: number | null): string {
 
 export function AdminEpisodePage({ id }: { id: string }) {
   const { data, error, reload } = useApi<AdminEpisode>(`/admin/episodes/${id}`);
+  const topics = useApi<Topic[]>("/topics").data;
   const [form, setForm] = useState<AdminEpisode | null>(null);
   const [uploaded, setUploaded] = useState<number | null>(null);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
@@ -132,8 +137,8 @@ export function AdminEpisodePage({ id }: { id: string }) {
   const save = async (state: AdminEpisode["status"]) => {
     setMessage(null);
     try {
-      const { title, number, description, publishAt } = form;
-      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, publishAt, status: state } });
+      const { title, number, description, publishAt, topicIds } = form;
+      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, publishAt, topicIds, status: state } });
       setForm(saved);
       setMessage({ text: state === "draft" ? "Saved as a draft." : `Saved. ${status(saved)}.`, bad: false });
     } catch (problem) {
@@ -173,6 +178,7 @@ export function AdminEpisodePage({ id }: { id: string }) {
         <label>Title<input required maxLength={200} value={form.title} onInput={(event) => setForm({ ...form, title: event.currentTarget.value })} /></label>
         <label>Episode number<input type="number" min={0} value={form.number ?? ""} onInput={(event) => setForm({ ...form, number: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /></label>
         <label>Description<textarea rows={6} maxLength={20000} value={form.description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
+        {topics && topics.length > 0 && <fieldset><legend>Topics</legend><TopicPicker topics={topics} chosen={form.topicIds} onChange={(topicIds) => setForm({ ...form, topicIds })} /></fieldset>}
         <label>Publish date<input type="datetime-local" value={localInput(form.publishAt)} onInput={(event) => setForm({ ...form, publishAt: event.currentTarget.value ? new Date(event.currentTarget.value).getTime() : null })} /><span class="meta">Leave empty to go live as soon as you publish.</span></label>
         <div class="actions">
           {live

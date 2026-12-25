@@ -1,8 +1,12 @@
+import type { InviteFacts } from "../brand/upgrade";
+
 export interface Me {
   email: string;
   isAdmin: boolean;
   /** False until the listener has seen the listening notice and finished signing up. */
   ready: boolean;
+  /** What they asked to be called, or null. */
+  name: string | null;
   emailConsent: boolean;
   targetingConsent: boolean;
 }
@@ -36,6 +40,58 @@ export interface LibraryItem extends Episode {
   progress: Progress | null;
 }
 
+export interface Reminder extends Episode {
+  remindAt: number;
+}
+
+export interface Library {
+  history: LibraryItem[];
+  favourites: LibraryItem[];
+  saved: LibraryItem[];
+  reminders: Reminder[];
+  recommended: Episode[];
+}
+
+export interface Topic {
+  id: string;
+  name: string;
+  /** Whether the person asking picked it as a favourite. */
+  chosen: boolean;
+}
+
+export interface Reflection {
+  id: string;
+  episodeId: string;
+  episodeTitle: string;
+  showTitle: string;
+  positionMs: number;
+  message: string;
+  createdAt: number;
+}
+
+export interface Reflections {
+  /** The most this listener can ever write, or null for no limit. */
+  limit: number | null;
+  written: number;
+  items: Reflection[];
+}
+
+export type Invite = { id: number } & InviteFacts;
+
+export interface Home {
+  shows: Show[];
+  latest: Episode[];
+  trending: Episode[];
+}
+
+export interface Feedback {
+  id: number;
+  email: string;
+  message: string;
+  createdAt: number;
+  handled: boolean;
+}
+
 export interface AdminShow extends Show {
   published: boolean;
 }
@@ -48,6 +104,7 @@ export interface AdminEpisode {
   description: string;
   status: "draft" | "published";
   publishAt: number | null;
+  topicIds: string[];
   audio: { bytes: number; durationMs: number; contentType: string } | null;
 }
 
@@ -60,6 +117,9 @@ export interface EpisodeStats {
   plays: number;
   minutes: number;
   replays: number;
+  favourites: number;
+  /** The minute bookmarked by the most listeners, once at least three have. Never what they wrote. */
+  topMoment: { minute: number; listeners: number } | null;
   /** How many unfinished listens stopped in each tenth of the episode. */
   stops: number[];
 }
@@ -71,6 +131,7 @@ export interface Stats {
   minutes: number;
   accounts: number;
   emailContacts: number;
+  invites: { kind: InviteFacts["kind"]; shown: number; closed: number; accepted: number }[];
   daily: { day: string; plays: number; minutes: number }[];
   episodes: EpisodeStats[];
 }

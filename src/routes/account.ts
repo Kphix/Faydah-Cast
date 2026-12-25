@@ -2,9 +2,11 @@ import { Hono } from "hono";
 import { EMAIL_CONSENT, NOTICE_VERSION, TARGETING_CONSENT } from "../../brand/wording";
 import { brand } from "../../brand/brand";
 import type { Me } from "../../shared/types";
-import { signedIn } from "../auth";
+import { readyListener, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { fail, readJson, text } from "../util";
+
+const MAX_NAME = 40;
 
 type Purpose = "email" | "targeting";
 const WORDING: Record<Purpose, string> = { email: EMAIL_CONSENT, targeting: TARGETING_CONSENT };
@@ -34,7 +36,7 @@ export const account = new Hono<AppEnv>()
     if (!listener) return c.json(null);
     const choice = await consents(c, listener.id);
     const me: Me = {
-      email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready,
+      email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready, name: listener.name,
       emailConsent: choice.email, targetingConsent: choice.targeting,
     };
     return c.json(me);
@@ -49,8 +51,8 @@ export const account = new Hono<AppEnv>()
     const now = Date.now();
     await c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare(
-        "INSERT INTO profiles (user_id, signup_source, notice_version, notice_accepted_at, created_at) VALUES (?, ?, ?, ?, ?)",
-      ).bind(listener.id, text(body.source, "Source", 200, false) || null, NOTICE_VERSION, now, now),
+        "INSERT INTO profiles (user_id, display_name, signup_source, notice_version, notice_accepted_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      ).bind(listener.id, text(body.name, "Name", MAX_NAME, false) || null, text(body.source, "Source", 200, false) || null, NOTICE_VERSION, now, now),
       recordConsent(c, listener.id, "email", email),
       recordConsent(c, listener.id, "targeting", targeting),
     ]);
@@ -61,6 +63,12 @@ export const account = new Hono<AppEnv>()
     const body = await readJson(c);
     if (body.purpose !== "email" && !(body.purpose === "targeting" && brand.features.targeting)) fail(400, "That request was not understood.");
     await recordConsent(c, listener.id, body.purpose, yesOrNo(body.given)).run();
+    return c.json({ ok: true });
+  })
+  .put("/me/name", async (c) => {
+    const listener = readyListener(c);
+    const name = text((await readJson(c)).name, "Name", MAX_NAME, false) || null;
+    await c.env.MAIN_DB.prepare("UPDATE profiles SET display_name = ? WHERE user_id = ?").bind(name, listener.id).run();
     return c.json({ ok: true });
   })
   .delete("/me", async (c) => {

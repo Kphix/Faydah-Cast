@@ -14,8 +14,13 @@ export function Privacy() {
       <h2>What we collect</h2>
       <ul>
         <li><strong>Your email address,</strong> to sign you in.</li>
-        <li><strong>What you play,</strong> how long you listen and where you stop, to save your place and learn which episodes people enjoy.</li>
-        <li><strong>Episodes you save,</strong> to show them in your library.</li>
+        <li><strong>What you play,</strong> how long you listen and where you stop, to save your place, suggest episodes and learn what people enjoy.</li>
+        <li><strong>The name you give us,</strong> if you choose to, so the app can greet you.</li>
+        <li><strong>Topics you choose,</strong> to suggest episodes.</li>
+        <li><strong>Reflections you write,</strong> to keep them for you. The publisher's pages never show them. They only count how many people bookmark the same minute, once at least three do.</li>
+        <li><strong>Your favourites, saved episodes and reminders,</strong> to show them in your library and remind you when you asked.</li>
+        <li><strong>Whether you've seen or closed an invitation to upgrade,</strong> so we don't show it too often.</li>
+        <li><strong>Feedback you send us,</strong> with your email address so we can reply.</li>
         <li><strong>Your choices about marketing,</strong> with the date and the words you agreed to.</li>
         <li><strong>Where you came from,</strong> such as the site that linked here, when you sign up.</li>
         <li><strong>Your internet address and browser type</strong> while you're signed in, to protect accounts from misuse.</li>
@@ -23,11 +28,13 @@ export function Privacy() {
       <h2>Marketing is your choice</h2>
       <p>We send news and offers only if you ticked that box.{features.targeting && " We use your listening to choose what we tell you about only if you ticked that one."} Every box starts empty, you can listen without ticking any, and you can change your mind on your Account page.</p>
       <h2>Who else handles it</h2>
-      <p>Cloudflare stores the app and its data. Resend delivers our emails. They handle your information only to provide those services, and may do so outside your country. We do not sell your information.</p>
+      <p>Cloudflare stores the app and its data. Resend delivers our emails. If you allow notifications, the maker of your browser or phone (such as Google, Apple, Mozilla or Microsoft) wakes your device for a reminder, but we don't tell them which episode it is for. They handle your information only to provide those services, and may do so outside your country. We do not sell your information.</p>
       <h2>Cookies</h2>
-      <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed and how you first found us.</p>
+      <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed, your choice of light or dark, and how you first found us.</p>
+      <h2>Greetings</h2>
+      <p>The greeting on the home page uses the time and time zone your device already shows. We never ask for your location, and your time zone isn't sent to us.</p>
       <h2>How long we keep it</h2>
-      <p>We keep your information while you have an account. Deleting your account on the Account page removes your email, saved episodes and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay.</p>
+      <p>We keep your information while you have an account. Deleting your account on the Account page removes your email, name, favourites, saved episodes, reminders, reflections, feedback and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay.</p>
       <h2>Your rights</h2>
       <p>
         You can ask to see, correct or delete what we hold about you, or complain to us or to your privacy regulator.

@@ -40,3 +40,28 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+// The push itself is empty, so ask the app what to show. Something must always be shown, or iPhones withdraw permission.
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    fetch("/api/reminders/sent")
+      .then((response) => (response.ok ? response.json() : []))
+      .catch(() => [])
+      .then((reminders) => {
+        const show = (title, body, url) => self.registration.showNotification(title, { body, tag: url, icon: "/icons/icon-192.png", data: url });
+        if (reminders.length === 0) return show("Your listening reminder", "Open the app to see what you saved for now.", "/");
+        return Promise.all(reminders.map((episode) => show(episode.title, `You asked to be reminded. From ${episode.showTitle}.`, `/episode/${episode.id}`)));
+      }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window" }).then(async ([open]) => {
+      if (!open) return self.clients.openWindow(event.notification.data);
+      await open.focus();
+      open.postMessage({ open: event.notification.data });
+    }),
+  );
+});

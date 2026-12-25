@@ -4,12 +4,18 @@ import { render } from "preact";
 import { useEffect } from "preact/hooks";
 import { brand } from "../../brand/brand";
 import { AdminEpisodePage, AdminHome, AdminShowPage } from "./admin/admin";
+import { AdminFeedbackPage } from "./admin/feedback";
+import { AdminTopicsPage } from "./admin/topics";
 import { StatsPage } from "./admin/stats";
 import { Account, rememberSource, SignIn, Welcome } from "./pages/account";
 import { EpisodePage, Home, LibraryPage, ShowPage } from "./pages/listen";
+import { FeedbackPage } from "./pages/feedback";
 import { Privacy } from "./pages/privacy";
 import { refreshProgress } from "./player";
+import { refreshLibrary } from "./library";
+import { applyLook } from "./look";
 import { PlayerBar } from "./PlayerBar";
+import { ReflectionsPage, refreshReflections } from "./reflections";
 import { go, Link, path } from "./router";
 import { me, refreshMe } from "./state";
 import { Empty, Icon, Loading } from "./ui";
@@ -23,8 +29,12 @@ const PAGES: [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JS
   [/^\/sign-in$/, "anyone", () => <SignIn />],
   [/^\/library$/, "listener", () => <LibraryPage />],
   [/^\/account$/, "listener", () => <Account />],
+  [/^\/reflections$/, "listener", () => <ReflectionsPage />],
+  [/^\/feedback$/, "listener", () => <FeedbackPage />],
   [/^\/admin$/, "owner", () => <AdminHome />],
   [/^\/admin\/stats$/, "owner", () => <StatsPage />],
+  [/^\/admin\/topics$/, "owner", () => <AdminTopicsPage />],
+  [/^\/admin\/feedback$/, "owner", () => <AdminFeedbackPage />],
   [/^\/admin\/show\/([\w-]+)$/, "owner", (id) => <AdminShowPage key={id} id={id} />],
   [/^\/admin\/episode\/([\w-]+)$/, "owner", (id) => <AdminEpisodePage key={id} id={id} />],
 ];
@@ -76,13 +86,18 @@ function App() {
   );
 }
 
+applyLook();
 rememberSource();
 render(<App />, document.getElementById("app")!);
 
 // If this fails they are most likely offline. Show the public pages, which explain that themselves.
-refreshMe().then(refreshProgress).catch(() => me.get() === undefined && me.set(null));
+refreshMe().then(() => Promise.all([refreshProgress(), refreshLibrary(), refreshReflections()])).catch(() => me.get() === undefined && me.set(null));
 document.addEventListener("visibilitychange", () => {
   // Another device may have moved on since this one was last looked at.
   if (document.visibilityState === "visible") refreshProgress().catch((error) => console.warn("Places not refreshed:", error));
 });
-if ("serviceWorker" in navigator && import.meta.env.PROD) void navigator.serviceWorker.register("/sw.js");
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  void navigator.serviceWorker.register("/sw.js");
+  // A tapped reminder opens its episode in the window that is already open.
+  navigator.serviceWorker.addEventListener("message", (event) => { if (typeof event.data?.open === "string") go(event.data.open); });
+}

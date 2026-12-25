@@ -7,6 +7,8 @@ const HEARD_FRACTION = 0.5;
 /** Recent days are added up again each night, because a phone can report late. */
 const RECOUNTED_DAYS = 3;
 
+const MIN_BOOKMARKERS = 3;
+
 interface DailyRow { episode_id: string; access: string; listeners: number; plays: number; seconds: number; replays: number }
 interface StopRow { episode_id: string; access: string; tenth: number; stops: number }
 
@@ -90,25 +92,43 @@ export async function readStats(env: Bindings, days: number): Promise<Stats> {
     db.prepare("SELECT COUNT(*) AS listeners FROM listener_stats WHERE last_active_at >= ?").bind(now - days * DAY_MS),
     db.prepare("SELECT episode_id, listeners, finishers FROM episode_totals"),
   ]);
-  const [episodes, accounts, contacts] = await env.MAIN_DB.batch([
+  const [episodes, accounts, contacts, favourites, moments, invites] = await env.MAIN_DB.batch([
     env.MAIN_DB.prepare("SELECT e.id, e.title, s.title AS show_title FROM episodes e JOIN shows s ON s.id = e.show_id"),
     env.MAIN_DB.prepare("SELECT COUNT(*) AS total FROM profiles"),
     env.MAIN_DB.prepare(
       `SELECT COUNT(*) AS total FROM marketing_consents
        WHERE given = 1 AND id IN (SELECT MAX(id) FROM marketing_consents WHERE purpose = 'email' GROUP BY user_id)`,
     ),
+    env.MAIN_DB.prepare("SELECT episode_id, COUNT(*) AS total FROM favourite_episodes GROUP BY episode_id"),
+    // Counts only, and only once enough people agree that nobody could be singled out.
+    env.MAIN_DB.prepare(
+      `SELECT episode_id, position_ms / 60000 AS minute, COUNT(DISTINCT user_id) AS listeners FROM reflections
+       GROUP BY episode_id, minute HAVING listeners >= ${MIN_BOOKMARKERS} ORDER BY listeners, minute DESC`,
+    ),
+    env.MAIN_DB.prepare(
+      `SELECT kind, COUNT(*) AS shown, COUNT(CASE outcome WHEN 'closed' THEN 1 END) AS closed, COUNT(CASE outcome WHEN 'accepted' THEN 1 END) AS accepted
+       FROM upgrade_invites WHERE shown_at >= ? GROUP BY kind ORDER BY accepted DESC`,
+    ).bind(now - days * DAY_MS),
   ]);
 
   const stats = new Map<string, EpisodeStats>();
   for (const row of episodes!.results as { id: string; title: string; show_title: string }[]) {
     stats.set(row.id, {
       episodeId: row.id, title: row.title, showTitle: row.show_title,
-      listeners: 0, finishRate: null, plays: 0, minutes: 0, replays: 0, stops: new Array<number>(10).fill(0),
+      listeners: 0, finishRate: null, plays: 0, minutes: 0, replays: 0, favourites: 0, topMoment: null, stops: new Array<number>(10).fill(0),
     });
   }
   for (const row of totals!.results as { episode_id: string; listeners: number; finishers: number }[]) {
     const episode = stats.get(row.episode_id);
     if (episode) Object.assign(episode, { listeners: row.listeners, finishRate: row.finishers / row.listeners });
+  }
+  for (const row of favourites!.results as { episode_id: string; total: number }[]) {
+    const episode = stats.get(row.episode_id);
+    if (episode) episode.favourites = row.total;
+  }
+  for (const { episode_id, minute, listeners } of moments!.results as { episode_id: string; minute: number; listeners: number }[]) {
+    const episode = stats.get(episode_id);
+    if (episode) episode.topMoment = { minute, listeners }; // The last one is the largest.
   }
   const daily = new Map<string, { plays: number; seconds: number }>();
   let seconds = 0;
@@ -132,12 +152,13 @@ export async function readStats(env: Bindings, days: number): Promise<Stats> {
     minutes: Math.round(seconds / 60),
     accounts: count(accounts, "total"),
     emailContacts: count(contacts, "total"),
+    invites: invites!.results as Stats["invites"],
     daily: Array.from({ length: days }, (_, i) => {
       const day = utcDay(now - (days - i) * DAY_MS);
       const row = daily.get(day);
       return { day, plays: row?.plays ?? 0, minutes: Math.round((row?.seconds ?? 0) / 60) };
     }),
-    episodes: [...stats.values()].filter((e) => e.listeners > 0 || e.plays > 0)
+    episodes: [...stats.values()].filter((e) => e.listeners > 0 || e.plays > 0 || e.favourites > 0)
       .map((e) => ({ ...e, minutes: Math.round(e.minutes) }))
       .sort((a, b) => (b.finishRate ?? 0) - (a.finishRate ?? 0) || b.minutes - a.minutes),
   };

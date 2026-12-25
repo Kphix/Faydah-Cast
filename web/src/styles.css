@@ -47,6 +47,30 @@ nav .brand { display: none; }
 .welcome h1 { font-size: 2.6rem; }
 .welcome .primary { margin-top: 8px; }
 
+.greeting { padding: 12px 0 4px; }
+.greeting p { font-size: 1.05rem; color: var(--soft); }
+.foot { margin-top: 32px; }
+.mark svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.mark[aria-pressed="true"] svg { fill: currentColor; }
+.mark.round { width: 52px; }
+.sheet { width: min(100% - 32px, 400px); border: 0; border-radius: 16px; padding: 20px; background: var(--raised); color: var(--ink); }
+.sheet::backdrop { background: rgb(0 0 0 / 0.5); }
+.sheet h2 { margin: 0 0 12px; }
+.choices { display: grid; gap: 8px; }
+.choices .quiet { width: 100%; justify-content: space-between; }
+.choices .quiet span { font-weight: 400; color: var(--soft); }
+.sheet hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0 0; }
+.topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.topics .quiet { border-radius: 22px; }
+.topics [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.player-notes { margin-top: 24px; }
+.note { display: flex; gap: 12px; align-items: flex-start; border-top: 1px solid var(--line); padding: 12px 0; margin-top: 12px; }
+.note .actions, .note label, .note p { margin: 4px 0; }
+.moment { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); padding: 0; font-variant-numeric: tabular-nums; }
+.problem.calm { color: inherit; border-color: var(--line); }
+.problem.calm p { margin: 4px 0; }
+.feedback-list li { border-bottom: 1px solid var(--line); padding: 16px 0; }
+
 .episodes { border-top: 1px solid var(--line); margin-top: 12px; }
 .episode { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .about { flex: 1; min-width: 0; }

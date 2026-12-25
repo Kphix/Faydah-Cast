@@ -1,9 +1,15 @@
 import { Hono } from "hono";
-import type { LibraryItem, Progress } from "../../shared/types";
+import { brand } from "../../brand/brand";
+import type { Library, LibraryItem, Progress } from "../../shared/types";
 import { readyListener } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
+import { listReminders } from "../reminders";
+import { recommended } from "../suggest";
 import { fail, readJson, uuid, whole } from "../util";
+
+/** The two lists a listener can keep, and the table behind each. */
+const MARKS = { saved: "saved_episodes", favourites: "favourite_episodes" };
 
 /** The fastest speed the player offers, used to spot impossible listening times. */
 const MAX_SPEED = 2;
@@ -71,6 +77,8 @@ export const listening = new Hono<AppEnv>()
          ON CONFLICT (user_id, episode_id) DO UPDATE SET position_ms = ?3, finished = MAX(finished, ?4), updated_at = ?5`,
       ).bind(listener.id, episodeId, position, reachedEnd, now),
     ]);
+    // Pressing play is what a due reminder was for, so it has done its job.
+    if (claimed === 0) await c.env.MAIN_DB.prepare("DELETE FROM reminders WHERE user_id = ? AND episode_id = ? AND remind_at <= ?").bind(listener.id, episodeId, now).run();
     return c.json({ ok: true });
   })
   /** Where this listener is up to in everything they played recently, by episode. */
@@ -82,29 +90,36 @@ export const listening = new Hono<AppEnv>()
   })
   .get("/library", async (c) => {
     const listener = readyListener(c);
-    const [recent, saved] = await Promise.all([
-      c.env.LISTENING_DB.prepare("SELECT episode_id, position_ms, finished FROM playback_progress WHERE user_id = ? ORDER BY updated_at DESC LIMIT 50")
-        .bind(listener.id).all<ProgressRow>(),
-      c.env.MAIN_DB.prepare("SELECT episode_id FROM saved_episodes WHERE user_id = ? ORDER BY created_at DESC LIMIT 90")
-        .bind(listener.id).all<{ episode_id: string }>(),
+    const marked = (table: string) => c.env.MAIN_DB.prepare(`SELECT episode_id FROM ${table} WHERE user_id = ? ORDER BY created_at DESC LIMIT 90`)
+      .bind(listener.id).all<{ episode_id: string }>().then(({ results }) => results.map((row) => row.episode_id));
+    const [recent, savedIds, favouriteIds, reminders] = await Promise.all([
+      c.env.LISTENING_DB.prepare("SELECT episode_id, position_ms, finished FROM playback_progress WHERE user_id = ? ORDER BY updated_at DESC LIMIT 500")
+        .bind(listener.id).all<ProgressRow>().then(({ results }) => results),
+      marked(MARKS.saved), marked(MARKS.favourites),
+      listReminders(c.env, listener.id),
     ]);
-    const [history, savedItems] = await Promise.all([
-      withProgress(c, listener.id, recent.results.map((row) => row.episode_id), recent.results),
-      withProgress(c, listener.id, saved.results.map((row) => row.episode_id)),
+    const lately = recent.slice(0, 50);
+    const playedIds = recent.map((row) => row.episode_id);
+    const [history, saved, favourites, suggested] = await Promise.all([
+      withProgress(c, listener.id, lately.map((row) => row.episode_id), lately),
+      withProgress(c, listener.id, savedIds),
+      withProgress(c, listener.id, favouriteIds),
+      brand.features.recommended ? recommended(c.env, listener.id, playedIds, favouriteIds) : [],
     ]);
-    return c.json({ history, saved: savedItems });
+    const library: Library = { history, saved, favourites, reminders, recommended: suggested };
+    return c.json(library);
   })
-  .put("/saved/:episodeId", async (c) => {
+  .put("/:list{saved|favourites}/:episodeId", async (c) => {
     const listener = readyListener(c);
     const id = c.req.param("episodeId");
     if (!(await liveEpisode(c.env, id))) fail(404, "That episode isn't here.");
-    await c.env.MAIN_DB.prepare("INSERT INTO saved_episodes (user_id, episode_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
+    await c.env.MAIN_DB.prepare(`INSERT INTO ${MARKS[c.req.param("list") as keyof typeof MARKS]} (user_id, episode_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`)
       .bind(listener.id, id, Date.now()).run();
     return c.json({ ok: true });
   })
-  .delete("/saved/:episodeId", async (c) => {
+  .delete("/:list{saved|favourites}/:episodeId", async (c) => {
     const listener = readyListener(c);
-    await c.env.MAIN_DB.prepare("DELETE FROM saved_episodes WHERE user_id = ? AND episode_id = ?")
+    await c.env.MAIN_DB.prepare(`DELETE FROM ${MARKS[c.req.param("list") as keyof typeof MARKS]} WHERE user_id = ? AND episode_id = ?`)
       .bind(listener.id, c.req.param("episodeId")).run();
     return c.json({ ok: true });
   });

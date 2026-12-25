@@ -95,10 +95,11 @@ export const loadListener: MiddlewareHandler<AppEnv> = async (c, next) => {
     const { headers, response } = await authFor(c).api.getSession({ headers: c.req.raw.headers, returnHeaders: true });
     renewed = headers.getSetCookie();
     if (response) {
-      const profile = await c.env.MAIN_DB.prepare("SELECT 1 FROM profiles WHERE user_id = ?").bind(response.user.id).first();
+      const profile = await c.env.MAIN_DB.prepare("SELECT display_name FROM profiles WHERE user_id = ?").bind(response.user.id).first<{ display_name: string | null }>();
       c.set("listener", {
         id: response.user.id,
         email: response.user.email,
+        name: profile?.display_name ?? null,
         isAdmin: response.user.emailVerified && adminEmails(c.env).includes(response.user.email.toLowerCase()),
         ready: profile !== null,
       });

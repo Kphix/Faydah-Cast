@@ -1,7 +1,9 @@
 import { Hono } from "hono";
-import type { Show } from "../../shared/types";
+import { brand } from "../../brand/brand";
+import type { Home, Show } from "../../shared/types";
 import type { AppEnv } from "../env";
 import { coverUrl, EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
+import { trending } from "../suggest";
 import { fail } from "../util";
 
 interface ShowRow { id: string; title: string; description: string; cover_key: string | null }
@@ -13,14 +15,16 @@ const toShow = (row: ShowRow): Show => ({
 /** Open to everyone: titles and descriptions, never audio. */
 export const catalogue = new Hono<AppEnv>()
   .get("/home", async (c) => {
-    const [shows, latest] = await c.env.MAIN_DB.batch([
+    const [[shows, latest], popular] = await Promise.all([c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key FROM shows WHERE published = 1 ORDER BY created_at DESC LIMIT 100"),
       c.env.MAIN_DB.prepare(`SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} ORDER BY e.publish_at DESC LIMIT 20`).bind(Date.now()),
-    ]);
-    return c.json({
+    ]), brand.features.trending ? trending(c.env) : []]);
+    const home: Home = {
       shows: (shows!.results as ShowRow[]).map(toShow),
       latest: (latest!.results as EpisodeRow[]).map(toEpisode),
-    });
+      trending: popular,
+    };
+    return c.json(home);
   })
   .get("/shows/:id", async (c) => {
     const id = c.req.param("id");

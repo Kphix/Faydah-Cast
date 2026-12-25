@@ -61,17 +61,20 @@ function report(final = false) {
   api("/listens", { method: "POST", body, keepalive: final }).catch((error) => console.warn("Listening report failed:", error));
 }
 
-export async function play(episode: Episode): Promise<void> {
+export async function play(episode: Episode, from?: number): Promise<void> {
   const who = me.get();
   if (!who?.ready) return goSignIn();
-  if (player.get().episode?.id === episode.id) return resume();
+  if (player.get().episode?.id === episode.id) {
+    if (from !== undefined) seek(from);
+    return resume();
+  }
 
   if (!audio.paused) report();
   listen = null;
   update({ episode, playing: false, waiting: true, position: 0, duration: episode.durationMs / 1000, error: null });
   showOnLockScreen(episode);
   const place = progress.get()[episode.id];
-  startAt = place && !place.finished && place.positionMs > 5000 ? place.positionMs / 1000 : 0;
+  startAt = from ?? (place && !place.finished && place.positionMs > 5000 ? place.positionMs / 1000 : 0);
   audio.src = `/api/audio/${episode.id}`;
   if (startAt) seekWhenReady(startAt);
   // iPhones only allow sound that starts from the tap itself, so nothing may be awaited before this.
