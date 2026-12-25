@@ -17,7 +17,7 @@
     "deploy": "npm run build && wrangler deploy",
     "db:test": "wrangler d1 migrations apply MAIN_DB --remote -c wrangler.test.jsonc && wrangler d1 migrations apply LISTENING_DB --remote -c wrangler.test.jsonc",
     "build:test": "vite build --outDir ../dist-test --emptyOutDir && node web/hide-from-search.mjs dist-test",
-    "deploy:test": "npm run build:test && wrangler deploy -c wrangler.test.jsonc"
+    "deploy:test": "npm run build:test && node src/upload-test-files.mjs dist-test faydah-cast-test-media && wrangler deploy -c wrangler.test.jsonc"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
