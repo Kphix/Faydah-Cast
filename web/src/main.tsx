@@ -18,7 +18,7 @@ import { PlayerBar } from "./PlayerBar";
 import { ReflectionsPage, refreshReflections } from "./reflections";
 import { go, Link, path } from "./router";
 import { me, refreshMe } from "./state";
-import { Empty, Icon, Loading } from "./ui";
+import { Empty, Icon, Loading, Logo } from "./ui";
 
 /** Each page's address, who may open it, and what it shows. */
 const PAGES: [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JSX.Element][] = [
@@ -74,7 +74,7 @@ function App() {
   return (
     <>
       <nav aria-label="Main">
-        <Link to="/" class="brand">{brand.name}</Link>
+        <Link to="/" class="brand"><Logo />{brand.name}</Link>
         {tab("/", "home", "Home")}
         {tab("/library", "library", "Library")}
         {tab(who ? "/account" : "/sign-in", "person", who ? "Account" : "Sign in")}

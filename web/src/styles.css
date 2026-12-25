@@ -40,6 +40,9 @@ nav a { flex: 1; min-height: var(--nav); display: flex; flex-direction: column; 
 nav a[aria-current] { color: var(--accent); }
 nav .brand { display: none; }
 
+.logo { display: block; width: 62px; height: 22px; flex: none; mask: center / contain no-repeat; }
+.welcome .logo { width: 170px; height: 60px; margin-bottom: 20px; mask-position: left; }
+
 .cover { display: block; width: 56px; aspect-ratio: 1; flex: none; border-radius: 8px; object-fit: cover; }
 .cover.blank { display: grid; place-items: center; container-type: inline-size; background: oklch(0.42 0.08 var(--hue)); color: oklch(0.95 0.03 var(--hue)); font-family: var(--display); font-weight: 700; }
 .cover.blank::first-letter { font-size: 50cqw; }

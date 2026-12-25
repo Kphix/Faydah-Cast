@@ -27,7 +27,7 @@ function branding(): Plugin {
 export default defineConfig({
   root: "web",
   plugins: [branding()],
-  build: { outDir: "../dist", emptyOutDir: true, target: "es2022" },
+  build: { outDir: "../dist", emptyOutDir: true, assetsInlineLimit: 0, target: "es2022" },
   oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
   server: { proxy: { "/api": "http://localhost:8787" } },
 });

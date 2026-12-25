@@ -9,7 +9,7 @@ import { ReminderRow, RemindMe } from "../reminders";
 import { Link } from "../router";
 import { me, useApi } from "../state";
 import { UpgradeInvite } from "../UpgradeInvite";
-import { Cover, Empty, EpisodeRow, Loading, PlayButton, Problem, useTitle } from "../ui";
+import { Cover, Empty, EpisodeRow, Loading, Logo, PlayButton, Problem, useTitle } from "../ui";
 
 const Row = ({ title, episodes }: { title: string; episodes: Episode[] }) =>
   episodes.length === 0 ? null : <section><h2>{title}</h2><ul class="episodes">{episodes.map((episode) => <EpisodeRow key={episode.id} episode={episode} />)}</ul></section>;
@@ -29,6 +29,7 @@ export function Home() {
     <>
       {who === null && (
         <section class="welcome">
+          <Logo />
           <h1>{brand.name}</h1>
           <p>{brand.welcome}</p>
           <Link to="/sign-in" class="primary">Start listening</Link>

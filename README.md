@@ -24,7 +24,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Greetings and compliments | `brand/greetings.ts` |
 | Words in the weekly upgrade invitation | `brand/upgrade.ts` |
 | Colours and fonts | `brand/theme.css` |
-| Logo | `brand/icon.svg`, then `npm run icons` |
+| Logo | `brand/logo.svg`, with its colours in `brand/brand.ts` |
+| App icon | `brand/icon.svg`, then `npm run icons` |
 | The words listeners agree to | `brand/wording.ts` |
 | Web address, email sender, daily code limit | `vars` in `wrangler.jsonc` |
 | Owner's email, sign-in secret, email key, notification key | Secrets, listed in `.dev.vars.example` |

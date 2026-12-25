@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
+import logo from "../../brand/logo.svg";
 import { brand } from "../../brand/brand";
 import type { Episode, Progress } from "../../shared/types";
 import { date, length } from "./format";
@@ -85,3 +86,8 @@ export function EpisodeRow({ episode, showName = true }: { episode: Episode; sho
     </li>
   );
 }
+
+/** Decorative: the app's name is always written beside it. */
+export const Logo = () => (
+  <span class="logo" aria-hidden="true" style={{ maskImage: `url("${logo}")`, background: `light-dark(${brand.logo.light}, ${brand.logo.dark})` }} />
+);
