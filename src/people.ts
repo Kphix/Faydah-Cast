@@ -11,6 +11,12 @@ type Value = string | number;
 export interface Condition { where: string; values: Value[] }
 
 const one = <T extends string>(value: unknown, choices: readonly T[], name: string): T => choices.find((choice) => choice === (value ?? "")) ?? fail(400, `${name} was not understood.`);
+/** Account ids are made by the sign-in library, so they aren't uuids. */
+export function accountIds(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > 5000 || !value.every((one) => typeof one === "string")) fail(400, "People were not understood.");
+  return value as string[];
+}
+
 const maybeId = (value: unknown, name: string) => (value ? uuid(value, name) : "");
 
 export function readFilter(body: Record<string, unknown>): PeopleFilter {

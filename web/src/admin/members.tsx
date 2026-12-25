@@ -80,6 +80,7 @@ export function MemberPageFor({ id }: { id: string }) {
       <p><Link to="/admin/members">Members</Link></p>
       <h1>{data.name ?? data.email}</h1>
       {data.name && <p class="meta">{data.email}</p>}
+      <div class="actions"><Link to={`/admin/messages/${id}`} class="quiet">Send a message</Link></div>
       <dl class="facts">
         {row("Level", level(data))}
         {row("Joined", date(data.joinedAt))}

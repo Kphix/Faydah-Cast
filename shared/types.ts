@@ -257,8 +257,19 @@ export interface MemberPage { total: number; members: Member[] }
 
 export interface Dashboard { accounts: number; newThisWeek: number; withAccess: number; reachable: number; feedbackThisWeek: number }
 
-export interface Message { id: number; fromOwner: boolean; message: string; createdAt: number }
-export interface MyMessages { messages: Message[]; blocked: boolean }
+/** A recording from the owner. */
+export interface Voice { id: string; durationMs: number }
+export interface Message { id: number; fromOwner: boolean; message: string; voice: Voice | null; createdAt: number }
+export interface MyMessages {
+  messages: Message[];
+  blocked: boolean;
+  /** Sent to several people at once, or as a welcome. Newest first. */
+  voices: (Voice & { sentAt: number })[];
+}
+export interface VoicePage {
+  welcome: { voice: Voice; on: boolean } | null;
+  sent: (Voice & { sentAt: number; people: number; heard: number })[];
+}
 
 interface ConversationPerson { userId: string; email: string; name: string | null; waiting: boolean; blocked: boolean; updatedAt: number }
 export interface ConversationSummary extends ConversationPerson { latest: string }

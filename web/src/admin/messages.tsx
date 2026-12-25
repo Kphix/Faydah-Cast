@@ -3,6 +3,7 @@ import { brand } from "../../../brand/brand";
 import type { Conversation, ConversationSummary, OwnerNews } from "../../../shared/types";
 import { api } from "../api";
 import { date } from "../format";
+import { Recorder } from "./recorder";
 import { Thread } from "../pages/messages";
 import { go, Link } from "../router";
 import { me, refreshMe, useApi } from "../state";
@@ -21,7 +22,7 @@ export function AdminMessagesPage() {
         <ul class="episodes">
           {data.map((item) => (
             <li class="episode" key={item.userId}>
-              <div class="about"><Link to={`/admin/messages/${item.userId}`} class="name">{item.name ?? item.email}</Link><p class="meta one-line">{item.latest}</p><p class="meta">{date(item.updatedAt)}</p></div>
+              <div class="about"><Link to={`/admin/messages/${item.userId}`} class="name">{item.name ?? item.email}</Link><p class="meta one-line">{item.latest || "Voice message"}</p><p class="meta">{date(item.updatedAt)}</p></div>
               {item.blocked ? <span class="meta">Blocked</span> : item.waiting && <strong class="count">Needs a reply</strong>}
             </li>
           ))}
@@ -69,9 +70,10 @@ export function AdminConversationPage({ id }: { id: string }) {
         <div class="actions">
           <button class="primary" disabled={busy}>Send reply</button>
           {data.waiting && <button type="button" class="quiet" disabled={busy} onClick={() => run(async () => { await api(`/admin/messages/${id}/done`, { method: "POST", body: {} }); go("/admin/messages"); })}>No reply needed</button>}
-          <button type="button" class="quiet danger" disabled={busy} onClick={() => run(() => api(`/admin/messages/${id}/block`, { method: "PUT", body: { blocked: !data.blocked } }))}>{data.blocked ? "Unblock" : "Block"}</button>
+          {data.updatedAt > 0 && <button type="button" class="quiet danger" disabled={busy} onClick={() => run(() => api(`/admin/messages/${id}/block`, { method: "PUT", body: { blocked: !data.blocked } }))}>{data.blocked ? "Unblock" : "Block"}</button>}
         </div>
       </form>
+      <details class="reply-voice"><summary>Reply with your voice</summary><Recorder sendLabel="Send" onSend={async (voiceId) => { await api(`/admin/messages/${id}`, { method: "POST", body: { message: "", voiceId } }); reload(); await refreshMe(); }} /></details>
       <p class="meta">{data.blocked ? "They're blocked, so they can't send you messages. They can still listen." : "They'll be told when you reply. Blocking stops their messages, but they can still listen."}</p>
       {problem && <Problem message={problem} />}
     </div>

@@ -34,6 +34,7 @@ export async function refreshProgress(): Promise<void> {
 }
 
 const audio = new Audio();
+audio.addEventListener("play", () => document.querySelectorAll("audio").forEach((voice) => voice.pause()));
 audio.preload = "metadata";
 
 export const player = new Store<PlayerState>({
@@ -118,6 +119,9 @@ function resume(): Promise<void> {
   }
   return start();
 }
+
+/** For a voice message, which shouldn't play over an episode. */
+export const pause = () => audio.pause();
 
 export function toggle() {
   if (audio.paused) void resume();

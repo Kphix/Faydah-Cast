@@ -41,6 +41,7 @@ export function DashboardPage() {
         <Link to="/admin/notifications" class="quiet">Send a notification</Link>
         <Link to="/admin/access/new" class="quiet">Give access</Link>
         <Link to="/admin/messages" class="quiet">Messages</Link>
+        <Link to="/admin/voice" class="quiet">Voice messages</Link>
         <Link to="/admin/feedback" class="quiet">Read feedback</Link>
       </div>
       <h2>Your audio</h2>

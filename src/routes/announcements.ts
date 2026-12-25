@@ -41,7 +41,7 @@ export const announcements = new Hono<AppEnv>()
     const episodeId = body.episodeId === null ? null : uuid(body.episodeId, "Episode");
     const { results } = await c.env.MAIN_DB.prepare("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT 5").bind(signedIn(c).id).all<Phone>();
     if (results.length === 0) fail(409, "Turn on notifications on your phone first, from Account, then Notifications.");
-    const outcomes = await Promise.all(results.map((phone) => push(c.env, phone, toNotice(title, message, episodeId), Date.now(), 300)));
+    const outcomes = await Promise.all(results.map((phone) => push(c.env, phone, toNotice(title, message, episodeId && `/episode/${episodeId}`), Date.now(), 300)));
     if (!outcomes.includes("sent")) fail(502, "The test couldn't be delivered. Turn notifications off and on again on your phone, then retry.");
     return c.json({ ok: true });
   })

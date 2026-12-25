@@ -13,7 +13,8 @@ const TRY_AGAIN_MS = 5 * 60_000;
 const TOO_LATE_MS = 12 * 3_600_000;
 const KEEP_TRYING_SECONDS = 12 * 3600;
 
-type Who = Pick<AnnouncementDraft, "kind" | "audience" | "targetId">;
+/** "voice" is for the people a voice message was sent to. The app adds those itself. */
+type Who = Pick<AnnouncementDraft, "kind" | "targetId"> & { audience: AnnouncementDraft["audience"] | "voice" };
 interface Row { id: string; kind: Who["kind"]; audience: Who["audience"]; target_id: string | null; target: string | null; episode_id: string | null; title: string; message: string; send_at: number; status: Announcement["status"]; people: number; opened: number; waiting: number }
 
 /** The next moment a phone in this time zone may be disturbed. */
@@ -34,6 +35,7 @@ const AGREED = `EXISTS (SELECT 1 FROM marketing_consents m WHERE m.user_id = p.u
 /** The phones a notification may go to. Nobody is ever included who hasn't agreed to this kind. */
 async function phonesFor(env: Bindings, { kind, audience, targetId }: Who, now: number): Promise<{ from: string; values: (string | number)[] }> {
   const target = targetId ?? "";
+  if (audience === "voice") return { from: `FROM push_subscriptions p JOIN voice_people v ON v.user_id = p.user_id WHERE ${AGREED} AND v.voice_id = ? AND v.seen_at IS NULL`, values: [kind, target] };
   const { where, values } = await matching(env, {
     find: "", activity: "", level: audience === "members" || audience === "free" ? audience : "",
     topicId: audience === "topic" ? target : "", tagId: audience === "tag" ? target : "", segmentId: audience === "segment" ? target : "",
@@ -59,10 +61,10 @@ export async function listAnnouncements(env: Bindings): Promise<Announcement[]> 
        COUNT(DISTINCT CASE WHEN d.opened_at IS NOT NULL THEN d.user_id END) AS opened,
        COUNT(DISTINCT CASE WHEN d.claimed_at IS NULL AND d.due_at > ? THEN d.user_id END) AS waiting
      FROM announcements a LEFT JOIN announcement_deliveries d ON d.announcement_id = a.id
-     GROUP BY a.id ORDER BY a.send_at DESC LIMIT 100`,
+     WHERE a.audience <> 'voice' GROUP BY a.id ORDER BY a.send_at DESC LIMIT 100`,
   ).bind(Date.now() - TOO_LATE_MS).all<Row>();
   return results.map((row) => ({
-    id: row.id, kind: row.kind, audience: row.audience, targetId: row.target_id, target: row.target, episodeId: row.episode_id,
+    id: row.id, kind: row.kind, audience: row.audience as AnnouncementDraft["audience"], targetId: row.target_id, target: row.target, episodeId: row.episode_id,
     title: row.title, message: row.message, sendAt: row.send_at, status: row.status, people: row.people, opened: row.opened, waiting: row.waiting,
   }));
 }
@@ -86,7 +88,7 @@ async function start(env: Bindings, now: number): Promise<void> {
   }
 }
 
-interface Delivery extends Phone { id: string; attempts: number; title: string; message: string; episode_id: string | null }
+interface Delivery extends Phone { id: string; attempts: number; title: string; message: string; audience: Who["audience"]; episode_id: string | null }
 
 async function deliverDue(env: Bindings, now: number): Promise<void> {
   const db = env.MAIN_DB;
@@ -97,7 +99,7 @@ async function deliverDue(env: Bindings, now: number): Promise<void> {
   if (claimed.length === 0) return;
   // A phone that has since signed out, or been passed to someone else, is left out here.
   const { results: waiting } = await db.prepare(
-    `SELECT d.id, d.attempts, p.endpoint, p.p256dh, p.auth, a.title, a.message,
+    `SELECT d.id, d.attempts, p.endpoint, p.p256dh, p.auth, a.title, a.message, a.audience,
        (SELECT e.id FROM episodes e JOIN shows s ON s.id = e.show_id WHERE e.id = a.episode_id AND ${IS_LIVE}) AS episode_id
      FROM announcement_deliveries d JOIN announcements a ON a.id = d.announcement_id
      JOIN push_subscriptions p ON p.endpoint = d.endpoint AND p.user_id = d.user_id
@@ -108,7 +110,7 @@ async function deliverDue(env: Bindings, now: number): Promise<void> {
   const passes = new Map<string, Promise<string>>();
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
-      const outcome = await push(env, next, toNotice(next.title, next.message, next.episode_id, next.id), now, KEEP_TRYING_SECONDS, passes).catch((error) => {
+      const outcome = await push(env, next, toNotice(next.title, next.message, next.audience === "voice" ? "/messages" : next.episode_id && `/episode/${next.episode_id}`, next.id), now, KEEP_TRYING_SECONDS, passes).catch((error) => {
         console.error("Notification failed:", error);
         return "failed" as const;
       });
@@ -130,8 +132,8 @@ export async function sendAnnouncements(env: Bindings, now: number): Promise<voi
   await deliverDue(env, now);
 }
 
-export function toNotice(title: string, body: string, episodeId: string | null, deliveryId?: string): Notice {
-  return { title, body, path: `${episodeId ? `/episode/${episodeId}` : "/"}${deliveryId ? `?n=${deliveryId}` : ""}` };
+export function toNotice(title: string, body: string, path: string | null, deliveryId?: string): Notice {
+  return { title, body, path: `${path ?? "/"}${deliveryId ? `?n=${deliveryId}` : ""}` };
 }
 
 /** Turning a kind off also stops anything of that kind already on its way to them. */

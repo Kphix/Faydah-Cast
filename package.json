@@ -17,6 +17,7 @@
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@fontsource-variable/alexandria": "^5.3.1",
     "@fontsource-variable/baloo-bhaijaan-2": "^5.3.1",
     "@fontsource-variable/figtree": "^5.3.1",

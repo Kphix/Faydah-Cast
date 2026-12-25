@@ -4,6 +4,7 @@ import { api } from "../api";
 import { dayAndTime } from "../format";
 import { Link } from "../router";
 import { me, refreshMe, useApi } from "../state";
+import { VoicePlayer } from "../voice";
 import { Loading, Problem, useTitle } from "../ui";
 
 /** Both sides of a conversation, oldest first. `mine` says which side the reader is on. */
@@ -12,7 +13,7 @@ export function Thread({ messages, mine, them }: { messages: Message[]; mine: "o
     <ol class="thread">
       {messages.map((item) => {
         const own = item.fromOwner === (mine === "owner");
-        return <li key={item.id} class={own ? "own-message" : undefined}><p class="prose">{item.message}</p><p class="meta">{own ? "You" : them} · {dayAndTime(item.createdAt)}</p></li>;
+        return <li key={item.id} class={own ? "own-message" : undefined}>{item.voice && <VoicePlayer voice={item.voice} label={`Voice message, ${dayAndTime(item.createdAt)}`} />}{item.message && <p class="prose">{item.message}</p>}<p class="meta">{own ? "You" : them} · {dayAndTime(item.createdAt)}</p></li>;
       })}
     </ol>
   );
@@ -53,6 +54,12 @@ export function MessagesPage() {
     <div class="narrow">
       <h1>{begun ? "Your messages" : "Ask a question"}</h1>
       <p>Only the publisher can read it, with your name and email. It may take a day or two to get a reply. We'll tell you when it comes, and it stays here.</p>
+      {data.voices.length > 0 && (
+        <section class="offer">
+          <h2>For you</h2>
+          {data.voices.map((voice) => <div key={voice.id}><VoicePlayer voice={voice} onHeard label={`Voice message, ${dayAndTime(voice.sentAt)}`} /><p class="meta">{dayAndTime(voice.sentAt)}</p></div>)}
+        </section>
+      )}
       <Thread messages={data.messages} mine="listener" them="Reply" />
       {data.blocked ? <p>You can't send messages here any more.</p> : (
         <form onSubmit={send}>
@@ -65,7 +72,13 @@ export function MessagesPage() {
   );
 }
 
+/** On the home page while something is waiting for them. */
+export function MessageCard() {
+  if (!me.use()?.hasReply) return null;
+  return <section class="offer"><h2>You have a message</h2><p>The publisher sent you something.</p><div class="actions"><Link to="/messages" class="primary">Open it</Link></div></section>;
+}
+
 export function AskLink() {
   const hasReply = me.use()?.hasReply;
-  return <Link to="/messages" class={hasReply ? "primary" : "quiet"}>{hasReply ? "Read the reply" : "Ask a question"}</Link>;
+  return <Link to="/messages" class={hasReply ? "primary" : "quiet"}>{hasReply ? "Open your message" : "Ask a question"}</Link>;
 }

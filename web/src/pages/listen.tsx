@@ -5,7 +5,7 @@ import { date, length } from "../format";
 import { Greeting } from "../Greeting";
 import { library, MarkButton, refreshLibrary } from "../library";
 import { HomeTabs } from "../HomeTabs";
-import { AskLink } from "./messages";
+import { AskLink, MessageCard } from "./messages";
 import { HomeCard } from "./notifications";
 import { ReminderRow, RemindMe } from "../reminders";
 import { usual } from "../repeat";
@@ -41,8 +41,8 @@ export function Home() {
       <HomeTabs here="/" />
       {who && <HomeCard listened={mine.history.length > 0} />}
       {who && brand.features.greetings && <Greeting name={who.name} />}
+      {who && <MessageCard />}
       {who && <UpgradeInvite />}
-      {who?.hasReply && <p><AskLink /></p>}
       <Row title="You asked to be reminded" episodes={due} />
       <Row title="Keep listening" episodes={unfinished} />
       <Row title="Opened for you" episodes={mine.opened} />

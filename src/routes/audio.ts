@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { mustBeOpen } from "../access";
 import { readyListener } from "../auth";
-import type { AppEnv } from "../env";
+import type { AppContext, AppEnv } from "../env";
 import { fail } from "../util";
 
 interface AudioRow {
@@ -25,26 +25,31 @@ export const audio = new Hono<AppEnv>().get("/audio/:episodeId", async (c) => {
   if (!row || (!live && !listener.isAdmin)) fail(404, "That episode isn't here.");
   await mustBeOpen(c.env, listener, { id: c.req.param("episodeId"), isFree: row.is_free === 1 });
 
-  const range = parseRange(c.req.header("range"), row.bytes);
+  return sendFile(c, row.storage_key, row.content_type, row.bytes);
+});
+
+/** Sends all or part of a stored recording. Check who is asking first. */
+export async function sendFile(c: AppContext, key: string, type: string, bytes: number): Promise<Response> {
+  const range = parseRange(c.req.header("range"), bytes);
   if (range === "unsatisfiable") {
-    return new Response(null, { status: 416, headers: { "content-range": `bytes */${row.bytes}` } });
+    return new Response(null, { status: 416, headers: { "content-range": `bytes */${bytes}` } });
   }
-  const object = await c.env.MEDIA.get(row.storage_key, range ? { range } : undefined);
+  const object = await c.env.MEDIA.get(key, range ? { range } : undefined);
   if (!object) {
-    console.error(`Audio is missing from storage: ${row.storage_key}`);
-    fail(404, "This episode's audio is missing.");
+    console.error(`Audio is missing from storage: ${key}`);
+    fail(404, "This recording is missing.");
   }
 
   const headers = new Headers({
-    "content-type": row.content_type,
-    "content-length": String(range ? range.length : row.bytes),
+    "content-type": type,
+    "content-length": String(range ? range.length : bytes),
     "accept-ranges": "bytes",
     "cache-control": "private, no-store",
     "x-content-type-options": "nosniff",
   });
-  if (range) headers.set("content-range", `bytes ${range.offset}-${range.offset + range.length - 1}/${row.bytes}`);
+  if (range) headers.set("content-range", `bytes ${range.offset}-${range.offset + range.length - 1}/${bytes}`);
   return new Response(object.body, { status: range ? 206 : 200, headers });
-});
+}
 
 /** Reads a single byte range. Anything else, such as several ranges, is answered with the whole file. */
 export function parseRange(header: string | undefined, size: number): { offset: number; length: number } | "unsatisfiable" | null {

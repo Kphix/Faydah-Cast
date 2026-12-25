@@ -32,7 +32,7 @@ describe("questions", () => {
     await send("/messages/read", ada);
     expect((await read("/me", ada)).hasReply).toBe(false);
 
-    expect(await read("/messages", ben)).toEqual({ messages: [], blocked: false });
+    expect(await read("/messages", ben)).toEqual({ messages: [], voices: [], blocked: false });
     expect((await call(`/api/admin/messages/${first.userId}`, { cookie: ben })).status).toBe(403);
     expect((await call("/api/messages")).status).toBe(401);
   });

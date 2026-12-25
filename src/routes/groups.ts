@@ -3,7 +3,7 @@ import type { EpisodeChoice, EpisodeGroup, Segment, Tag } from "../../shared/typ
 import { idList, lastDay, readOpens, setOpens } from "../access";
 import { adminOnly } from "../auth";
 import type { AppContext, AppEnv } from "../env";
-import { matching, readFilter } from "../people";
+import { accountIds, matching, readFilter } from "../people";
 import { fail, readJson, text, uuid } from "../util";
 import { logged } from "./admin";
 
@@ -75,8 +75,9 @@ export const groups = new Hono<AppEnv>()
   /** Puts a tag on people, or takes it off. Those without an account are skipped. */
   .post("/admin/tags/:id/people", adminOnly, async (c) => {
     const id = uuid(c.req.param("id"), "Tag");
-    const { userIds, on } = await readJson(c);
-    if (!Array.isArray(userIds) || userIds.length > 5000 || !userIds.every((one) => typeof one === "string") || typeof on !== "boolean") fail(400, "That request was not understood.");
+    const { userIds: chosen, on } = await readJson(c);
+    const userIds = accountIds(chosen);
+    if (typeof on !== "boolean") fail(400, "That request was not understood.");
     const db = c.env.MAIN_DB;
     if (!(await db.prepare("SELECT 1 FROM tags WHERE id = ?").bind(id).first())) fail(404, "That tag isn't here any more.");
     const people = JSON.stringify(userIds);

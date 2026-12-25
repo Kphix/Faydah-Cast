@@ -7,7 +7,7 @@ const test = env as unknown as TestEnv;
 await applyD1Migrations(test.MAIN_DB, test.MAIN_MIGRATIONS);
 await applyD1Migrations(test.LISTENING_DB, test.LISTENING_MIGRATIONS);
 
-const MAIN = ["messages", "conversations", "owner_alerts", "announcement_deliveries", "announcements", "grant_opens", "grant_people", "grants", "tag_opens", "user_tags", "tags", "segments", "group_episodes", "episode_groups", "admin_log", "feedback", "upgrade_invites", "reflections", "listener_topics", "episode_topics", "topics", "reminders", "push_subscriptions", "push_passes", "favourite_episodes", "saved_episodes", "marketing_consents", "profiles", "audio_files", "episodes", "shows", "code_requests", '"session"', '"account"', '"verification"', '"rateLimit"', '"user"'];
+const MAIN = ["messages", "welcome", "voice_people", "voice_notes", "conversations", "owner_alerts", "announcement_deliveries", "announcements", "grant_opens", "grant_people", "grants", "tag_opens", "user_tags", "tags", "segments", "group_episodes", "episode_groups", "admin_log", "feedback", "upgrade_invites", "reflections", "listener_topics", "episode_topics", "topics", "reminders", "push_subscriptions", "push_passes", "favourite_episodes", "saved_episodes", "marketing_consents", "profiles", "audio_files", "episodes", "shows", "code_requests", '"session"', '"account"', '"verification"', '"rateLimit"', '"user"'];
 const LISTENING = ["play_events", "playback_progress", "episode_daily_stats", "episode_totals", "listener_stats"];
 
 beforeEach(async () => {

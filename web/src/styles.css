@@ -135,7 +135,6 @@ details > summary { min-height: 44px; display: flex; align-items: center; color:
 .episode { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .about { flex: 1; min-width: 0; }
 .name { font-weight: 600; color: var(--ink); text-decoration: none; }
-a.name:hover { text-decoration: underline; }
 .bar { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 6px; }
 .bar span { display: block; height: 100%; background: var(--accent); }
 .shows { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; margin-top: 12px; }
@@ -210,6 +209,32 @@ thead th { color: var(--soft); font-size: 0.8125rem; font-weight: 600; }
 .stops { display: inline-flex; align-items: end; gap: 2px; width: 90px; height: 28px; border-bottom: 1px solid var(--line); }
 .stops span { flex: 1; background: var(--accent); }
 
+audio { display: block; width: 100%; }
+.voice { margin: 8px 0; }
+.thread .voice { width: 260px; max-width: 100%; }
+.recorder { margin: 16px 0; padding: 20px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); text-align: center; }
+.recorder .actions { justify-content: center; margin-bottom: 0; }
+.record { width: 88px; height: 88px; border: 3px solid var(--bad); border-radius: 50%; display: inline-grid; place-items: center; }
+.record span { width: 64px; height: 64px; border-radius: 50%; background: var(--bad); transition: border-radius 0.16s, width 0.16s, height 0.16s; }
+.record[aria-pressed="true"] span { width: 34px; height: 34px; border-radius: 8px; }
+.recorder .time { font: 650 1.5rem var(--display); font-variant-numeric: tabular-nums; }
+
+/* Pointing at something you can press makes its words grow a little and take the accent colour. Filled buttons brighten.
+   Only for a mouse or trackpad, so it never sticks on a touch screen. Moving to it with the keyboard does the same. */
+button, .primary, .quiet, .chip, .name, nav a, .tabs a, summary, .shows a { transition: transform 0.16s ease-out, filter 0.16s, color 0.16s, border-color 0.16s; }
+.name { display: inline-block; transform-origin: 0 50%; }
+summary { transform-origin: 0 50%; }
+button:not(:disabled, .open):focus-visible, :is(.primary, .quiet, .chip, .name, nav a, .tabs a, summary):focus-visible { transform: scale(1.04); }
+button:not(:disabled):active, .primary:active, .quiet:active { filter: brightness(1.12); }
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled, .open):hover, a:is(.primary, .quiet, .chip):hover, nav a:not(.brand):hover, .tabs a:hover { transform: scale(1.045); }
+  a.name:hover, .shows a:hover .name, summary:hover { transform: scale(1.04); color: var(--accent); }
+  .primary:not(:disabled):hover, .round.solid:hover, [aria-current]:is(.chip, .tabs a):hover, .chip[aria-pressed="true"]:hover { filter: brightness(1.1); }
+  .quiet:not(:disabled, .danger):hover, .chip:not([aria-pressed="true"], [aria-current]):hover { color: var(--accent); border-color: var(--accent); }
+  nav a:hover, .tabs a:not([aria-current]):hover { color: var(--accent); }
+  .check:hover { color: var(--accent); }
+}
+
 @media (min-width: 720px) {
   nav { inset: 0 0 auto; justify-content: center; gap: 4px; padding: 0 16px; border-top: 0; border-bottom: 1px solid var(--line); }
   nav a { flex: none; flex-direction: row; gap: 8px; padding: 0 14px; font-size: 0.9375rem; }
@@ -219,4 +244,7 @@ thead th { color: var(--soft); font-size: 0.8125rem; font-weight: 600; }
   .player-bar { inset: auto 0 0; padding: 0 max(16px, calc(50vw - 364px)); }
   .player-sheet { height: auto; border-radius: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; }
+  :is(button, a, .name, summary):is(:hover, :focus-visible), .shows a:hover .name { transform: none !important; }
+}

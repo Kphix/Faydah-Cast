@@ -22,6 +22,7 @@ export function Privacy() {
         <li><strong>Whether you've seen or closed an invitation to upgrade,</strong> so we don't show it too often.</li>
         <li><strong>If you turn on notifications,</strong> the address and keys your browser gives us to reach your device, its time zone so we don't send at night, which kinds you chose, and which ones we sent you and you opened.</li>
         <li><strong>Questions you send us, and our replies.</strong> Only you and the publisher can read them.</li>
+        <li><strong>Voice messages the publisher sends you.</strong> When one goes to several people, the publisher sees how many played it.</li>
         <li><strong>Feedback you send us,</strong> with your email address so we can reply.</li>
         <li><strong>Your choices about marketing,</strong> with the date and the words you agreed to.</li>
         <li><strong>Access given to you without payment,</strong> with your email address, the level and any end date. This can be saved before you join.</li>
@@ -39,7 +40,7 @@ export function Privacy() {
       <h2>Greetings</h2>
       <p>The greeting on the home page uses the time and time zone your device already shows. We never ask for your location. Your time zone is sent to us only if you turn on notifications.</p>
       <h2>How long we keep it</h2>
-      <p>We keep your information while you have an account. Deleting your account on the Account page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, messages, feedback, notification records and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay.</p>
+      <p>We keep your information while you have an account. Deleting your account on the Account page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, messages, voice messages sent only to you, feedback, notification records and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay.</p>
       <h2>Your rights</h2>
       <p>
         You can ask to see, correct or delete what we hold about you, or complain to us or to your privacy regulator.

@@ -6,6 +6,7 @@ import { useEffect } from "preact/hooks";
 import { brand } from "../../brand/brand";
 import { AdminEpisodePage, AdminShowPage, AdminShowsPage } from "./admin/admin";
 import { AdminFeedbackPage } from "./admin/feedback";
+import { AdminVoicePage } from "./admin/voice";
 import { AdminAccessPage, GiveAccessPage } from "./admin/access";
 import { DashboardPage } from "./admin/dashboard";
 import { GroupPage, GroupsPage, SegmentPage, SegmentsPage, TagPage, TagsPage } from "./admin/groups";
@@ -60,6 +61,7 @@ const PAGES: [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JS
   [/^\/admin\/access$/, "owner", () => <AdminAccessPage />],
   [/^\/admin\/access\/new$/, "owner", () => <GiveAccessPage />],
   [/^\/admin\/members\/([\w-]+)$/, "owner", (id) => <MemberPageFor key={id} id={id} />],
+  [/^\/admin\/voice$/, "owner", () => <AdminVoicePage />],
   [/^\/admin\/groups$/, "owner", () => <GroupsPage />],
   [/^\/admin\/groups\/([\w-]+)$/, "owner", (id) => <GroupPage key={id} id={id} />],
   [/^\/admin\/tags$/, "owner", () => <TagsPage />],

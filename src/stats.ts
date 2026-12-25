@@ -1,6 +1,7 @@
 import type { EpisodeStats, Stats } from "../shared/types";
 import type { Bindings } from "./env";
 import { DAY_MS, utcDay } from "./util";
+import { clearVoices } from "./voice";
 
 /** Someone who jumps to the end has not finished: they must also have heard this much of it. */
 const HEARD_FRACTION = 0.5;
@@ -81,6 +82,7 @@ export async function nightly(env: Bindings, now: number): Promise<void> {
   for (let back = RECOUNTED_DAYS; back >= 1; back--) await summariseDay(env, utcDay(now - back * DAY_MS));
   await summariseTotals(env);
   await clearLeftovers(env, now);
+  await clearVoices(env, now);
 }
 
 export async function readStats(env: Bindings, days: number): Promise<Stats> {

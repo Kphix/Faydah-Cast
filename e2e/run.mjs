@@ -465,11 +465,57 @@ try {
     await owner.getByRole("button", { name: "Send reply" }).click();
     await owner.getByText(/^You ·/).waitFor();
     await listener.goto(server.url);
-    await listener.getByRole("link", { name: "Read the reply" }).click();
+    await listener.getByRole("link", { name: "Open it" }).click();
     await listener.getByText(/coming soon/).waitFor();
     await shot(listener, "listener-reply");
     await listener.getByRole("link", { name: "Home" }).click();
     await listener.getByRole("link", { name: "Ask a question" }).waitFor();
+  });
+
+  await step("the owner records a voice message, listens back and sends it", async () => {
+    const record = async (area) => {
+      await area.getByRole("button", { name: "Start recording" }).click();
+      await area.getByText("Recording. Tap to stop.").waitFor();
+      await owner.waitForTimeout(2500);
+    };
+    const stop = async (area) => {
+      await area.getByRole("button", { name: "Stop recording" }).click();
+      await area.getByText("Listen before you send").waitFor();
+    };
+    await owner.goto(`${server.url}/admin/voice`);
+    await owner.getByRole("heading", { name: "Voice messages" }).waitFor();
+    const many = owner.locator(".recorder").nth(1);
+    await owner.getByRole("checkbox", { name: /Ada/ }).check();
+    await record(many);
+    await shot(owner, "voice-recording");
+    await stop(many);
+    await many.getByRole("button", { name: "Delete" }).click();
+    await record(many);
+    await stop(many);
+    await many.getByRole("button", { name: "Record again" }).click();
+    await many.getByText("Recording. Tap to stop.").waitFor();
+    await owner.waitForTimeout(2500);
+    await stop(many);
+    await many.locator("audio").evaluate((sound) => sound.play());
+    await many.scrollIntoViewIfNeeded();
+    await shot(owner, "voice-ready");
+    await many.getByRole("button", { name: "Send to 1 person" }).click();
+    await owner.getByText("Sent to 1 person.").waitFor();
+    const welcome = owner.locator(".recorder").first();
+    await record(welcome);
+    await stop(welcome);
+    await welcome.getByRole("button", { name: "Use as welcome" }).click();
+    await owner.getByLabel("Send it to new listeners").waitFor();
+
+    await listener.goto(server.url);
+    await listener.getByRole("link", { name: "Open it" }).click();
+    await listener.getByRole("heading", { name: "For you" }).waitFor();
+    const sound = listener.locator(".voice audio").first();
+    await sound.evaluate((one) => one.play());
+    await listener.waitForFunction(() => document.querySelector(".voice audio").currentTime > 0.3);
+    await shot(listener, "voice-listener");
+    await owner.reload();
+    await owner.getByText(/1 person · 1 played it/).waitFor();
   });
 
   await step("the owner finds a listener in the members list", async () => {

@@ -8,6 +8,7 @@ import { stopWaiting } from "../announcements";
 import { readyListener, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { fail, readJson, text } from "../util";
+import { clearVoices, voicesOf, welcomeThem } from "../voice";
 
 const MAX_NAME = 40;
 
@@ -42,7 +43,7 @@ export const account = new Hono<AppEnv>()
     if (!listener) return c.json(null);
     const [choice, reply, news] = await Promise.all([
       consents(c, listener.id),
-      c.env.MAIN_DB.prepare("SELECT unread FROM conversations WHERE user_id = ?").bind(listener.id).first<{ unread: number }>(),
+      c.env.MAIN_DB.prepare("SELECT EXISTS (SELECT 1 FROM conversations WHERE user_id = ?1 AND unread = 1) OR EXISTS (SELECT 1 FROM voice_people WHERE user_id = ?1 AND seen_at IS NULL) AS unread").bind(listener.id).first<{ unread: number }>(),
       listener.isAdmin && listener.ready ? ownerNews(c.env, listener.id) : null,
     ]);
     const me: Me = {
@@ -67,6 +68,7 @@ export const account = new Hono<AppEnv>()
       ).bind(listener.id, text(body.name, "Name", MAX_NAME, false) || null, text(body.source, "Source", 200, false) || null, NOTICE_VERSION, now, now),
       recordConsent(c, listener.id, "email", email),
       recordConsent(c, listener.id, "targeting", targeting),
+      ...(listener.isAdmin ? [] : [welcomeThem(c.env.MAIN_DB, listener.id, now)]),
     ]);
     return c.json({ ok: true });
   })
@@ -104,9 +106,12 @@ export const account = new Hono<AppEnv>()
       ["play_events", "playback_progress", "listener_stats"].map((table) =>
         c.env.LISTENING_DB.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(listener.id)),
     );
+    const voices = await voicesOf(c.env, listener.id);
     await c.env.MAIN_DB.batch([
       ...forgetGiven(c.env.MAIN_DB, listener.email),
       c.env.MAIN_DB.prepare('DELETE FROM "user" WHERE id = ?').bind(listener.id),
     ]);
+    // The nightly run tidies up if this doesn't finish.
+    c.executionCtx.waitUntil(clearVoices(c.env, Date.now(), voices));
     return c.json({ ok: true });
   });
