@@ -16,13 +16,17 @@ import { play, refreshProgress, wanted } from "../player";
 import { ReminderRow, RemindMe } from "../reminders";
 import { usual } from "../repeat";
 import { goSignIn, Link } from "../router";
+import { startStorm } from "../scene";
 import { ShareButton } from "../Share";
 import { me, useApi } from "../state";
 import { UpgradeInvite } from "../UpgradeInvite";
-import { Cover, Empty, EpisodeRow, Icon, Loading, Logo, PlayButton, Problem, useTitle } from "../ui";
+import { Cover, Empty, EpisodeCard, EpisodeRow, Icon, LastListened, Loading, PlayButton, Problem, useTitle } from "../ui";
 
-const Row = ({ title, episodes }: { title: string; episodes: Episode[] }) =>
-  episodes.length === 0 ? null : <section><h2>{title}</h2><ul class="episodes">{episodes.map((episode) => <EpisodeRow key={episode.id} episode={episode} />)}</ul></section>;
+const Row = ({ title, episodes, ranked = false }: { title: string; episodes: Episode[]; ranked?: boolean }) =>
+  episodes.length === 0 ? null : <section><h2>{title}</h2><ul class="episodes">{episodes.map((episode, i) => <EpisodeRow key={episode.id} episode={episode} rank={ranked ? i + 1 : undefined} />)}</ul></section>;
+
+const Cards = ({ title, episodes }: { title: string; episodes: Episode[] }) =>
+  episodes.length === 0 ? null : <section><h2>{title}</h2><ul class="shelf">{episodes.map((episode) => <EpisodeCard key={episode.id} episode={episode} />)}</ul></section>;
 
 export function Home() {
   useTitle();
@@ -37,28 +41,28 @@ export function Home() {
 
   return (
     <>
+      <HomeTabs here="/" />
       {who === null && (
         <section class="welcome">
-          <Logo />
           <h1>{brand.name}</h1>
           <p>{brand.welcome}</p>
           <Link to="/sign-in" class="primary">Start listening</Link>
         </section>
       )}
-      <HomeTabs here="/" />
       {who && <HomeCard listened={mine.history.length > 0} />}
       {who && brand.features.greetings && <Greeting name={who.name} />}
       {who && <MessageCard />}
       {who && <UpgradeInvite />}
       <Row title="You asked to be reminded" episodes={due} />
-      <Row title="Keep listening" episodes={unfinished} />
-      <Row title="Opened for you" episodes={mine.opened} />
-      <Row title="Recommended for you" episodes={mine.recommended} />
-      <Row title="Trending this week" episodes={data.trending} />
+      {unfinished[0] && <section><h2>Keep listening</h2><LastListened episode={unfinished[0]} /></section>}
+      <Row title="Also started" episodes={unfinished.slice(1)} />
+      <Cards title="Opened for you" episodes={mine.opened} />
+      <Cards title="Recommended for you" episodes={mine.recommended} />
+      <Row title="Trending this week" episodes={data.trending} ranked />
       {who?.ready && <Journey />}
       {data.latest.length === 0
         ? <Empty title="No episodes yet">New episodes will appear here as soon as they're published.</Empty>
-        : <Row title="Latest" episodes={data.latest} />}
+        : <Cards title="Latest" episodes={data.latest} />}
       {data.shows.length > 0 && (
         <section>
           <h2>Shows</h2>
@@ -94,6 +98,8 @@ export function EpisodePage({ id }: { id: string }) {
   const who = me.use();
   const asked = wanted.use();
   useTitle(episode?.title);
+  // Members' episodes have the desert behind them.
+  useEffect(() => (episode && !episode.isFree ? startStorm() : undefined), [episode]);
   useEffect(() => {
     if (asked !== id || !episode || !who?.ready) return;
     wanted.set(null);
@@ -105,7 +111,7 @@ export function EpisodePage({ id }: { id: string }) {
   return (
     <article>
       <header class="masthead">
-        <Cover src={episode.coverUrl} title={episode.showTitle} />
+        <Cover src={episode.coverUrl} title={episode.showTitle} isDunes={!episode.isFree} />
         <div>
           <Link to={`/show/${episode.showId}`} class="show-link">{episode.showTitle}</Link>
           <h1>{episode.title}</h1>

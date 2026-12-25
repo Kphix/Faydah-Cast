@@ -155,7 +155,7 @@ function TopicChoices() {
 }
 
 export function Account() {
-  useTitle("Account");
+  useTitle("You");
   const who = me.use()!;
   const beads = tasbih.use();
   const goal = float.use();
@@ -191,7 +191,7 @@ export function Account() {
 
   return (
     <div class="narrow">
-      <h1>Account</h1>
+      <h1>You</h1>
       <p>You're signed in as <strong>{who.email}</strong>.</p>
       {who.access && who.paying && <p>You've been given {brand.tiers.find((tier) => tier.id === who.access!.tier)?.name} access{who.access.expiresAt !== null && ` until ${date(who.access.expiresAt)}`}, at no cost.</p>}
       <h2>Make it yours</h2>

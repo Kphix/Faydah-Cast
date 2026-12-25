@@ -6,31 +6,37 @@ import { useTitle } from "../ui";
 import { where } from "../where";
 import { WherePicker } from "../WherePicker";
 
-const clockTime = (at: Date) => at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-function until(ms: number): string {
+export const clockTime = (at: Date) => at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+export function until(ms: number): string {
   const minutes = Math.ceil(ms / 60_000);
   const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
   return [hours && `${hours} hr`, (rest || !hours) && `${rest} min`].filter(Boolean).join(" ");
 }
 
-export function PrayerPage() {
-  useTitle(daily.prayer.name);
+/** Today's times and the next prayer, kept up to date while it is on screen. */
+export function usePrayers(choice: Choice) {
   const here = where.use();
-  const [choice, setChoice] = useState<Choice>(readChoice);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 15_000);
     return () => clearInterval(timer);
   }, []);
+  const today = here ? timesFor(here, now, choice) : [];
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const next = here && [...today, ...timesFor(here, tomorrow, choice)].find(({ name, at }) => name !== "sunrise" && at > now);
+  return { here, now, today, next };
+}
+
+export function PrayerPage() {
+  useTitle(daily.prayer.name);
+  const [choice, setChoice] = useState<Choice>(readChoice);
+  const { here, now, today, next } = usePrayers(choice);
   const change = (part: Partial<Choice>) => {
     const next = { ...choice, ...part };
     keepChoice(next);
     setChoice(next);
   };
   const { names, methods } = daily.prayer;
-  const today = here ? timesFor(here, now, choice) : [];
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const next = here && [...today, ...timesFor(here, tomorrow, choice)].find(({ name, at }) => name !== "sunrise" && at > now);
   return (
     <div class="narrow">
       <p><Link to="/daily">{daily.title}</Link></p>

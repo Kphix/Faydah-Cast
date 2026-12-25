@@ -13,7 +13,7 @@ export const share = {
     points: [
       "Pick up where you stopped, on any device.",
       "Save favourites and set reminders to listen.",
-      "Count your tasbih, and check prayer times and the qibla.",
+      "Count your tasbih, and check prayer times and the Qiblah.",
       "Hear about new episodes first, if you'd like to.",
     ],
     join: "Join free",

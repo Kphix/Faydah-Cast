@@ -1,9 +1,15 @@
+import "@fontsource-variable/rubik/index.css";
+import "@fontsource-variable/figtree/index.css";
 import "../../brand/theme.css";
 import "../../brand/arabic.css";
 import "./styles.css";
 import { render } from "preact";
 import { useEffect } from "preact/hooks";
 import { brand } from "../../brand/brand";
+import { daily } from "../../brand/daily";
+import { startScene } from "./scene";
+import { startTaps } from "./taps";
+
 import { AdminEpisodePage, AdminShowPage, AdminShowsPage, NewEpisodePage } from "./admin/admin";
 import { AdminFeedbackPage } from "./admin/feedback";
 import { AdminVoicePage } from "./admin/voice";
@@ -40,7 +46,7 @@ import { refreshLibrary } from "./library";
 import { refreshOwnTags } from "./ownTags";
 import { Cheer } from "./Cheer";
 import { cameBack, FloatingGoal } from "./Goal";
-import { hasDaily } from "./HomeTabs";
+
 import { SearchPage } from "./pages/search";
 import { startLook } from "./look";
 import { LookPage } from "./LookPanel";
@@ -48,7 +54,8 @@ import { PlayerBar } from "./PlayerBar";
 import { ReflectionsPage, refreshReflections } from "./reflections";
 import { go, Link, path } from "./router";
 import { me, refreshMe } from "./state";
-import { Empty, Icon, Loading, Logo } from "./ui";
+import { hasDaily } from "./HomeTabs";
+import { Empty, Icon, Loading, Logo, TabIcon } from "./ui";
 
 /** A page's address, who may open it, and what it shows. */
 type PageEntry = [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JSX.Element];
@@ -131,8 +138,8 @@ function Page() {
 function App() {
   const here = path.use();
   const who = me.use();
-  const tab = (to: string, icon: Parameters<typeof Icon>[0]["name"], label: string, count = 0) => (
-    <Link to={to} aria-current={(to === "/" ? here === "/" || /^\/(invocations|reflections|daily)\b/.test(here) : here.startsWith(to)) ? "page" : undefined}><Icon name={icon} /><span>{label}{count > 0 && <span class="count" aria-label={`, ${count} new`}>{count > 99 ? "99+" : count}</span>}</span></Link>
+  const tab = (to: string, icon: Parameters<typeof TabIcon>[0]["name"], label: string, count = 0) => (
+    <Link to={to} aria-current={(to === "/" ? here === "/" || /^\/(invocations|reflections)\b/.test(here) : here.startsWith(to)) ? "page" : undefined}><TabIcon name={icon} /><span>{label}{count > 0 && <span class="count" aria-label={`, ${count} new`}>{count > 99 ? "99+" : count}</span>}</span></Link>
   );
   return (
     <>
@@ -140,8 +147,9 @@ function App() {
         <Link to="/" class="brand"><Logo />{brand.name}</Link>
         {tab("/", "home", "Home")}
         {tab("/library", "library", "Library")}
-        {tab(who ? "/account" : "/sign-in", "person", who ? "Account" : "Sign in", who?.hasReply ? 1 : 0)}
-        {who?.isAdmin && tab("/admin", "sliders", "Manage", who.waiting)}
+        {hasDaily && tab("/daily", "daily", daily.title)}
+        {who?.isAdmin && tab("/admin", "manage", "Manage", who.waiting)}
+        {tab(who ? "/account" : "/sign-in", "you", who ? "You" : "Sign in", who?.hasReply ? 1 : 0)}
       </nav>
       <main><Page /></main>
       <PlayerBar />
@@ -152,6 +160,8 @@ function App() {
 }
 
 startLook();
+startScene();
+startTaps();
 cameBack();
 if (/[?&](n|play)=/.test(location.search)) history.replaceState(null, "", countOpening(location.href));
 rememberSource();

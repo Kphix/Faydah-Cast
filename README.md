@@ -31,6 +31,9 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | The Dhikr tab's name, and the repeat choices | `brand/brand.ts` |
 | Which shows are in that tab, and each track's usual count | The Manage page in the app |
 | Colours and fonts | `brand/theme.css` |
+| The moving background, and pictures for shows without a cover | `brand/scene.ts` |
+| The drawings in the bottom bar | `brand/tabIcons.ts` |
+| Whether people start in day, night or reading mode | `startingMode` in `brand/brand.ts` |
 | Logo | `brand/logo.svg`, with its colours in `brand/brand.ts` |
 | App icon | `brand/icon.svg`, then `npm run icons` |
 | The words listeners agree to | `brand/wording.ts` |

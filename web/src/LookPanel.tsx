@@ -4,6 +4,7 @@ import { pairings } from "../../brand/fonts";
 import { suggestions } from "../../brand/looks";
 import { type Mode, mode, MODES, notNow, setFonts, setMode, useSuggestion } from "./look";
 import { go, Link } from "./router";
+import { motion, setMotion } from "./scene";
 import { me } from "./state";
 import { Icon, Problem, useTitle } from "./ui";
 
@@ -35,13 +36,15 @@ function Fonts() {
 
 export function LookPanel() {
   const current = mode.use();
+  const moving = motion.use();
   return (
     <>
       <div class="modes" role="group" aria-label="Mode">
         {(Object.keys(MODES) as Mode[]).map((key) => (
-          <button key={key} aria-pressed={key === current} onClick={() => setMode(key)}><strong>{MODES[key][0]}</strong><small>{MODES[key][1]}</small></button>
+          <button key={key} aria-pressed={key === current} onClick={() => setMode(key)}><i class={`swatch ${key}`} /><strong>{MODES[key][0]}</strong><small>{MODES[key][1]}</small></button>
         ))}
       </div>
+      <label class="check"><input type="checkbox" checked={moving} onChange={(event) => setMotion(event.currentTarget.checked)} /><span>Moving background and tap effects<span class="meta">Turn this off for a still screen, or to save battery.</span></span></label>
       <Fonts />
     </>
   );

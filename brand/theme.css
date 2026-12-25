@@ -1,29 +1,52 @@
 /*
-  The app's colours and fonts. Each colour is light-dark(light theme, dark theme).
-  The page and phone status bar colours are read from --ground when the app is built, so keep it as two hex colours.
+  The app's colours and fonts. Each colour is light-dark(day, night).
+  --ground is the plain colour behind everything, and the phone's status bar. The build reads it, so keep it as two hex colours.
+  --accent colours words and lines. --fill is for buttons, with --on-fill on top of it.
+  --raised lets the water show through. --solid is for things that float over the page.
 */
 :root {
   color-scheme: light dark;
-  --ground: light-dark(#f7f7f8, #131416);
-  --raised: light-dark(#ffffff, #1d1f22);
-  --line: light-dark(#dcdde0, #33363b);
-  --field-line: light-dark(#85888f, #72767e);
-  --ink: light-dark(#17181a, #f0f1f2);
-  --soft: light-dark(#5a5d64, #a5a9b1);
-  --accent: light-dark(#2f4a6d, #a9c4e6);
-  --on-accent: light-dark(#ffffff, #10202f);
-  --bad: light-dark(#a3271d, #ff9d90);
-  --display: "Amiri", system-ui, sans-serif;
-  --body: "Amiri", system-ui, sans-serif;
+  --ground: light-dark(#d5d8cd, #28322b);
+  --sky: linear-gradient(#e9e2cc, #b9dcef 40%, #b4d8dc 75%, #c3cfc6);
+  --raised: light-dark(rgb(255 255 255 / 0.62), rgb(14 30 30 / 0.46));
+  --solid: light-dark(#fffaf0, #2c3529);
+  --bar: light-dark(rgb(253 251 244 / 0.985), rgb(24 36 30 / 0.985));
+  --field: light-dark(#ffffff, rgb(8 20 18 / 0.5));
+  --line: light-dark(rgb(31 39 27 / 0.22), rgb(255 255 255 / 0.2));
+  --field-line: light-dark(#77806f, #97a698);
+  --ink: light-dark(#1f271b, #ffffff);
+  --soft: light-dark(#34423a, #dcf0ff);
+  --accent: light-dark(#07507f, #f0dca4);
+  --fill: #cdb166;
+  --on-fill: #1f271b;
+  --bad: light-dark(#8f1d14, #ffc2b8);
+  --display: "Amiri", "Rubik Variable", system-ui, sans-serif;
+  --body: "Amiri", "Figtree Variable", system-ui, sans-serif;
 }
-/* Reading mode: a warm page. */
+:root[data-mode="night"] { --sky: linear-gradient(#4a5340, #0f6296 40%, #0b5f74 75%, #26382f); }
+
+/* Members' episodes: the desert. */
+:root[data-storm] {
+  --ground: light-dark(#d3cfb8, #373f2c);
+  --sky: linear-gradient(#dfdcc9, #dccfa6);
+  --raised: light-dark(rgb(255 250 236 / 0.7), rgb(38 30 6 / 0.46));
+  --solid: light-dark(#fffaf0, #43380f);
+  --soft: light-dark(#34423a, #f6ecd0);
+  --accent: light-dark(#07507f, #c4e6ff);
+}
+:root[data-storm][data-mode="night"] { --sky: linear-gradient(#414b3b, #615116 50%, #7d6726); }
+
+/* Reading mode: a still, warm page. */
 :root[data-mode="read"] {
   --ground: #f6efdf;
-  --raised: #fffaf0;
-  --line: #ddd2b8;
+  --sky: none;
+  --raised: #ebe1c9;
+  --solid: #fffaf0;
+  --bar: rgb(255 250 240 / 0.985);
+  --field: #ffffff;
+  --line: #d3c6a6;
   --field-line: #857c63;
   --ink: #24231b;
   --soft: #544f3d;
   --accent: #6a5000;
-  --on-accent: #ffffff;
 }

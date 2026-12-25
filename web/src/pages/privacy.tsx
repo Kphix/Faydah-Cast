@@ -35,7 +35,7 @@ export function Privacy() {
         <li><strong>Your internet address and browser type</strong> while you're signed in, to protect accounts from misuse.</li>
       </ul>
       <h2>Marketing is your choice</h2>
-      <p>We send marketing emails only if you ticked that box, and notifications only if you turned them on. Offers by notification have their own box.{features.targeting && " We use your listening to choose what we tell you about only if you ticked that one."} Every box starts empty, you can listen without ticking any, and you can change your mind on your Account page. </p>
+      <p>We send marketing emails only if you ticked that box, and notifications only if you turned them on. Offers by notification have their own box.{features.targeting && " We use your listening to choose what we tell you about only if you ticked that one."} Every box starts empty, you can listen without ticking any, and you can change your mind on your You page. </p>
       <h2>What the publisher can see</h2>
       <p>The publisher can see, for each person, their email, name, when they joined, their access, whether they agreed to marketing emails and turned on notifications, when they last listened, how long they have listened in all how many episodes they finished, and the topics they chose. The publisher can also put labels on people to group them and open episodes for them. They can't see what you write in reflections, your notes, your goals or your own tags. If you tick the box when you ask a question, they may answer it for everyone, without your name.</p>
       <h2>Who else handles it</h2>
@@ -46,13 +46,13 @@ export function Privacy() {
       <p>The greeting on the home page uses the time and time zone your device already shows. It never asks for your location. Your time zone is sent to us only if you turn on notifications or a reminder.</p>
       {(features.prayerTimes || features.qibla) && (
         <>
-          <h2>Prayer times and qibla</h2>
+          <h2>Prayer times and Qiblah</h2>
           <p>These need to know roughly where you are. You can allow your location or choose a city instead. Either way it stays on your device, where the times and direction are worked out. It is never sent to us.</p>
         </>
       )}
       {features.tasbih && <><h2>Tasbih</h2><p>Your counts stay on your device. We never see them.</p></>}
       <h2>How long we keep it</h2>
-      <p>We keep your information while you have an account. Deleting your account on the Account page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, notes, goals, tags, messages, voice messages sent only to you, feedback, notification records and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay.</p>
+      <p>We keep your information while you have an account. Deleting your account on the You page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, notes, goals, tags, messages, voice messages sent only to you, feedback, notification records and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay.</p>
       <h2>Your rights</h2>
       <p>
         You can ask to see, correct or delete what we hold about you, or complain to us or to your privacy regulator.

@@ -118,7 +118,7 @@ export function FloatingGoal() {
       {!place.open ? (
         <button class="seed" aria-label={`Open your goals, ${goals.length}`} title="Drag to move, or use the arrow keys" onPointerDown={down} onPointerMove={move} onKeyDown={key}
           onClick={() => { const dragged = drag.current?.moved; drag.current = null; if (!dragged) show(true); }}>
-          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3C32 9 36 17 36 25S31 41 24 45C17 41 12 33 12 25S16 9 24 3Z" /><path class="line" d="M24 9C27 20 27 31 24 40M18 17C17 24 18 31 20 36M30 17C31 24 30 31 28 36" /></svg>
+          <svg viewBox="0 0 48 64" width="44" height="58" aria-hidden="true"><defs><radialGradient id="seed-shell" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#e3c288"/><stop offset=".45" stop-color="#a87b3a"/><stop offset="1" stop-color="#5a3c14"/></radialGradient></defs><g transform="rotate(16 24 32)"><path fill="url(#seed-shell)" d="M24 2c12 8 18 19 18 30S36 54 24 62C12 54 6 43 6 32S12 10 24 2z"/><path fill="none" stroke="#4a300e" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round" d="M24 9c-4 14-4 32 0 46M15 17c-4 10-3 21 2 31M33 17c4 10 3 21-2 31"/></g></svg>
         </button>
       ) : (
         <>

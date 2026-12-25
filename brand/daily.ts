@@ -45,5 +45,5 @@ export const daily = {
       ["Send your salawat", "A few now, and more when you can."],
     ] },
   ] as { id: string; name: string; usually: string; opens: string; lines: [title: string, under: string][] }[],
-  qibla: { name: "Qibla", about: "The direction of the Kaaba from where you are." },
+  qibla: { name: "Qiblah", about: "The direction of the Kaaba from where you are." },
 };

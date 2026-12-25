@@ -3,9 +3,12 @@ import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
 import logo from "../../brand/logo.svg";
 import { brand } from "../../brand/brand";
+import { covers } from "../../brand/scene";
+import { tabIcons } from "../../brand/tabIcons";
 import type { Episode, Progress } from "../../shared/types";
 import { date, length } from "./format";
 import { play, player, progress, toggle } from "./player";
+import { Moon } from "./Moon";
 import { Link } from "./router";
 
 const ICONS = {
@@ -40,11 +43,33 @@ export function useTitle(title?: string) {
   useEffect(() => { document.title = title ? `${title} · ${brand.name}` : brand.name; }, [title]);
 }
 
-/** A show's cover, or its first letter on a colour of its own when it has no picture. */
-export function Cover({ src, title, class: extra = "" }: { src: string | null; title: string; class?: string }) {
+/** The brand's own drawings. */
+export function TabIcon({ name, size = 28 }: { name: keyof typeof tabIcons; size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: tabIcons[name] }} />;
+}
+
+/** A small scene of its own for each show without a picture: sea, or dunes for members. */
+function Landscape({ title, isDunes }: { title: string; isDunes: boolean }) {
+  const pick = [...title].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 997, 7);
+  const set = isDunes ? covers.dunes : covers.sea;
+  const [sky, ...waves] = set[pick % set.length]!;
+  const shift = (pick * 13) % 26;
+  const wave = (y: number, tall: number, x: number) => isDunes
+    ? `M0 ${y + 8}C${20 + x} ${y + 4} ${30 + x} ${y - tall * 2} ${48 + x} ${y - tall * 2}C${62 + x} ${y - tall} 84 ${y + 4} 100 ${y}V100H0z`
+    : `M${-x} ${y}q12.5 ${-tall} 25 0t25 0t25 0t25 0t25 0t25 0V100H0z`;
+  return (
+    <svg viewBox="0 0 100 100">
+      <path fill={sky} d="M0 0H100V100H0z" />
+      <circle fill={covers.moon} cx={28 + (pick % 5) * 6} cy={28 + (pick % 4) * 3} r={12 + (pick % 4) * 2} />
+      {([[56, 9, shift], [70, 8, 26 - shift], [85, 7, shift / 2]] as const).map(([y, tall, x], i) => <path key={y} fill={waves[i]} d={wave(y, tall, x)} />)}
+    </svg>
+  );
+}
+
+/** A show's cover, or a scene drawn for it when it has no picture. */
+export function Cover({ src, title, class: extra = "", isDunes = false }: { src: string | null; title: string; class?: string; isDunes?: boolean }) {
   if (src) return <img class={`cover ${extra}`} src={src} alt="" loading="lazy" />;
-  const hue = [...title].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7);
-  return <div class={`cover blank ${extra}`} style={{ "--hue": hue }} aria-hidden="true"><span>{title.trim()[0]?.toUpperCase()}</span></div>;
+  return <div class={`cover ${extra}`} aria-hidden="true"><Landscape title={title} isDunes={isDunes} /></div>;
 }
 
 export function Problem({ message, retry }: { message: string; retry?: () => void }) {
@@ -82,12 +107,37 @@ function place(episode: Episode, at: Progress | undefined): string {
   return length(episode.durationMs);
 }
 
-export function EpisodeRow({ episode, showName = true, picture = showName, repeat }: { episode: Episode; showName?: boolean; picture?: boolean; repeat?: Repeat | null }) {
+/** One of a row of pictures that slides sideways. */
+export function EpisodeCard({ episode }: { episode: Episode }) {
+  const at = progress.use()[episode.id];
+  return (
+    <li class="card" data-fx={episode.isFree ? undefined : "dust"}>
+      <div class="picture"><Cover src={episode.coverUrl} title={episode.showTitle} isDunes={!episode.isFree} /><PlayButton episode={episode} /></div>
+      <Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link>
+      <p class="meta">{place(episode, at)}{!episode.isFree && " · Members"}</p>
+    </li>
+  );
+}
+
+/** What they were last listening to, with a moon as full as the part they have heard. */
+export function LastListened({ episode }: { episode: Episode }) {
+  const at = progress.use()[episode.id];
+  return (
+    <div class="last" data-fx={episode.isFree ? undefined : "dust"}>
+      <Moon part={at ? at.positionMs / episode.durationMs : 0} />
+      <div class="about"><Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{place(episode, at)}</p></div>
+      <PlayButton episode={episode} />
+    </div>
+  );
+}
+
+export function EpisodeRow({ episode, showName = true, picture = showName, rank, repeat }: { episode: Episode; showName?: boolean; picture?: boolean; rank?: number; repeat?: Repeat | null }) {
   const at = progress.use()[episode.id];
   const part = at && !at.finished && !episode.isInvocation ? at.positionMs / episode.durationMs : 0;
   return (
-    <li class="episode">
-      {picture && <Cover src={episode.coverUrl} title={episode.showTitle} />}
+    <li class="episode" data-fx={episode.isFree ? undefined : "dust"}>
+      {rank && <span class="rank">{rank}</span>}
+      {picture && <Cover src={episode.coverUrl} title={episode.showTitle} isDunes={!episode.isFree} />}
       <div class="about">
         <Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link>
         <p class="meta">{showName ? `${episode.showTitle} · ` : episode.isInvocation ? "" : `${date(episode.publishAt)} · `}{place(episode, at)}{!episode.isFree && " · Members"}</p>

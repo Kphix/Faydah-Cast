@@ -38,7 +38,7 @@ export function DailyReminders() {
         );
       })}
       {problem && <Problem message={problem} />}
-      {mine.length > 0 && who.muted && <p class="meta">Your notifications are muted, so these won't come. <Link to="/account">Change it in Account</Link></p>}
+      {mine.length > 0 && who.muted && <p class="meta">Your notifications are muted, so these won't come. <Link to="/account">Change it on your You page</Link></p>}
       {mine.length > 0 && phone !== "on" && phone !== "checking" && <p class="meta">These come as notifications, which are off on this device. <Link to="/notifications">Turn on notifications</Link></p>}
     </>
   );

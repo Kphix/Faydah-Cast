@@ -1,25 +1,37 @@
 import { brand } from "../../../brand/brand";
 import { daily } from "../../../brand/daily";
 import { DailyReminders } from "../DailyReminders";
-import { HomeTabs } from "../HomeTabs";
+import { readChoice } from "../prayer";
 import { Link } from "../router";
-import { Icon, useTitle } from "../ui";
+import { Icon, TabIcon, useTitle } from "../ui";
+import { clockTime, until, usePrayers } from "./prayer";
+
+function NextPrayer() {
+  const { now, today, next } = usePrayers(readChoice());
+  const { names, about, name } = daily.prayer;
+  return (
+    <Link to="/daily/prayer" class="today" aria-label={next ? `${names[next.name]} at ${clockTime(next.at)}. See all prayer times` : name}>
+      {next ? <><span class="meta">Next prayer, in {until(next.at.getTime() - now.getTime())}</span><strong>{names[next.name]} {clockTime(next.at)}</strong></> : <><strong>{name}</strong><span class="meta">{about}</span></>}
+      {today.length > 0 && <div class="strip">{today.map(({ name, at }) => <span key={name} aria-current={at.getTime() === next?.at.getTime() ? "true" : undefined}>{names[name]}<b>{clockTime(at).replace(/\s?[AP]M$/i, "")}</b></span>)}</div>}
+    </Link>
+  );
+}
 
 export function DailyPage() {
   useTitle(daily.title);
   const { tasbih, prayerTimes, qibla, dailyReminders } = brand.features;
-  const tool = (to: string, icon: Parameters<typeof Icon>[0]["name"], { name, about }: { name: string; about: string }) => (
-    <li class="episode"><span class="round" aria-hidden="true"><Icon name={icon} /></span><div class="about"><Link to={to} class="name">{name}</Link><p class="meta">{about}</p></div></li>
-  );
+  const today = new Date();
   return (
     <>
-      <HomeTabs here="/daily" />
-      <h1>{daily.title}</h1>
-      {prayerTimes && <p class="meta">{new Date().toLocaleDateString(undefined, { calendar: "islamic-umalqura", day: "numeric", month: "long", year: "numeric" })}</p>}
-      <ul class="episodes">
-        {tasbih && tool("/daily/tasbih", "beads", daily.tasbih)}
-        {prayerTimes && tool("/daily/prayer", "clock", daily.prayer)}
-        {qibla && tool("/daily/qibla", "compass", daily.qibla)}
+      <h1>Today</h1>
+      <p class="meta">
+        {today.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
+        {prayerTimes && ` · ${today.toLocaleDateString(undefined, { calendar: "islamic-umalqura", day: "numeric", month: "long", year: "numeric" })}`}
+      </p>
+      {prayerTimes && <NextPrayer />}
+      <ul class="tiles">
+        {tasbih && <li><Icon name="beads" size={28} /><Link to="/daily/tasbih" class="name">{daily.tasbih.name}</Link><p class="meta">{daily.tasbih.about}</p></li>}
+        {qibla && <li><TabIcon name="qibla" /><Link to="/daily/qibla" class="name">{daily.qibla.name}</Link><p class="meta">{daily.qibla.about}</p></li>}
       </ul>
       {dailyReminders && <section><h2>Daily reminders</h2><DailyReminders /></section>}
     </>

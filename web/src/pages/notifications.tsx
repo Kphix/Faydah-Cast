@@ -49,7 +49,7 @@ export function NotificationsPage() {
 
   return (
     <div class="narrow">
-      <p><Link to="/account">Account</Link></p>
+      <p><Link to="/account">You</Link></p>
       <h1>Notifications</h1>
       {phone === "checking" && <Loading />}
       {phone === "install" && <IPhoneSteps />}

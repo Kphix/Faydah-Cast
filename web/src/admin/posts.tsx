@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { PictureInput } from "./PictureInput";
 import type { AdminPost } from "../../../shared/types";
 import { api } from "../api";
 import { date, megabytes } from "../format";
@@ -93,7 +94,7 @@ export function AdminPostPage({ id }: { id: string }) {
             <label>PDF file<input type="file" accept="application/pdf" disabled={busy} onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void addPdf(file); }} /><span class="meta">{post.bytes === null ? "Up to 50 MB." : `${megabytes(post.bytes)} uploaded. Choose another to replace it.`}</span></label>
             <div class="cover-field">
               <Cover src={post.coverUrl} title={post.title || "?"} class="page" />
-              <label>Cover picture<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void run(async () => { await put("cover", file); return "Cover saved."; }); }} /><span class="meta">Made from the first page, unless you choose your own.</span></label>
+              <PictureInput label="Cover picture" hint="Made from the first page, unless you choose your own." current={post.coverUrl} shape={3 / 4} disabled={busy} onPicture={(picture) => void run(async () => { await put("cover", picture); return "Cover saved."; })} />
             </div>
           </>
         )}

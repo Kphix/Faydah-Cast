@@ -58,7 +58,7 @@ export function RemindMe({ episode }: { episode: Episode }) {
     const notified = await allowNotifications(); // First, while the tap still counts.
     await api(`/reminders/${episode.id}`, { method: "PUT", body: { at: time.getTime() } });
     await refreshLibrary();
-    setDone(`${when(time)}. ${notified ? "We'll send a notification to this device." : `We'll email you.${needsInstalling() ? " To get a notification instead, see Notifications on your Account page." : ""}`}`);
+    setDone(`${when(time)}. ${notified ? "We'll send a notification to this device." : `We'll email you.${needsInstalling() ? " To get a notification instead, see Notifications on your You page." : ""}`}`);
   });
 
   return (

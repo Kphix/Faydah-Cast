@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { brand } from "../../brand/brand";
 import { Cheer } from "./Cheer";
 import { clock } from "./format";
 import { MarkButton } from "./library";
@@ -6,17 +7,24 @@ import { BACK_SECONDS, FORWARD_SECONDS, player, seek, setSpeed, skip, SPEEDS, st
 import { PlayerReflections } from "./reflections";
 import { RepeatPanel } from "./RepeatPanel";
 import { Link } from "./router";
+import { Moon } from "./Moon";
+import { startStorm } from "./scene";
+import { Track } from "./Track";
 import { Cover, Icon } from "./ui";
 
 export function PlayerBar() {
   const { episode, playing, waiting, position, duration, speed, error, ended } = player.use();
   const sheet = useRef<HTMLDialogElement>(null);
+  const [isOpen, setOpen] = useState(false);
   const [dragging, setDragging] = useState<number | null>(null);
 
   useEffect(() => {
     document.body.classList.toggle("has-player", episode !== null);
     if (!episode) sheet.current?.close();
   }, [episode]);
+  // Members' episodes have the desert behind them, while the player is open.
+  useEffect(() => (isOpen && episode && !episode.isFree ? startStorm() : undefined), [isOpen, episode]);
+  useEffect(() => { document.documentElement.toggleAttribute("data-player-open", isOpen); }, [isOpen]);
   if (!episode) return null;
 
   const at = dragging ?? position;
@@ -29,30 +37,32 @@ export function PlayerBar() {
 
   return (
     <>
-      <section class="player-bar" aria-label="Player">
+      <section class="player-bar" aria-label="Player" data-fx={episode.isFree ? undefined : "dust"}>
         <div class="bar"><span style={{ width: `${duration ? (position / duration) * 100 : 0}%` }} /></div>
-        <button class="open" aria-label={`Open player: ${episode.title}`} onClick={() => sheet.current?.showModal()}>
-          <Cover src={episode.coverUrl} title={episode.showTitle} />
+        <button class="open" aria-label={`Open player: ${episode.title}`} onClick={() => { sheet.current?.showModal(); setOpen(true); }}>
+          <Cover src={episode.coverUrl} title={episode.showTitle} isDunes={!episode.isFree} />
           <span class="about"><span class="name">{episode.title}</span><span class="meta">{error ?? episode.showTitle}</span></span>
         </button>
         {mainButton(22)}
       </section>
 
-      <dialog class="player-sheet" ref={sheet} aria-label="Now playing">
+      <dialog class="player-sheet" ref={sheet} aria-label="Now playing" onClose={() => setOpen(false)}>
         <Cheer />
         <header>
           <button class="round" aria-label="Close player" onClick={() => sheet.current?.close()}><Icon name="down" /></button>
+          <span>{episode.isInvocation ? brand.invocations.title : episode.isFree ? "Free episode" : "Members"}</span>
           <button class="quiet" onClick={stop}>Stop</button>
         </header>
-        <Cover src={episode.coverUrl} title={episode.showTitle} class="large" />
+        <Moon part={duration ? at / duration : 0} />
         <h2><Link to={`/episode/${episode.id}`} onClickCapture={() => sheet.current?.close()}>{episode.title}</Link></h2>
         <p class="meta">{episode.showTitle}</p>
+        <Cover src={episode.coverUrl} title={episode.showTitle} class="large" isDunes={!episode.isFree} />
+        <div class="track"><Track part={duration ? at / duration : 0} isStorm={!episode.isFree} />
         <input
           type="range" min={0} max={Math.floor(duration)} step={1} value={at} aria-label="Position" aria-valuetext={`${clock(at)} of ${clock(duration)}`}
-          style={{ "--done": `${duration ? (at / duration) * 100 : 0}%` }}
           onInput={(event) => setDragging(Number(event.currentTarget.value))}
           onChange={(event) => { seek(Number(event.currentTarget.value)); setDragging(null); }}
-        />
+        /></div>
         <div class="times"><span>{clock(at)}</span><span>-{clock(duration - at)}</span></div>
         <div class="controls">
           <button class="speed" aria-label={`Speed ${speed} times. Change to ${nextSpeed} times`} onClick={() => setSpeed(nextSpeed)}>{speed}×</button>

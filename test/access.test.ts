@@ -23,7 +23,7 @@ describe("private access", () => {
     expect(await me(ada)).toMatchObject({ paying: true, isAdmin: false, access: { tier: "member", expiresAt: null } });
     expect(await me(grace)).toMatchObject({ paying: false, access: null });
     expect([await listen(ada, paid), await listen(grace, paid)]).toEqual([200, 402]);
-    expect((await call("/api/me/font", { method: "PUT", cookie: ada, body: { font: "rubik" } })).status).toBe(200);
+    expect((await call("/api/me/font", { method: "PUT", cookie: ada, body: { font: "baloo" } })).status).toBe(200);
     expect((await call(`/api/episodes/${paid}/reflections`, { method: "POST", cookie: ada, body: { positionMs: 0, message: "" } })).status).toBe(201);
 
     // Counted, but not as someone who paid.

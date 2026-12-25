@@ -1,9 +1,10 @@
 import { type Pairing, pairings } from "../../brand/fonts";
+import { brand } from "../../brand/brand";
 import { api } from "./api";
 import { place, sunIsUp } from "./dawn";
 import { me, refreshMe, Store } from "./state";
 
-/** `device` follows the phone's own light or dark setting, and is what everyone starts with. */
+/** `device` follows the phone's own light or dark setting. What people start with is `startingMode` in brand.ts. */
 export const MODES = {
   device: ["Same as my device", "Uses your phone's setting"],
   sun: ["Automatic", "Day until sunset, then night"],
@@ -18,7 +19,7 @@ const DAY_MS = 86_400_000;
 const isMode = (value: string | null): value is Mode => value !== null && value in MODES;
 const kept = localStorage.getItem("mode");
 /** Kept on this device, because a phone in bed and a computer at work can want different things. */
-export const mode = new Store<Mode>(isMode(kept) ? kept : "device");
+export const mode = new Store<Mode>(isMode(kept) ? kept : brand.startingMode);
 /** Whether the sun is up where the listener is. null until it is worked out. */
 const daylight = new Store<boolean | null>(null);
 const deviceIsDark = matchMedia("(prefers-color-scheme: dark)");

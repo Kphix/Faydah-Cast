@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { launch } from "./browser.mjs";
+import { readable } from "./readable.mjs";
 import { OWNER, startServer } from "./server.mjs";
 
 const shots = new URL("./.tmp/", import.meta.url).pathname;
@@ -32,6 +33,17 @@ async function signIn(page, email) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 const shot = (page, name) => page.screenshot({ path: `${shots}${name}.png` });
+/** A picture of the page in day and night colours, with every word checked against what is behind it. */
+async function looks(page, name) {
+  const before = await page.evaluate(() => document.documentElement.dataset.mode);
+  for (const mode of ["day", "night"]) {
+    await page.evaluate((mode) => { document.documentElement.dataset.mode = mode; }, mode);
+    await page.waitForTimeout(2000); // The sky takes a moment to change.
+    await shot(page, `${name}-${mode}`);
+    await readable(page, `${name}-${mode}`);
+  }
+  await page.evaluate((mode) => { document.documentElement.dataset.mode = mode; }, before);
+}
 async function step(name, work) {
   await work();
   console.log(`✓ ${name}`);
@@ -57,6 +69,7 @@ try {
     await owner.getByRole("button", { name: "Create show" }).click();
     await owner.getByLabel("Description").fill("Short talks to start the day.");
     await owner.getByLabel("Cover picture").setInputFiles(new URL("../web/public/icons/icon-512.png", import.meta.url).pathname);
+    await owner.getByRole("button", { name: "Use this picture" }).click();
     await owner.getByText("Cover saved.").waitFor();
     await owner.getByLabel("Listeners can see this show").check();
     await owner.getByRole("button", { name: "Save show" }).click();
@@ -80,9 +93,43 @@ try {
     await owner.getByLabel("Description").fill("Three small habits.\nNone take more than a minute.");
     await owner.getByRole("button", { name: "Gratitude" }).click();
     await owner.getByLabel(/^Audio/).setInputFiles(recording);
+    // A wide picture, red then green then blue. Filling the frame keeps the green middle.
+    const wide = `${shots}wide.png`;
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=red:s=400x400", "-f", "lavfi", "-i", "color=lime:s=400x400", "-f", "lavfi", "-i", "color=blue:s=400x400", "-filter_complex", "hstack=inputs=3", "-frames:v", "1", wide]);
+    const colours = () => owner.evaluate(async () => {
+      const image = await createImageBitmap(await (await fetch(document.querySelector(".cover-field img").src)).blob());
+      const pen = new OffscreenCanvas(image.width, image.height).getContext("2d");
+      pen.drawImage(image, 0, 0);
+      const at = (part) => { const [red, green, blue] = pen.getImageData(image.width * part, image.height / 2, 1, 1).data; return red > 180 ? "red" : green > 180 ? "green" : blue > 180 ? "blue" : "?"; };
+      return [image.width, image.height, at(0.05), at(0.5), at(0.95)];
+    });
+    const saved = () => Promise.all([owner.waitForResponse((response) => response.url().endsWith("/picture") && response.ok()), owner.getByRole("button", { name: "Use this picture" }).click()]).then(() => owner.waitForTimeout(500));
+    await owner.getByLabel("Episode picture").setInputFiles(wide);
+    await shot(owner, "crop");
+    await saved();
+    assert.deepEqual(await colours(), [1400, 1400, "green", "green", "green"]);
+
+    await owner.getByLabel("Episode picture").setInputFiles(wide);
+    await owner.getByRole("button", { name: "Show it all" }).click();
+    await owner.waitForTimeout(300);
+    await shot(owner, "crop-all");
+    await saved();
+    assert.deepEqual(await colours(), [1400, 1400, "red", "green", "blue"]);
+
+    // Dragged to the right as far as it goes, the red end fills the frame. Then a real picture replaces it.
+    await owner.getByLabel("Episode picture").setInputFiles(wide);
+    const frame = await owner.locator(".cropper canvas").boundingBox();
+    await owner.mouse.move(frame.x + 10, frame.y + 100);
+    await owner.mouse.down();
+    await owner.mouse.move(frame.x + frame.width - 5, frame.y + 100, { steps: 5 });
+    await owner.mouse.move(frame.x + frame.width + 100, frame.y + 100, { steps: 5 });
+    await owner.mouse.up();
+    await saved();
+    assert.equal((await colours())[2], "red");
+    await owner.getByRole("button", { name: "Adjust the picture" }).click();
+    await owner.getByRole("button", { name: "Cancel" }).click();
     await owner.getByLabel("Episode picture").setInputFiles(new URL("../web/public/icons/icon-192.png", import.meta.url).pathname);
-    await owner.getByText("Picture saved.").waitFor();
-    await owner.getByText("Audio uploaded.").waitFor();
+    await saved();
     await owner.getByText("15 min, 14.4 MB").waitFor();
     await shot(owner, "admin-episode");
     await owner.getByRole("button", { name: "Publish" }).click();
@@ -95,6 +142,7 @@ try {
     await listener.goto(server.url);
     await listener.getByRole("heading", { name: "Latest" }).waitFor();
     await shot(listener, "home-visitor");
+    await looks(listener, "home-visitor");
     // What WhatsApp and other apps read when someone shares the link.
     const shared = await (await fetch(episodeUrl)).text();
     assert.match(shared, /<title>Starting with gratitude · /);
@@ -146,6 +194,7 @@ try {
     await listener.getByRole("button", { name: /^Speed 1 times/ }).click();
     await listener.getByRole("button", { name: /^Speed 1.25 times/ }).waitFor();
     await shot(listener, "player");
+    await looks(listener, "player");
     assert.equal(await listener.evaluate(() => navigator.mediaSession.metadata?.title), "Starting with gratitude");
     assert.match(await listener.evaluate(() => navigator.mediaSession.metadata?.artwork[0]?.src), /\/api\/pictures\//);
     await listener.getByRole("dialog").getByRole("button", { name: "Pause" }).click();
@@ -166,6 +215,7 @@ try {
     await listener.getByRole("link", { name: "Library" }).click();
     await listener.getByRole("button", { name: "Remove the reminder for Starting with gratitude" }).waitFor();
     await shot(listener, "library");
+    await looks(listener, "library");
   });
 
   await step("the owner tries reflections while it plays", async () => {
@@ -217,7 +267,8 @@ try {
     await listener.getByRole("heading", { name: "Keep listening" }).waitFor();
     await listener.getByText("Assalamu Alaykoum, Ada").waitFor();
     await shot(listener, "home-listener");
-    assert.deepEqual(await listener.getByRole("navigation", { name: "Main page" }).getByRole("link").allTextContents(), ["For you", "Daily"]); // Nor any tab for reflections.
+    assert.deepEqual(await listener.getByRole("navigation", { name: "Main", exact: true }).getByRole("link").allTextContents(), ["Home", "Library", "Daily", "You"]);
+    assert.equal(await listener.getByRole("navigation", { name: "Main page" }).count(), 0); // No tab for reflections.
     await listener.getByRole("button", { name: "Play Starting with gratitude" }).first().click();
     await listener.getByRole("button", { name: /^Open player/ }).click();
     await listener.waitForTimeout(1500);
@@ -230,9 +281,10 @@ try {
   await step("the library, account and privacy pages open", async () => {
     await listener.getByRole("link", { name: "Library" }).click();
     await listener.getByRole("heading", { name: "Last listened" }).waitFor();
-    await listener.getByRole("link", { name: "Account" }).click();
+    await listener.getByRole("link", { name: "You", exact: true }).click();
     assert.ok(await listener.getByLabel(/Email me about new episodes/).isChecked());
     await shot(listener, "account");
+    await looks(listener, "you");
     await listener.getByRole("link", { name: "Privacy notice" }).click();
     await listener.getByRole("heading", { name: "What we collect" }).waitFor();
   });
@@ -330,8 +382,12 @@ try {
     await page.clock.setFixedTime(night);
     const mode = () => page.evaluate(() => document.documentElement.dataset.mode);
     const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    const light = "rgb(247, 247, 248)";
+    const light = "rgb(213, 216, 205)";
 
+    // Everyone starts with the brand's own look. Following the phone is a choice.
+    await page.goto(server.url);
+    assert.equal(await mode(), "night");
+    await page.evaluate(() => localStorage.setItem("mode", "device"));
     await page.goto(server.url);
     await page.getByText("Night is here. Try night mode?").waitFor();
     assert.equal(await mode(), "day");
@@ -350,23 +406,30 @@ try {
     assert.equal(await ground(), "rgb(246, 239, 223)");
     await shot(page, "reading");
 
-    assert.deepEqual(fonts, []);
-    await page.getByRole("link", { name: "Your look" }).click();
-    await page.getByRole("button", { name: "Rubik and Figtree" }).click();
-    await page.locator('button[aria-pressed="true"]', { hasText: "Rubik and Figtree" }).waitFor();
-    await page.waitForFunction(() => document.fonts.check('16px "Rubik Variable"') && document.fonts.check('16px "Figtree Variable"'));
-    await shot(page, "look");
-    await page.reload();
-    await page.locator('button[aria-pressed="true"]', { hasText: "Rubik and Figtree" }).waitFor();
-    assert.equal(await mode(), "read");
     assert.ok(fonts.length > 0 && fonts.every((url) => /rubik|figtree/.test(url)), fonts.join());
+    await page.getByRole("link", { name: "Your look" }).click();
+    await page.getByRole("button", { name: "Baloo and Nunito" }).click();
+    await page.locator('button[aria-pressed="true"]', { hasText: "Baloo and Nunito" }).waitFor();
+    await page.waitForFunction(() => document.fonts.check('16px "Baloo Bhaijaan 2 Variable"') && document.fonts.check('16px "Nunito Variable"'));
+    await shot(page, "look");
+    await page.waitForTimeout(1500);
+    await readable(page, "look");
+    await page.reload();
+    await page.locator('button[aria-pressed="true"]', { hasText: "Baloo and Nunito" }).waitFor();
+    assert.equal(await mode(), "read");
+    assert.ok(fonts.some((url) => /baloo/.test(url)) && fonts.some((url) => /nunito/.test(url)), fonts.join());
     await page.evaluate(() => { document.querySelector("h1").textContent = "فيضة"; });
     await page.waitForFunction(() => [...document.fonts].some((font) => font.family.includes("Amiri") && font.status === "loaded"));
 
+    await page.getByRole("checkbox", { name: /Moving background/ }).uncheck();
+    await page.reload();
+    assert.ok(!(await page.getByRole("checkbox", { name: /Moving background/ }).isChecked()));
+    await page.getByRole("checkbox", { name: /Moving background/ }).check();
+
     await page.getByRole("button", { name: /Automatic/ }).click();
     assert.equal(await mode(), "night");
-    assert.equal(await ground(), "rgb(19, 20, 22)");
-    assert.equal(await page.locator('meta[name="theme-color"]').first().getAttribute("content"), "rgb(19, 20, 22)");
+    assert.equal(await ground(), "rgb(40, 50, 43)");
+    assert.equal(await page.locator('meta[name="theme-color"]').first().getAttribute("content"), "rgb(40, 50, 43)");
     await shot(page, "look-night");
     await page.clock.setFixedTime(new Date("2026-12-26T19:00:00Z"));
     await page.reload();
@@ -555,11 +618,13 @@ try {
     await owner.goto(`${server.url}/admin`);
     await owner.getByText("Finished most").waitFor();
     await shot(owner, "dashboard");
+    await looks(owner, "dashboard");
     await owner.getByRole("link", { name: "Members", exact: true }).click();
     await owner.getByLabel("Find by name, email or tag").fill(email.toUpperCase());
     await owner.getByText("1 person", { exact: true }).waitFor();
     await owner.getByText(/Last listened/).waitFor();
     await shot(owner, "members");
+    await looks(owner, "members");
   });
 
   await step("the owner tags someone, and the tag opens a members' episode", async () => {
@@ -590,6 +655,23 @@ try {
     assert.equal(await allowed(), 200);
     await listener.goto(server.url);
     await listener.getByRole("heading", { name: "Opened for you" }).waitFor();
+
+    // Members' episodes have the desert behind them, and their buttons turn to sand.
+    const isDesert = () => listener.evaluate(() => document.documentElement.hasAttribute("data-storm"));
+    assert.equal(await isDesert(), false);
+    await listener.getByRole("link", { name: title }).first().click();
+    await listener.waitForFunction(() => document.documentElement.hasAttribute("data-storm"));
+    await looks(listener, "desert-episode");
+    await listener.getByRole("button", { name: "Play", exact: true }).click();
+    await listener.waitForTimeout(500);
+    await shot(listener, "sand");
+    await listener.getByRole("button", { name: /^Open player/ }).click();
+    await looks(listener, "desert-player");
+    await listener.getByRole("dialog").getByRole("button", { name: "Pause" }).click();
+    await listener.getByRole("button", { name: "Close player" }).click();
+    await listener.getByRole("link", { name: "Home", exact: true }).click();
+    await listener.waitForFunction(() => !document.documentElement.hasAttribute("data-storm"));
+    await looks(listener, "home");
 
     await owner.goto(`${server.url}/admin/segments/new`);
     await owner.getByLabel("Name").fill("Active this month");
@@ -665,6 +747,11 @@ try {
     await page.getByText("Fajr").first().waitFor();
     await page.evaluate(() => scrollTo(0, 0));
     await shot(page, "prayer");
+    await looks(page, "prayer");
+    await page.getByRole("link", { name: "Daily", exact: true }).first().click();
+    await page.getByText(/^Next prayer/).waitFor();
+    await looks(page, "daily");
+    await page.getByRole("link", { name: /See all prayer times/ }).click();
 
     await page.goto(`${server.url}/daily/qibla`);
     await page.getByText("from north, towards the north-east").waitFor();
@@ -677,7 +764,7 @@ try {
     await face(300);
     await page.getByText("Turn right").waitFor();
     await face(12); // Edmonton's qibla is about 26 degrees from true north, and its compasses read about 14 too few.
-    await page.getByText("You are facing the qibla").waitFor();
+    await page.getByText("You are facing the Qiblah").waitFor();
     await shot(page, "qibla");
     assert.deepEqual(sent.filter((what) => /53\.5|113\.4/.test(what)), [], "The place must never leave the device");
     await context.close();

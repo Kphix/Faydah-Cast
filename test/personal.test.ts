@@ -296,14 +296,14 @@ describe("feedback, names and invitations", () => {
 describe("look", () => {
   it("lets only paying listeners choose fonts", async () => {
     const free = await signIn("ada@example.com");
-    expect((await call("/api/me/font", { method: "PUT", cookie: free, body: { font: "rubik" } })).status).toBe(403);
+    expect((await call("/api/me/font", { method: "PUT", cookie: free, body: { font: "baloo" } })).status).toBe(403);
     // Someone who paid once and stopped goes back to the app's own fonts.
-    await env.MAIN_DB.prepare("UPDATE profiles SET font = 'rubik'").run();
+    await env.MAIN_DB.prepare("UPDATE profiles SET font = 'baloo'").run();
     expect(await (await call("/api/me", { cookie: free })).json()).toMatchObject({ paying: false, font: null });
 
     const owner = await signIn(OWNER);
-    expect((await call("/api/me/font", { method: "PUT", cookie: owner, body: { font: "rubik" } })).status).toBe(200);
-    expect(await (await call("/api/me", { cookie: owner })).json()).toMatchObject({ paying: true, font: "rubik" });
+    expect((await call("/api/me/font", { method: "PUT", cookie: owner, body: { font: "baloo" } })).status).toBe(200);
+    expect(await (await call("/api/me", { cookie: owner })).json()).toMatchObject({ paying: true, font: "baloo" });
     expect((await call("/api/me/font", { method: "PUT", cookie: owner, body: { font: "x\"; color: red" } })).status).toBe(400);
     expect((await call("/api/me/font", { method: "PUT", cookie: owner, body: { font: null } })).status).toBe(200);
     expect((await call("/api/me", { cookie: owner }).then((r) => r.json()) as { font: null }).font).toBeNull();

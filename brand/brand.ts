@@ -7,6 +7,8 @@ export const brand = {
   language: "en",
   /** The logo's colour on light and dark backgrounds. Its shape is logo.svg, which has no background of its own. */
   logo: { light: "#16b2ff", dark: "#cdb166" },
+  /** What everyone sees until they choose: "night", "day", "read", "sun" (day until sunset) or "device" (follows their phone). */
+  startingMode: "night" as "night" | "day" | "read" | "sun" | "device",
   /** The section for audio people repeat. In Manage, tick a show to put it here. A copy could call it "Drills" or "Meditations". */
   invocations: { title: "Dhikr", hint: "Tap one to play it its usual number of times, or choose how long to repeat." },
   /** The choices offered for repeating. Listeners can also type their own number. */

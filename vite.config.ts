@@ -7,11 +7,12 @@ function branding(): Plugin {
   const theme = readFileSync(new URL("./brand/theme.css", import.meta.url), "utf8");
   const [, light, dark] = /--ground:\s*light-dark\((#\w+),\s*(#\w+)\)/.exec(theme) ?? [];
   if (!light || !dark) throw new Error("brand/theme.css needs --ground: light-dark(#light, #dark)");
-  const values: Record<string, string> = { NAME: brand.name, LANGUAGE: brand.language, GROUND_LIGHT: light, GROUND_DARK: dark };
+  const values: Record<string, string> = { NAME: brand.name, LANGUAGE: brand.language, GROUND_LIGHT: light, GROUND_DARK: dark, MODE: ["day", "read"].includes(brand.startingMode) ? brand.startingMode : "night" };
   const png = (size: number) => ({ src: `/icons/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png" });
+  const ground = brand.startingMode === "night" ? dark : light;
   const manifest = {
     id: "/", name: brand.name, short_name: brand.shortName, lang: brand.language, start_url: "/", scope: "/", display: "standalone",
-    background_color: light, theme_color: light,
+    background_color: ground, theme_color: ground,
     icons: [png(192), png(512), { ...png(512), purpose: "maskable" }],
   };
   const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");

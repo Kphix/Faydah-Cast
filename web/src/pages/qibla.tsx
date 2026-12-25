@@ -38,7 +38,7 @@ function Dial({ here }: { here: Where }) {
   const there = turn !== null && Math.abs(turn) <= FACING;
   return (
     <>
-      <svg class={`dial${there ? " there" : ""}`} viewBox="-110 -110 220 220" role="img" aria-label={`The qibla is ${Math.round(bearing)} degrees from north`}>
+      <svg class={`dial${there ? " there" : ""}`} viewBox="-110 -110 220 220" role="img" aria-label={`The Qiblah is ${Math.round(bearing)} degrees from north`}>
         <circle r="100" />
         <g transform={`rotate(${north})`}>
           {["N", "E", "S", "W"].map((point, i) => <text key={point} transform={`rotate(${i * 90}) translate(0 -80)`} text-anchor="middle">{point}</text>)}
@@ -46,7 +46,7 @@ function Dial({ here }: { here: Where }) {
         </g>
         <path class="top" d="M0 -108 6 -98 -6 -98z" />
       </svg>
-      <p role="status"><strong>{turn === null ? `${Math.round(bearing)}° from north, towards the ${POINTS[Math.round(bearing / 45) % 8]}` : there ? "You are facing the qibla" : `Turn ${turn > 0 ? "right" : "left"}`}</strong></p>
+      <p role="status"><strong>{turn === null ? `${Math.round(bearing)}° from north, towards the ${POINTS[Math.round(bearing / 45) % 8]}` : there ? "You are facing the Qiblah" : `Turn ${turn > 0 ? "right" : "left"}`}</strong></p>
       {facing === null ? (
         <>
           <p>The arrow is drawn with north at the top. To make it follow your phone, use the compass.</p>

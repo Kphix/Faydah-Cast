@@ -9,6 +9,7 @@ import { useApi } from "../state";
 import { InviteCard } from "../UpgradeInvite";
 import { TopicPicker } from "../topics";
 import { Cover, Loading, Problem, useTitle } from "../ui";
+import { PictureInput } from "./PictureInput";
 import { measure, uploadAudio } from "./upload";
 
 export function NewItem({ label, button, create, maxLength = 200 }: { label: string; button: string; maxLength?: number; create: (title: string) => Promise<void> }) {
@@ -114,10 +115,7 @@ export function AdminShowPage({ id }: { id: string }) {
         <h1>Edit show</h1>
         <div class="cover-field">
           <Cover src={form.coverUrl} title={title || "?"} />
-          <label>Cover picture<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            if (file) void run(() => api(`/admin/shows/${id}/cover`, { method: "PUT", raw: file }), "Cover saved.");
-          }} /><span class="meta">Square JPG, PNG or WebP, up to 5 MB.</span></label>
+          <PictureInput label="Cover picture" hint="Any shape. You can crop it to a square next." current={form.coverUrl} onPicture={(picture) => void run(() => api(`/admin/shows/${id}/cover`, { method: "PUT", raw: picture }), "Cover saved.")} />
         </div>
         <label>Title<input required maxLength={200} value={title} onInput={(event) => setForm({ ...form, title: event.currentTarget.value })} /></label>
         <label>Description<textarea rows={4} maxLength={5000} value={description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
@@ -189,7 +187,7 @@ export function AdminEpisodePage({ id }: { id: string }) {
       setUploaded(null);
     }
   };
-  const changePicture = async (picture: File | null) => {
+  const changePicture = async (picture: Blob | null) => {
     setMessage(null);
     try {
       const { pictureUrl } = await api<AdminEpisode>(`/admin/episodes/${id}/picture`, picture ? { method: "PUT", raw: picture } : { method: "DELETE" });
@@ -218,11 +216,7 @@ export function AdminEpisodePage({ id }: { id: string }) {
         {uploaded !== null && <><progress max={1} value={uploaded}>{Math.round(uploaded * 100)}%</progress><p class="meta" role="status">Uploading. Keep this page open.</p></>}
         <div class="cover-field">
           {form.pictureUrl && <Cover src={form.pictureUrl} title={form.title} />}
-          <label>Episode picture<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
-            const input = event.currentTarget;
-            const file = input.files?.[0];
-            if (file) void changePicture(file).then(() => { input.value = ""; });
-          }} /><span class="meta">Square JPG, PNG or WebP, up to 5 MB. Without one, listeners see the show's cover.</span></label>
+          <PictureInput label="Episode picture" hint="Any shape. You can crop it to a square next. Without one, listeners see the show's cover." current={form.pictureUrl} onPicture={(picture) => void changePicture(picture)} />
         </div>
         {form.pictureUrl && <div class="actions"><button type="button" class="quiet" onClick={() => changePicture(null)}>Remove picture</button></div>}
         <label>Title<input required maxLength={200} value={form.title} onInput={(event) => setForm({ ...form, title: event.currentTarget.value })} /></label>
