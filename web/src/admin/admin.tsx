@@ -54,28 +54,69 @@ export function AdminShowsPage() {
   );
 }
 
-/** The quick way in from the dashboard: pick the show, name the episode, then add its audio and picture. */
+const NEW_SHOW = "new";
+
+/** The quick way in from the dashboard: pick a show or start one, name the episode, then add its audio and picture. */
 export function NewEpisodePage() {
   useTitle("Add an episode");
   const { data: shows, error, reload } = useApi<AdminShow[]>("/admin/shows");
   const [chosen, setChosen] = useState<string | null>(null);
+  const [showTitle, setShowTitle] = useState("");
+  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   if (error) return <Problem message={error} retry={reload} />;
   if (!shows) return <Loading />;
-  if (shows.length === 0) {
-    return <><h1>Add an episode</h1><p>Every episode belongs to a show, such as "Tuesday class". Create your first show to begin.</p><div class="actions"><Link to="/admin/shows" class="primary">Create a show</Link></div></>;
-  }
-  const showId = chosen ?? shows[0]!.id;
+  const showId = chosen ?? shows[0]?.id ?? NEW_SHOW;
+
+  const create = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      let id = showId;
+      if (id === NEW_SHOW) {
+        const show = await api<AdminShow>("/admin/shows", { method: "POST", body: { title: showTitle } });
+        id = show.id;
+        // Kept, so trying again after a problem doesn't make the show twice.
+        shows.push(show);
+        setChosen(id);
+      }
+      const episode = await api<AdminEpisode>(`/admin/shows/${id}/episodes`, { method: "POST", body: { title } });
+      go(`/admin/episode/${episode.id}`);
+    } catch (failure) {
+      setProblem((failure as Error).message);
+      setBusy(false);
+    }
+  };
   return (
     <>
       <h1>Add an episode</h1>
-      <div class="stack">
-        <label>Show<select value={showId} onChange={(event) => setChosen(event.currentTarget.value)}>{shows.map((show) => <option key={show.id} value={show.id}>{show.title}</option>)}</select></label>
-      </div>
-      <NewItem label="Episode title" button="Next" create={async (title) => {
-        const episode = await api<AdminEpisode>(`/admin/shows/${showId}/episodes`, { method: "POST", body: { title } });
-        go(`/admin/episode/${episode.id}`);
-      }} />
+      <form class="stack" onSubmit={(event) => { event.preventDefault(); void create(); }}>
+        {shows.length > 0
+          ? <label>Show<select value={showId} onChange={(event) => setChosen(event.currentTarget.value)}>{shows.map((show) => <option key={show.id} value={show.id}>{show.title}</option>)}<option value={NEW_SHOW}>+ New show</option></select></label>
+          : <p>Every episode belongs to a show, such as "Tuesday class". Name your first show to begin.</p>}
+        {showId === NEW_SHOW && <label>New show title<input required maxLength={200} value={showTitle} onInput={(event) => setShowTitle(event.currentTarget.value)} /></label>}
+        <label>Episode title<input required maxLength={200} value={title} onInput={(event) => setTitle(event.currentTarget.value)} /></label>
+        <button class="primary" disabled={busy}>Next</button>
+        {problem && <Problem message={problem} />}
+      </form>
       <p class="meta">You add the audio and picture on the next page. Listeners see nothing until you publish.</p>
+    </>
+  );
+}
+
+/** Which show an episode is in, and a way out when a hidden show would keep a published episode hidden too. */
+function InShow({ id }: { id: string }) {
+  const { data, reload } = useApi<{ show: AdminShow }>(`/admin/shows/${id}`);
+  const [error, setError] = useState<string | null>(null);
+  if (!data) return null;
+  const { title, description, published, isInvocations, isAudiobook } = data.show;
+  const reveal = () => api(`/admin/shows/${id}`, { method: "PUT", body: { title, description, published: true, isInvocations, isAudiobook } }).then(reload, (problem: Error) => setError(problem.message));
+  return (
+    <>
+      <p>In the show <Link to={`/admin/show/${id}`}>{title}</Link></p>
+      {!published && <div class="problem calm"><p>This show is hidden, so listeners won't see this episode even after you publish it.</p><div class="actions"><button type="button" class="primary" onClick={reveal}>Let listeners see the show</button></div></div>}
+      {error && <Problem message={error} />}
     </>
   );
 }
@@ -199,7 +240,7 @@ export function AdminEpisodePage({ id }: { id: string }) {
   const live = form.status === "published";
   return (
     <>
-      <p><Link to={`/admin/show/${form.showId}`}>Back to show</Link></p>
+      <InShow id={form.showId} />
       <form class="stack" onSubmit={(event) => { event.preventDefault(); void save(form.status); }}>
         <h1>Edit episode</h1>
         <p class="meta">{status(form)}</p>

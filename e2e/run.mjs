@@ -952,6 +952,22 @@ try {
     await shot(listener, "my-notes");
   });
 
+  await step("the owner starts a new show while adding an episode, and lets listeners see it", async () => {
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByRole("link", { name: "Add an episode" }).click();
+    await owner.getByRole("combobox", { name: /^Show/ }).selectOption({ label: "+ New show" });
+    await owner.getByLabel("New show title").fill("Friday class");
+    await owner.getByLabel("Episode title").fill("First class");
+    await shot(owner, "new-show");
+    await owner.getByRole("button", { name: "Next" }).click();
+    await owner.getByText("This show is hidden").waitFor();
+    await shot(owner, "hidden-show");
+    await owner.getByRole("button", { name: "Let listeners see the show" }).click();
+    await owner.getByText("This show is hidden").waitFor({ state: "detached" });
+    await owner.getByRole("link", { name: "Friday class" }).click();
+    assert.equal(await owner.getByLabel("Listeners can see this show").isChecked(), true);
+  });
+
   await step("the owner deletes an episode, then its empty show", async () => {
     await owner.goto(`${server.url}/admin/shows`);
     await owner.getByLabel("New show title").fill("A mistake");
