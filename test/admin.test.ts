@@ -61,4 +61,35 @@ describe("admin", () => {
     const svg = await call(`/api/admin/shows/${show!.id}/cover`, { method: "PUT", cookie, raw: "<svg onload='alert(1)'/>" });
     expect(svg.status).toBe(415);
   });
+
+  it("gives an episode its own picture, and goes back to the show's cover without one", async () => {
+    const cookie = await signIn(OWNER);
+    const id = await addEpisode();
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    const picture = `/api/admin/episodes/${id}/picture`;
+    const read = async () => (await call(`/api/episodes/${id}`)).json<{ coverUrl: string | null; hasPicture: boolean }>();
+
+    expect((await call(picture, { method: "PUT", cookie, raw: "<svg/>" })).status).toBe(415);
+    expect((await read()).hasPicture).toBe(false);
+
+    for (let i = 0; i < 2; i++) expect((await call(picture, { method: "PUT", cookie, raw: png })).status).toBe(200);
+    expect((await env.MEDIA.list({ prefix: `pictures/${id}/` })).objects).toHaveLength(1);
+    const { coverUrl, hasPicture } = await read();
+    expect(hasPicture).toBe(true);
+    const shown = await call(coverUrl!);
+    expect(shown.headers.get("content-type")).toBe("image/png");
+    expect(new Uint8Array(await shown.arrayBuffer())).toEqual(png);
+
+    await env.MAIN_DB.prepare("UPDATE episodes SET status = 'draft' WHERE id = ?").bind(id).run();
+    expect((await call(coverUrl!)).status).toBe(404);
+    const preview = await call(coverUrl!, { cookie });
+    expect(preview.status).toBe(200);
+    expect(preview.headers.get("cache-control")).toBe("private, no-store");
+    await preview.arrayBuffer();
+    await env.MAIN_DB.prepare("UPDATE episodes SET status = 'published' WHERE id = ?").bind(id).run();
+
+    expect((await call(picture, { method: "DELETE", cookie })).status).toBe(200);
+    expect(await read()).toMatchObject({ coverUrl: null, hasPicture: false });
+    expect((await env.MEDIA.list({ prefix: `pictures/${id}/` })).objects).toHaveLength(0);
+  });
 });

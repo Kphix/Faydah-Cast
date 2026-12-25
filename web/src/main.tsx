@@ -4,7 +4,7 @@ import "./styles.css";
 import { render } from "preact";
 import { useEffect } from "preact/hooks";
 import { brand } from "../../brand/brand";
-import { AdminEpisodePage, AdminShowPage, AdminShowsPage } from "./admin/admin";
+import { AdminEpisodePage, AdminShowPage, AdminShowsPage, NewEpisodePage } from "./admin/admin";
 import { AdminFeedbackPage } from "./admin/feedback";
 import { AdminVoicePage } from "./admin/voice";
 import { AdminAccessPage, GiveAccessPage } from "./admin/access";
@@ -71,6 +71,7 @@ const PAGES: [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JS
   [/^\/admin\/topics$/, "owner", () => <AdminTopicsPage />],
   [/^\/admin\/feedback$/, "owner", () => <AdminFeedbackPage />],
   [/^\/admin\/show\/([\w-]+)$/, "owner", (id) => <AdminShowPage key={id} id={id} />],
+  [/^\/admin\/episodes\/new$/, "owner", () => <NewEpisodePage />],
   [/^\/admin\/episode\/([\w-]+)$/, "owner", (id) => <AdminEpisodePage key={id} id={id} />],
 ];
 

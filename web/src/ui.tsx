@@ -76,12 +76,12 @@ function place(episode: Episode, at: Progress | undefined): string {
   return length(episode.durationMs);
 }
 
-export function EpisodeRow({ episode, showName = true, repeat }: { episode: Episode; showName?: boolean; repeat?: Repeat | null }) {
+export function EpisodeRow({ episode, showName = true, picture = showName, repeat }: { episode: Episode; showName?: boolean; picture?: boolean; repeat?: Repeat | null }) {
   const at = progress.use()[episode.id];
   const part = at && !at.finished && !episode.isInvocation ? at.positionMs / episode.durationMs : 0;
   return (
     <li class="episode">
-      {showName && <Cover src={episode.coverUrl} title={episode.showTitle} />}
+      {picture && <Cover src={episode.coverUrl} title={episode.showTitle} />}
       <div class="about">
         <Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link>
         <p class="meta">{showName ? `${episode.showTitle} · ` : episode.isInvocation ? "" : `${date(episode.publishAt)} · `}{place(episode, at)}{!episode.isFree && " · Members"}</p>

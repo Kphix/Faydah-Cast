@@ -79,7 +79,9 @@ try {
     assert.ok(await owner.getByRole("button", { name: "Publish" }).isDisabled());
     await owner.getByLabel("Description").fill("Three small habits.\nNone take more than a minute.");
     await owner.getByRole("button", { name: "Gratitude" }).click();
-    await owner.locator("input[type=file]").setInputFiles(recording);
+    await owner.getByLabel(/^Audio/).setInputFiles(recording);
+    await owner.getByLabel("Episode picture").setInputFiles(new URL("../web/public/icons/icon-192.png", import.meta.url).pathname);
+    await owner.getByText("Picture saved.").waitFor();
     await owner.getByText("Audio uploaded.").waitFor();
     await owner.getByText("15 min, 14.4 MB").waitFor();
     await shot(owner, "admin-episode");
@@ -121,6 +123,7 @@ try {
     await listener.getByRole("button", { name: /^Speed 1.25 times/ }).waitFor();
     await shot(listener, "player");
     assert.equal(await listener.evaluate(() => navigator.mediaSession.metadata?.title), "Starting with gratitude");
+    assert.match(await listener.evaluate(() => navigator.mediaSession.metadata?.artwork[0]?.src), /\/api\/pictures\//);
     await listener.getByRole("dialog").getByRole("button", { name: "Pause" }).click();
   });
 
@@ -232,10 +235,13 @@ try {
     await owner.getByLabel(/Put this show in the Dhikr tab/).check();
     await owner.getByRole("button", { name: "Save show" }).click();
     await owner.getByText("Saved.", { exact: true }).waitFor();
-    await owner.getByLabel("New episode title").fill("Subhan Allah");
-    await owner.getByRole("button", { name: "Create episode" }).click();
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByRole("link", { name: "Add an episode" }).click();
+    await owner.getByRole("combobox", { name: /^Show/ }).selectOption("Daily adhkar");
+    await owner.getByLabel("Episode title").fill("Subhan Allah");
+    await owner.getByRole("button", { name: "Next" }).click();
     await owner.getByLabel("Usual count").fill("4");
-    await owner.locator("input[type=file]").setInputFiles(short);
+    await owner.getByLabel(/^Audio/).setInputFiles(short);
     await owner.getByText("Audio uploaded.").waitFor();
     await owner.getByRole("button", { name: "Publish" }).click();
     await owner.getByText(/^Saved\. Live since/).waitFor();

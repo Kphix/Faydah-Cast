@@ -75,7 +75,9 @@ export interface Episode {
   id: string;
   showId: string;
   showTitle: string;
+  /** The episode's own picture, or its show's cover. */
   coverUrl: string | null;
+  hasPicture: boolean;
   title: string;
   number: number | null;
   description: string;
@@ -162,6 +164,8 @@ export interface AdminShow extends Show {
 export interface AdminEpisode {
   id: string;
   showId: string;
+  /** Its own picture only. */
+  pictureUrl: string | null;
   title: string;
   number: number | null;
   description: string;

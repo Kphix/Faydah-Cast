@@ -6,6 +6,7 @@ export interface EpisodeRow {
   show_id: string;
   show_title: string;
   cover_key: string | null;
+  picture_key: string | null;
   title: string;
   number: number | null;
   description: string;
@@ -17,7 +18,7 @@ export interface EpisodeRow {
   usual_times: number | null;
 }
 
-export const EPISODE_COLUMNS = `e.id, e.show_id, s.title AS show_title, s.cover_key, e.title, e.number,
+export const EPISODE_COLUMNS = `e.id, e.show_id, s.title AS show_title, s.cover_key, e.picture_key, e.title, e.number,
   e.description, e.publish_at, e.is_free, a.duration_ms, e.audio_file_id, s.is_invocations, e.usual_times`;
 
 export const EPISODE_TABLES = `episodes e
@@ -32,7 +33,8 @@ export function toEpisode(row: EpisodeRow): Episode {
     id: row.id,
     showId: row.show_id,
     showTitle: row.show_title,
-    coverUrl: coverUrl(row.show_id, row.cover_key),
+    coverUrl: pictureUrl(row.id, row.picture_key) ?? coverUrl(row.show_id, row.cover_key),
+    hasPicture: row.picture_key !== null,
     title: row.title,
     number: row.number,
     description: row.description,
@@ -48,6 +50,10 @@ export function toEpisode(row: EpisodeRow): Episode {
 /** The version in the address changes with the image, so a new cover is never hidden by an old copy. */
 export function coverUrl(showId: string, coverKey: string | null): string | null {
   return coverKey ? `/api/covers/${showId}?v=${coverKey.slice(-8)}` : null;
+}
+
+export function pictureUrl(episodeId: string, pictureKey: string | null): string | null {
+  return pictureKey ? `/api/pictures/${episodeId}?v=${pictureKey.slice(-8)}` : null;
 }
 
 export async function liveEpisode(env: Bindings, id: string): Promise<Episode | null> {

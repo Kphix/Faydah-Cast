@@ -3,7 +3,7 @@ import type { AdminEpisode, AdminShow, Feedback } from "../../shared/types";
 import { give, listGiven, takeBack } from "../access";
 import { adminOnly, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
-import { coverUrl } from "../episodes";
+import { coverUrl, pictureUrl } from "../episodes";
 import { readStats } from "../stats";
 import { fail, readJson, text, whole } from "../util";
 import { setTopics, topicIds } from "./topics";
@@ -17,7 +17,7 @@ interface ShowRow { id: string; title: string; description: string; cover_key: s
 interface EpisodeRow {
   id: string; show_id: string; title: string; number: number | null; description: string;
   status: "draft" | "published"; publish_at: number | null;
-  topic_ids: string; is_free: number; usual_times: number | null;
+  topic_ids: string; picture_key: string | null; is_free: number; usual_times: number | null;
   bytes: number | null; duration_ms: number | null; content_type: string | null;
 }
 
@@ -26,12 +26,12 @@ const toShow = (row: ShowRow): AdminShow => ({
 });
 
 const toEpisode = (row: EpisodeRow): AdminEpisode => ({
-  id: row.id, showId: row.show_id, title: row.title, number: row.number, description: row.description,
+  id: row.id, showId: row.show_id, pictureUrl: pictureUrl(row.id, row.picture_key), title: row.title, number: row.number, description: row.description,
   status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], isFree: row.is_free === 1, usualTimes: row.usual_times,
   audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type! },
 });
 
-const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at, e.is_free, e.usual_times,
+const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at, e.picture_key, e.is_free, e.usual_times,
   (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids, a.bytes, a.duration_ms, a.content_type
   FROM episodes e LEFT JOIN audio_files a ON a.id = e.audio_file_id`;
 
@@ -64,6 +64,18 @@ function imageType(head: Uint8Array): string | null {
   if (startsWith(head, "PNG", 1)) return "image/png";
   if (startsWith(head, "RIFF") && startsWith(head, "WEBP", 8)) return "image/webp";
   return null;
+}
+
+/** Stores a picture the owner chose and gives back where it is. */
+async function savePicture(c: AppContext, folder: string): Promise<string> {
+  if (Number(c.req.header("content-length") ?? 0) > MAX_COVER_BYTES) fail(413, "Use an image smaller than 5 MB.");
+  const image = await c.req.arrayBuffer();
+  if (image.byteLength > MAX_COVER_BYTES) fail(413, "Use an image smaller than 5 MB.");
+  const type = imageType(new Uint8Array(image, 0, Math.min(12, image.byteLength)));
+  if (!type) fail(415, "Use a JPG, PNG or WebP image.");
+  const key = `${folder}/${crypto.randomUUID()}`;
+  await c.env.MEDIA.put(key, image, { httpMetadata: { contentType: type } });
+  return key;
 }
 
 interface UploadRow { id: string; storage_key: string; upload_id: string; bytes: number }
@@ -109,13 +121,7 @@ export const admin = new Hono<AppEnv>()
   })
   .put("/shows/:id/cover", async (c) => {
     const show = await findShow(c, c.req.param("id"));
-    if (Number(c.req.header("content-length") ?? 0) > MAX_COVER_BYTES) fail(413, "Use an image smaller than 5 MB.");
-    const image = await c.req.arrayBuffer();
-    if (image.byteLength > MAX_COVER_BYTES) fail(413, "Use an image smaller than 5 MB.");
-    const type = imageType(new Uint8Array(image, 0, Math.min(12, image.byteLength)));
-    if (!type) fail(415, "Use a JPG, PNG or WebP image.");
-    const key = `covers/${show.id}/${crypto.randomUUID()}`;
-    await c.env.MEDIA.put(key, image, { httpMetadata: { contentType: type } });
+    const key = await savePicture(c, `covers/${show.id}`);
     await c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare("UPDATE shows SET cover_key = ?, updated_at = ? WHERE id = ?").bind(key, Date.now(), show.id),
       logged(c, "Changed cover", show.id),
@@ -152,6 +158,25 @@ export const admin = new Hono<AppEnv>()
       ...(body.topicIds === undefined ? [] : setTopics(c, "episode", episode.id, topicIds(body.topicIds))),
       logged(c, `Saved episode (${body.status})`, episode.id),
     ]);
+    return c.json(toEpisode(await findEpisode(c, episode.id)));
+  })
+  .put("/episodes/:id/picture", async (c) => {
+    const episode = await findEpisode(c, c.req.param("id"));
+    const key = await savePicture(c, `pictures/${episode.id}`);
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("UPDATE episodes SET picture_key = ?, updated_at = ? WHERE id = ?").bind(key, Date.now(), episode.id),
+      logged(c, "Changed episode picture", episode.id),
+    ]);
+    if (episode.picture_key) await c.env.MEDIA.delete(episode.picture_key);
+    return c.json(toEpisode(await findEpisode(c, episode.id)));
+  })
+  .delete("/episodes/:id/picture", async (c) => {
+    const episode = await findEpisode(c, c.req.param("id"));
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("UPDATE episodes SET picture_key = NULL, updated_at = ? WHERE id = ?").bind(Date.now(), episode.id),
+      logged(c, "Removed episode picture", episode.id),
+    ]);
+    if (episode.picture_key) await c.env.MEDIA.delete(episode.picture_key);
     return c.json(toEpisode(await findEpisode(c, episode.id)));
   })
 

@@ -30,7 +30,7 @@ export function InvocationsPage() {
           {[...shows.values()].map((episodes) => (
             <section key={episodes[0]!.showId}>
               <h2>{episodes[0]!.showTitle}</h2>
-              <ul class="episodes">{episodes.map((episode) => <EpisodeRow key={episode.id} episode={episode} showName={false} repeat={repeat === undefined ? usual(episode) : repeat} />)}</ul>
+              <ul class="episodes">{episodes.map((episode) => <EpisodeRow key={episode.id} episode={episode} showName={false} picture={episodes.some((each) => each.hasPicture)} repeat={repeat === undefined ? usual(episode) : repeat} />)}</ul>
             </section>
           ))}
         </>

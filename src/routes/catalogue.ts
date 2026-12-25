@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { brand } from "../../brand/brand";
 import type { Home, Show } from "../../shared/types";
-import type { AppEnv } from "../env";
+import type { AppContext, AppEnv } from "../env";
 import { coverUrl, EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
 import { trending } from "../suggest";
 import { fail } from "../util";
@@ -11,6 +11,20 @@ interface ShowRow { id: string; title: string; description: string; cover_key: s
 const toShow = (row: ShowRow): Show => ({
   id: row.id, title: row.title, description: row.description, coverUrl: coverUrl(row.id, row.cover_key),
 });
+
+/** A picture anyone may see can be kept by phones for good, because its address changes when it does. */
+async function sendPicture(c: AppContext, key: string | null | undefined, isPublic: boolean): Promise<Response> {
+  if (!key || (!isPublic && !c.get("listener")?.isAdmin)) fail(404, "That image isn't here.");
+  const image = await c.env.MEDIA.get(key);
+  if (!image) fail(404, "That image isn't here.");
+  return new Response(image.body, {
+    headers: {
+      "content-type": image.httpMetadata?.contentType ?? "application/octet-stream",
+      "cache-control": isPublic ? "public, max-age=31536000, immutable" : "private, no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
 
 /** Open to everyone: titles and descriptions, never audio. */
 export const catalogue = new Hono<AppEnv>()
@@ -48,17 +62,12 @@ export const catalogue = new Hono<AppEnv>()
     return c.json(episode);
   })
   .get("/covers/:showId", async (c) => {
-    const listener = c.get("listener");
     const show = await c.env.MAIN_DB.prepare("SELECT cover_key, published FROM shows WHERE id = ?")
       .bind(c.req.param("showId")).first<{ cover_key: string | null; published: number }>();
-    if (!show?.cover_key || (!show.published && !listener?.isAdmin)) fail(404, "That image isn't here.");
-    const image = await c.env.MEDIA.get(show.cover_key);
-    if (!image) fail(404, "That image isn't here.");
-    return new Response(image.body, {
-      headers: {
-        "content-type": image.httpMetadata?.contentType ?? "application/octet-stream",
-        "cache-control": show.published ? "public, max-age=31536000, immutable" : "private, no-store",
-        "x-content-type-options": "nosniff",
-      },
-    });
+    return sendPicture(c, show?.cover_key, show?.published === 1);
+  })
+  .get("/pictures/:episodeId", async (c) => {
+    const episode = await c.env.MAIN_DB.prepare(`SELECT e.picture_key, (${IS_LIVE}) AS live FROM episodes e JOIN shows s ON s.id = e.show_id WHERE e.id = ?`)
+      .bind(Date.now(), c.req.param("episodeId")).first<{ picture_key: string | null; live: number | null }>();
+    return sendPicture(c, episode?.picture_key, episode?.live === 1);
   });

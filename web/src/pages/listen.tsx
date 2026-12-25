@@ -75,7 +75,7 @@ export function ShowPage({ id }: { id: string }) {
       <p class="prose">{data.show.description}</p>
       {data.episodes.length === 0
         ? <Empty title="No episodes yet">The first one will appear here.</Empty>
-        : <ul class="episodes">{data.episodes.map((episode) => <EpisodeRow key={episode.id} episode={episode} showName={false} />)}</ul>}
+        : <ul class="episodes">{data.episodes.map((episode) => <EpisodeRow key={episode.id} episode={episode} showName={false} picture={data.episodes.some((each) => each.hasPicture)} />)}</ul>}
     </>
   );
 }

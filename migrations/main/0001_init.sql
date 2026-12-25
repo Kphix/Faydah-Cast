@@ -29,6 +29,8 @@ CREATE TABLE episodes (
   publish_at INTEGER,
   is_free INTEGER NOT NULL DEFAULT 1 CHECK (is_free IN (0, 1)),
   audio_file_id TEXT,
+  -- Its own picture. Without one it shows the show's cover.
+  picture_key TEXT,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );

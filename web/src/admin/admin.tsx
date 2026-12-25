@@ -52,6 +52,32 @@ export function AdminShowsPage() {
   );
 }
 
+/** The quick way in from the dashboard: pick the show, name the episode, then add its audio and picture. */
+export function NewEpisodePage() {
+  useTitle("Add an episode");
+  const { data: shows, error, reload } = useApi<AdminShow[]>("/admin/shows");
+  const [chosen, setChosen] = useState<string | null>(null);
+  if (error) return <Problem message={error} retry={reload} />;
+  if (!shows) return <Loading />;
+  if (shows.length === 0) {
+    return <><h1>Add an episode</h1><p>Every episode belongs to a show, such as "Tuesday class". Create your first show to begin.</p><div class="actions"><Link to="/admin/shows" class="primary">Create a show</Link></div></>;
+  }
+  const showId = chosen ?? shows[0]!.id;
+  return (
+    <>
+      <h1>Add an episode</h1>
+      <div class="stack">
+        <label>Show<select value={showId} onChange={(event) => setChosen(event.currentTarget.value)}>{shows.map((show) => <option key={show.id} value={show.id}>{show.title}</option>)}</select></label>
+      </div>
+      <NewItem label="Episode title" button="Next" create={async (title) => {
+        const episode = await api<AdminEpisode>(`/admin/shows/${showId}/episodes`, { method: "POST", body: { title } });
+        go(`/admin/episode/${episode.id}`);
+      }} />
+      <p class="meta">You add the audio and picture on the next page. Listeners see nothing until you publish.</p>
+    </>
+  );
+}
+
 function status(episode: AdminEpisode): string {
   if (episode.status === "draft") return episode.audio ? "Draft" : "Draft, no audio yet";
   return episode.publishAt! > Date.now() ? `Goes live ${new Date(episode.publishAt!).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : `Live since ${date(episode.publishAt!)}`;
@@ -160,6 +186,16 @@ export function AdminEpisodePage({ id }: { id: string }) {
       setUploaded(null);
     }
   };
+  const changePicture = async (picture: File | null) => {
+    setMessage(null);
+    try {
+      const { pictureUrl } = await api<AdminEpisode>(`/admin/episodes/${id}/picture`, picture ? { method: "PUT", raw: picture } : { method: "DELETE" });
+      setForm((current) => ({ ...current!, pictureUrl }));
+      setMessage({ text: picture ? "Picture saved." : "Picture removed. This episode shows its show's cover.", bad: false });
+    } catch (problem) {
+      setMessage({ text: (problem as Error).message, bad: true });
+    }
+  };
   const live = form.status === "published";
   return (
     <>
@@ -177,6 +213,15 @@ export function AdminEpisodePage({ id }: { id: string }) {
           <span class="meta">{form.audio ? `${length(form.audio.durationMs)}, ${megabytes(form.audio.bytes)}` : "MP3 or M4A. 128 kbps suits speech."}</span>
         </label>
         {uploaded !== null && <><progress max={1} value={uploaded}>{Math.round(uploaded * 100)}%</progress><p class="meta" role="status">Uploading. Keep this page open.</p></>}
+        <div class="cover-field">
+          {form.pictureUrl && <Cover src={form.pictureUrl} title={form.title} />}
+          <label>Episode picture<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+            const input = event.currentTarget;
+            const file = input.files?.[0];
+            if (file) void changePicture(file).then(() => { input.value = ""; });
+          }} /><span class="meta">Square JPG, PNG or WebP, up to 5 MB. Without one, listeners see the show's cover.</span></label>
+        </div>
+        {form.pictureUrl && <div class="actions"><button type="button" class="quiet" onClick={() => changePicture(null)}>Remove picture</button></div>}
         <label>Title<input required maxLength={200} value={form.title} onInput={(event) => setForm({ ...form, title: event.currentTarget.value })} /></label>
         <label>Episode number<input type="number" min={0} value={form.number ?? ""} onInput={(event) => setForm({ ...form, number: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /></label>
         <label>Usual count<input type="number" min={1} max={9999} value={form.usualTimes ?? ""} onInput={(event) => setForm({ ...form, usualTimes: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /><span class="meta">For audio people repeat, such as 33. Leave empty for once.</span></label>
