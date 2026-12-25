@@ -33,7 +33,7 @@ try {
   const { NOTICE_VERSION } = await import("../brand/wording.ts");
   const owner = await signUp(OWNER, NOTICE_VERSION);
   const show = await json("/admin/shows", { method: "POST", cookie: owner, body: { title: "Stress show" } });
-  await json(`/admin/shows/${show.id}`, { method: "PUT", cookie: owner, body: { title: show.title, description: "", published: true } });
+  await json(`/admin/shows/${show.id}`, { method: "PUT", cookie: owner, body: { title: show.title, description: "", published: true, isInvocations: false, isAudiobook: false } });
   const episode = await json(`/admin/shows/${show.id}/episodes`, { method: "POST", cookie: owner, body: { title: "Stress episode" } });
   const recording = new Uint8Array(AUDIO_BYTES).fill(1);
   recording.set([0x49, 0x44, 0x33]);
@@ -41,7 +41,7 @@ try {
   const { uploadId } = await json(uploads, { method: "POST", cookie: owner, body: { bytes: AUDIO_BYTES, durationMs: DURATION_MS } });
   const part = await json(`${uploads}/${uploadId}/1`, { method: "PUT", cookie: owner, raw: recording, headers: { "content-type": "application/octet-stream" } });
   await json(`${uploads}/${uploadId}/finish`, { method: "POST", cookie: owner, body: { parts: [part] } });
-  await json(`/admin/episodes/${episode.id}`, { method: "PUT", cookie: owner, body: { title: episode.title, number: null, description: "", status: "published", publishAt: null } });
+  await json(`/admin/episodes/${episode.id}`, { method: "PUT", cookie: owner, body: { title: episode.title, number: null, description: "", isFree: true, status: "published", publishAt: null } });
   const cookies = [];
   for (let i = 0; i < ACCOUNTS; i++) cookies.push(await signUp(`listener${i}@example.com`, NOTICE_VERSION));
 
