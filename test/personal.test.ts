@@ -222,7 +222,39 @@ describe("feedback, names and invitations", () => {
     expect(await read("/me", ada)).toMatchObject({ name: null });
   });
 
-  it("invites free listeners once a week when switched on, never the owner or a newcomer", async () => {
+  it("invites at most twice in seven days, three days after closing, and never repeats a message", async () => {
+    const ada = await signIn("ada@example.com");
+    const ask = async () => (await send("/invite", "POST", ada)).json<{ id: number; kind: string } | null>();
+    const close = async (id: number) => send(`/invite/${id}`, "PUT", ada, { outcome: "closed" });
+    const start = Date.now() + 3 * DAY;
+    const day = (n: number) => vi.setSystemTime(start + n * DAY);
+    vi.useFakeTimers({ toFake: ["Date"], now: start });
+    brand.features.upgradeInvite = brand.features.freeReflections = true;
+    await addEpisode({ isFree: false, publishAt: start - 1000 });
+    const first = await ask();
+    expect(first).toMatchObject({ kind: "newEpisodes" });
+    day(1); // Left open for a day, so the three days start when it is closed.
+    await close(first!.id);
+    day(3.9);
+    expect(await ask()).toBeNull();
+    day(4.1);
+    expect(await ask()).toBeNull(); // Only the same message is true.
+    await env.MAIN_DB.prepare("UPDATE profiles SET reflections_written = 8").run();
+    const second = await ask();
+    expect(second).toMatchObject({ kind: "fewLeft" });
+    await close(second!.id);
+    await addEpisode({ isFree: false, publishAt: start + 4 * DAY });
+    day(6.9);
+    expect(await ask()).toBeNull();
+    day(7.2);
+    expect(await ask()).toMatchObject({ kind: "newEpisodes" });
+    brand.invites.perWeek = 1; // The weekly cap holds even when the rest days have passed.
+    await env.MAIN_DB.prepare("UPDATE upgrade_invites SET answered_at = 0").run();
+    expect(await ask()).toBeNull();
+    brand.invites.perWeek = 2;
+  });
+
+  it("invites free listeners when switched on, never the owner or a newcomer", async () => {
     const ada = await signIn("ada@example.com");
     const ask = async (cookie: string) => (await send("/invite", "POST", cookie)).json<{ id: number; kind: string } | null>();
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 3 * DAY });

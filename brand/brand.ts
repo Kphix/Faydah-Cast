@@ -30,6 +30,8 @@ export const brand = {
   freeReflections: 10,
   /** One tap fills these in when you answer a listener. You can change the words before sending. */
   quickReplies: ["Jazakallahu khayran for your message.", "Yes, it's coming soon in shaa Allah."],
+  /** The most often a free listener sees the upgrade invitation, and how long it stays away once closed. */
+  invites: { perWeek: 2, restDays: 3 },
   features: {
     /** Asks new listeners whether their listening may shape the offers they get. */
     targeting: true,
@@ -45,7 +47,7 @@ export const brand = {
     questions: true,
     /** Lets free listeners write reflections, up to the number above. Turn on when payments exist. Until then only the owner can. */
     freeReflections: false,
-    /** Invites free listeners to upgrade, at most once a week. Turn on only when the /upgrade page and payments exist. */
+    /** Invites free listeners to upgrade, as often as `invites` allows. Turn on only when the /upgrade page and payments exist. */
     upgradeInvite: false,
   },
 };

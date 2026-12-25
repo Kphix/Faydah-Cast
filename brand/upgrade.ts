@@ -1,4 +1,4 @@
-// The invitation free listeners see at most once a week. Everything in it must be true, so the app shows one
+// The invitation free listeners see now and then, as often as `invites` in brand.ts allows. Everything in it must be true, so the app shows one
 // only when its facts are real, fills in the real titles and numbers, and shows nothing when none applies.
 export type InviteFacts =
   | { kind: "newEpisodes"; titles: string[] }

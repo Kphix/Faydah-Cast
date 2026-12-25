@@ -86,7 +86,8 @@ CREATE TABLE upgrade_invites (
   user_id TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
   kind TEXT NOT NULL,
   shown_at INTEGER NOT NULL,
-  outcome TEXT CHECK (outcome IN ('closed', 'accepted'))
+  outcome TEXT CHECK (outcome IN ('closed', 'accepted')),
+  answered_at INTEGER
 );
 CREATE INDEX upgrade_invites_user_idx ON upgrade_invites (user_id, shown_at);
 CREATE INDEX upgrade_invites_time_idx ON upgrade_invites (shown_at);

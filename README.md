@@ -22,7 +22,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 |---|---|
 | Name, business name, contact address, welcome line, optional features | `brand/brand.ts` |
 | Greetings and compliments | `brand/greetings.ts` |
-| Words in the weekly upgrade invitation | `brand/upgrade.ts` |
+| Words in the upgrade invitation | `brand/upgrade.ts` |
 | Font pairings members can choose | `brand/fonts.ts` |
 | What the app says when it offers day, night or reading mode | `brand/looks.ts` |
 | The Dhikr tab's name, and the repeat choices | `brand/brand.ts` |
@@ -37,7 +37,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Who has access without paying | Private access, on the Manage page |
 | Shows, episodes and publish dates | The Manage page in the app |
 
-Two switches in `brand/brand.ts` stay off until payments exist: `freeReflections`, which lets free listeners write up to 10 reflections, and `upgradeInvite`, the weekly invitation. The owner can already write reflections and preview the invitation from Manage.
+Two switches in `brand/brand.ts` stay off until payments exist: `freeReflections`, which lets free listeners write up to 10 reflections, and `upgradeInvite`, the invitation to become a member. `invites` in the same file sets how often it can show. The owner can already write reflections and preview the invitation from Manage.
 
 The privacy notice is in `web/src/pages/privacy.tsx`. Update it whenever the app starts storing something new.
 
