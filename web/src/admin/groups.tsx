@@ -39,7 +39,6 @@ export function GroupsPage() {
   const { data, error, reload } = useApi<EpisodeGroup[]>("/admin/episode-groups");
   return (
     <>
-      <p><Link to="/admin/access">Access</Link></p>
       <h1>Groups of episodes</h1>
       <p>Put episodes together so you can open them for people in one go.</p>
       <div class="actions"><Link to="/admin/groups/new" class="primary">New group</Link></div>
@@ -62,7 +61,6 @@ export function GroupPage({ id }: { id: string }) {
   if (!form) return old || isNew(id) ? <Loading /> : <Empty title="That group isn't here any more">Go back to <Link to="/admin/groups">groups</Link>.</Empty>;
   return (
     <form class="narrow" onSubmit={(event) => { event.preventDefault(); void run(() => api(`/admin/episode-groups/${old?.id ?? newId}`, { method: "PUT", body: form })); }}>
-      <p><Link to="/admin/groups">Groups of episodes</Link></p>
       <h1>{old ? "Edit group" : "New group"}</h1>
       <label>Name<input required maxLength={40} value={form.name} onInput={(event) => setForm({ ...form, name: event.currentTarget.value })} /></label>
       <fieldset><legend>Episodes</legend><EpisodeTicks chosen={form.episodeIds} onChange={(episodeIds) => setForm({ ...form, episodeIds })} /></fieldset>
@@ -129,7 +127,6 @@ export function TagPage({ id }: { id: string }) {
   }
   return (
     <form class="narrow" onSubmit={(event) => { event.preventDefault(); setChecking(true); scrollTo(0, 0); }}>
-      <p><Link to="/admin/tags">Tags</Link></p>
       <h1>{old ? "Edit tag" : "New tag"}</h1>
       <label>Name<input required maxLength={40} value={form.name} onInput={(event) => setForm({ ...form, name: event.currentTarget.value })} /><span class="meta">Only you see this.</span></label>
       <h2>People</h2>
@@ -185,7 +182,6 @@ export function SegmentPage({ id }: { id: string }) {
   const tag = tags.find((one) => one.id === tagId);
   return (
     <form class="narrow" onSubmit={(event) => { event.preventDefault(); void run(() => api(`/admin/segments/${old?.id ?? newId}`, { method: "PUT", body: form })); }}>
-      <p><Link to="/admin/segments">Segments</Link></p>
       <h1>{old ? "Edit segment" : "New segment"}</h1>
       <label>Name<input required maxLength={40} value={form.name} onInput={(event) => setForm({ ...form, name: event.currentTarget.value })} /></label>
       <h2>Rules</h2>

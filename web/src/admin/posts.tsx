@@ -85,7 +85,6 @@ export function AdminPostPage({ id }: { id: string }) {
   const draft = post.publishedAt === null;
   return (
     <>
-      <p><Link to="/admin/posts">Share something</Link></p>
       <form class="stack" onSubmit={(event) => { event.preventDefault(); void save(true); }}>
         <h1>{KINDS[post.kind]}</h1>
         <label>{isAnswer ? "The question, in your own words" : "Title"}<input required maxLength={200} dir="auto" value={post.title} onInput={(event) => setPost({ ...post, title: event.currentTarget.value })} />{isAnswer && <span class="meta">Leave out names, and anything that could show who asked. Check your answer for the same.</span>}</label>

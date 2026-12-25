@@ -1,7 +1,6 @@
 import { useState } from "preact/hooks";
 import { daily } from "../../../brand/daily";
 import { date } from "../format";
-import { Link } from "../router";
 import { choose, count, localDay, MAX_TARGET, startAgain, tasbih, undo } from "../tasbih";
 import { Beads } from "../Beads";
 import { Slide, useTitle } from "../ui";
@@ -17,7 +16,6 @@ export function TasbihPage() {
   const total = (day: Record<string, number>) => Object.values(day).reduce((sum, n) => sum + n, 0);
   return (
     <div class="narrow">
-      <p><Link to="/daily">{daily.title}</Link></p>
       <h1>{daily.tasbih.name}</h1>
       <button class="tasbih" onClick={count} aria-label={`Count ${phrase.name}`}>
         <span class="phrase" lang="ar" dir="rtl">{phrase.arabic}</span>

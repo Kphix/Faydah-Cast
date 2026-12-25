@@ -78,6 +78,7 @@ nav .brand { display: none; }
 .player-notes { margin-top: 24px; }
 .note { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; margin-top: 10px; border-radius: 20px; background: var(--raised); }
 .note .actions, .note label, .note p { margin: 4px 0; }
+.back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -10px 0 6px -6px; padding-right: 12px; color: var(--ink); font-weight: 600; text-decoration: none; }
 .hometop { display: flex; align-items: center; gap: 2px; margin: -8px -8px 14px 0; }
 .hometop .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font: 700 1.15rem var(--display); color: var(--ink); text-decoration: none; }
 .hometop .round { color: var(--ink); }
@@ -282,7 +283,7 @@ button:not(:disabled):active, .primary:active, .quiet:active { filter: brightnes
   a.name:hover, .shows a:hover .name, summary:hover { transform: scale(1.04); color: var(--accent); }
   .primary:not(:disabled):hover, .round.solid:hover, [aria-current]:is(.chip, .tabs a):hover, .chip[aria-pressed="true"]:hover { filter: brightness(1.1); }
   .quiet:not(:disabled, .danger):hover, .chip:not([aria-pressed="true"], [aria-current]):hover { color: var(--accent); border-color: var(--accent); }
-  nav a:hover, .tabs a:not([aria-current]):hover { color: var(--accent); }
+  .back:hover, nav a:hover, .tabs a:not([aria-current]):hover { color: var(--accent); }
   .check:hover, .onward:hover { color: var(--accent); }
   /* A mouse can't swipe, so short choices wrap, and the looks and rows of pictures get a thin bar to drag. */
   .slide:not(.modes) { flex-wrap: wrap; mask-image: none; }

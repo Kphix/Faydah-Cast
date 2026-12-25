@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { daily } from "../../../brand/daily";
 import { northOffset, startCompass } from "../compass";
 import { qiblaFrom } from "../prayer";
-import { Link } from "../router";
 import { Problem, useTitle } from "../ui";
 import { type Where, where } from "../where";
 import { WherePicker } from "../WherePicker";
@@ -63,7 +62,6 @@ export function QiblaPage() {
   const here = where.use();
   return (
     <div class="narrow">
-      <p><Link to="/daily">{daily.title}</Link></p>
       <h1>{daily.qibla.name}</h1>
       <WherePicker />
       {here && <Dial key={`${here.latitude},${here.longitude}`} here={here} />}

@@ -63,7 +63,6 @@ export function AdminConversationPage({ id }: { id: string }) {
   const mayShare = data.messages.some((item) => item.mayShare);
   return (
     <div class="narrow">
-      <p><Link to="/admin/messages">All messages</Link></p>
       <h1>{name}</h1>
       {data.name && <p class="meta">{data.email}</p>}
       <Thread messages={data.messages} mine="owner" them={name} />

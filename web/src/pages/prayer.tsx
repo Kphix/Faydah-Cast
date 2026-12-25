@@ -2,7 +2,6 @@ import { useEffect, useState } from "preact/hooks";
 import { daily } from "../../../brand/daily";
 import { clockTime, fullDay } from "../format";
 import { type Choice, keepChoice, type Method, readChoice, timesFor } from "../prayer";
-import { Link } from "../router";
 import { useTitle } from "../ui";
 import { where } from "../where";
 import { WherePicker } from "../WherePicker";
@@ -39,7 +38,6 @@ export function PrayerPage() {
   const { names, methods } = daily.prayer;
   return (
     <div class="narrow">
-      <p><Link to="/daily">{daily.title}</Link></p>
       <h1>{daily.prayer.name}</h1>
       <p class="meta">{fullDay(now)}</p>
       <WherePicker />

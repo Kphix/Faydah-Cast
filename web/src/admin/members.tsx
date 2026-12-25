@@ -77,7 +77,6 @@ export function MemberPageFor({ id }: { id: string }) {
   const row = (label: string, value: string) => <div><dt>{label}</dt><dd>{value}</dd></div>;
   return (
     <div class="narrow">
-      <p><Link to="/admin/members">Members</Link></p>
       <h1>{data.name ?? data.email}</h1>
       {data.name && <p class="meta">{data.email}</p>}
       <div class="actions"><Link to={`/admin/messages/${id}`} class="quiet">Send a message</Link></div>

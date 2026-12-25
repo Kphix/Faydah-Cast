@@ -7,7 +7,7 @@ import { LookSuggestion } from "../LookPanel";
 import { chooseKind, forgetThisPhone, phoneState, prepareNotifications, turnOn } from "../notify";
 import { Link } from "../router";
 import { me, Store } from "../state";
-import { Loading, Problem, useTitle } from "../ui";
+import { Drawer, Loading, Problem, useTitle } from "../ui";
 
 function usePhone() {
   useEffect(() => { prepareNotifications().catch((problem) => console.warn("Notifications not ready:", problem)); }, []);
@@ -49,7 +49,6 @@ export function NotificationsPage() {
 
   return (
     <div class="narrow">
-      <p><Link to="/account">You</Link></p>
       <h1>Notifications</h1>
       {phone === "checking" && <Loading />}
       {phone === "install" && <IPhoneSteps />}
@@ -65,6 +64,11 @@ export function NotificationsPage() {
       {phone === "on" && (
         <>
           <p>They're on for this device, even when the app is closed.</p>
+          {/Android/.test(navigator.userAgent) && (
+            <Drawer title={'Did Chrome say "possible spam"?'} about="It can do this with a site it doesn't know yet">
+              <p>Open the notification behind that warning, then choose to always allow {brand.name}. Chrome says it won't warn you about us again.</p>
+            </Drawer>
+          )}
           <fieldset>
             <legend>Tell me about</legend>
             {kind("episodes", who.episodesConsent, EPISODES_CONSENT)}

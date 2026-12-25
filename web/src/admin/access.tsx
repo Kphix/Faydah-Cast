@@ -99,7 +99,6 @@ export function GiveAccessPage() {
   }
   return (
     <form class="narrow" onSubmit={(event) => { event.preventDefault(); setChecking(true); scrollTo(0, 0); }}>
-      <p><Link to="/admin/access">Access</Link></p>
       <h1>Give access</h1>
       <h2>1. Who</h2>
       <PeoplePicker chosen={people} onChange={setPeople} canAdd />

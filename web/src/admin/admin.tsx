@@ -107,7 +107,6 @@ export function AdminShowPage({ id }: { id: string }) {
   const { title, description, published, isInvocations, isAudiobook } = form;
   return (
     <>
-      <p><Link to="/admin/shows">All shows</Link></p>
       <form class="stack" onSubmit={(event) => {
         event.preventDefault();
         void run(() => api(`/admin/shows/${id}`, { method: "PUT", body: { title, description, published, isInvocations, isAudiobook } }), "Saved.");

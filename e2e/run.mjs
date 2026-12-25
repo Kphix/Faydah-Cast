@@ -877,6 +877,19 @@ try {
     await shot(listener, "answer");
   });
 
+  await step("Back returns to the page before, and never leaves the app", async () => {
+    await listener.goto(`${server.url}/account`);
+    await listener.getByRole("link", { name: "Send feedback" }).click();
+    await listener.getByRole("heading", { name: "Send feedback" }).waitFor();
+    await listener.getByRole("link", { name: "Back", exact: true }).click();
+    await listener.getByRole("heading", { name: "You", exact: true }).waitFor();
+    // Opened straight from a notification, there is nothing to go back to.
+    await listener.goto(episodeUrl);
+    await listener.getByRole("link", { name: "Back", exact: true }).click();
+    await listener.waitForURL(`${server.url}/`);
+    assert.equal(await listener.getByRole("link", { name: "Back", exact: true }).count(), 0);
+  });
+
   await step("the listener's goal floats, moves, shrinks to a seed and is reached", async () => {
     await listener.goto(server.url);
     await listener.getByRole("button", { name: "Set yourself a goal" }).click();

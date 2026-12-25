@@ -52,7 +52,7 @@ import { startLook } from "./look";
 import { LookPage } from "./LookPanel";
 import { PlayerBar } from "./PlayerBar";
 import { ReflectionsPage, refreshReflections } from "./reflections";
-import { go, Link, path } from "./router";
+import { Back, go, Link, path } from "./router";
 import { me, refreshMe } from "./state";
 import { hasDaily } from "./HomeTabs";
 import { Empty, Icon, Loading, Logo, TabIcon } from "./ui";
@@ -130,7 +130,7 @@ function Page() {
     if (audience !== "anyone" && !who) return <Redirect to={`/sign-in${next}`} />;
     if (audience === "owner" && !who!.isAdmin) return <NotFound />;
     const page = show(match[1] ?? "");
-    return audience === "owner" ? <><AdminTabs here={here} />{page}</> : page;
+    return <>{audience === "owner" && <AdminTabs here={here} />}<Back here={here} />{page}</>;
   }
   return <NotFound />;
 }

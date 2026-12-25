@@ -19,6 +19,10 @@ function progress({ status, sendAt, people: sent, opened, waiting }: Announcemen
   return `${dayAndTime(sendAt)}. ${counts}${waiting > 0 ? `, waiting for ${waiting.toLocaleString()}` : ""}`;
 }
 
+/** Chrome on Android judges the words themselves. Nobody outside Google knows its rules, so this only catches the wording most often blamed. */
+const soundsLikeSpam = ({ title, message }: AnnouncementDraft) =>
+  /\b(free|urgent|act now|hurry|winner|prize|click here|limited time|guaranteed)\b/i.test(`${title} ${message}`) || /!!|[A-Z]{4,}[^a-z]*[A-Z]{4,}/.test(`${title} ${message}`);
+
 type Targets = Partial<Record<AnnouncementDraft["audience"], Named[]>>;
 
 function Compose({ page, targets, onSent }: { page: AnnouncementPage; targets: Targets; onSent: () => void }) {
@@ -79,6 +83,7 @@ function Compose({ page, targets, onSent }: { page: AnnouncementPage; targets: T
       {timing === "later" && <label>Date and time<input type="datetime-local" required min={fieldTime(new Date())} value={later} onInput={(event) => { setLater(event.currentTarget.value); setChecking(false); }} /></label>}
       <p class="meta">Anyone for whom it is between {hour(from)} and {hour(until)} gets it when the night is over.</p>
 
+      {soundsLikeSpam(draft) && <p class="problem calm" role="status">Chrome may hide this behind a "possible spam" warning. Words like "free", "urgent" or "act now", capital letters and lots of exclamation marks make that more likely.</p>}
       <div class="notice" aria-label="How it will look"><strong>{draft.title || "Title"}</strong><span>{draft.message || "Your message"}</span><small>{brand.name}</small></div>
       <div class="actions">
         <button type="button" class="quiet" disabled={busy || !page.ready || !draft.title || !draft.message} onClick={test}>Send me a test</button>
