@@ -1,11 +1,13 @@
 import { useEffect, useState } from "preact/hooks";
 import { brand } from "../../brand/brand";
 import { upgrade } from "../../brand/upgrade";
+import { fold, searchWords } from "../../shared/fold";
 import type { Episode, Reflection, Reflections } from "../../shared/types";
 import { api } from "./api";
 import { clock, date } from "./format";
 import { LookSuggestion } from "./LookPanel";
 import { HomeTabs } from "./HomeTabs";
+import { OwnTags, ownTags, tagsOn } from "./ownTags";
 import { play, player, seek } from "./player";
 import { Link } from "./router";
 import { me, Store } from "./state";
@@ -22,7 +24,7 @@ export async function refreshReflections(): Promise<void> {
 export const showsReflections = (mine: Reflections | null): mine is Reflections => mine !== null && (mine.limit !== 0 || mine.items.length > 0);
 
 /** One reflection: tap its time to hear that moment, or change the words. */
-function Note({ item, about, onPlay, onDone, startOpen = false }: { item: Reflection; about?: string; onPlay: () => void; onDone?: () => void; startOpen?: boolean }) {
+export function Note({ item, about, onPlay, onDone, startOpen = false }: { item: Reflection; about?: string; onPlay: () => void; onDone?: () => void; startOpen?: boolean }) {
   const [draft, setDraft] = useState<string | null>(startOpen ? item.message : null);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +48,7 @@ function Note({ item, about, onPlay, onDone, startOpen = false }: { item: Reflec
             ? <><button class="quiet danger" onClick={() => run(() => api(`/reflections/${item.id}`, { method: "DELETE" }))}>Delete for good</button><button class="quiet" onClick={() => setRemoving(false)}>Keep</button></>
             : <button class="quiet" onClick={() => setRemoving(true)}>Delete</button>)}
         </div>
+        {draft === null && <OwnTags kind="reflections" id={item.id} />}
         {error && <Problem message={error} />}
       </div>
     </li>
@@ -89,6 +92,9 @@ export function PlayerReflections({ episode }: { episode: Episode }) {
   );
 }
 
+/** Plays an episode from the moment a reflection was written about. */
+export const playMoment = (item: Reflection): Promise<void> => api<Episode>(`/episodes/${item.episodeId}`).then((episode) => play(episode, { from: item.positionMs / 1000 }));
+
 function download(items: Reflection[]) {
   const words = items.map((item) => `${item.episodeTitle} (${item.showTitle}), at ${clock(item.positionMs / 1000)}, ${date(item.createdAt)}\n${item.message}`).join("\n\n");
   const url = URL.createObjectURL(new Blob([words], { type: "text/plain;charset=utf-8" }));
@@ -99,19 +105,20 @@ function download(items: Reflection[]) {
 export function ReflectionsPage() {
   useTitle("Your reflections");
   const mine = reflections.use();
+  const tags = ownTags.use();
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const load = () => void refreshReflections().then(() => setError(null), (problem: Error) => setError(problem.message));
   useEffect(load, []);
   if (error && !mine) return <Problem message={error} retry={load} />;
   if (!mine) return <Loading />;
-  const wanted = search.trim().toLocaleLowerCase();
-  const found = mine.items.filter((item) => `${item.message} ${item.episodeTitle} ${item.showTitle}`.toLocaleLowerCase().includes(wanted));
+  const words = searchWords(search);
+  const found = mine.items.filter((item) => { const all = fold([item.message, item.episodeTitle, item.showTitle, ...tagsOn(tags, "reflections", item.id)].join(" ")); return words.every((word) => all.includes(word)); });
   // The episode reflected on most recently comes first. Inside it, reflections follow the audio.
   const episodes = new Map<string, Reflection[]>();
   for (const item of found) episodes.set(item.episodeId, [...(episodes.get(item.episodeId) ?? []), item]);
   for (const items of episodes.values()) items.sort((a, b) => a.positionMs - b.positionMs);
-  const open = (item: Reflection) => api<Episode>(`/episodes/${item.episodeId}`).then((episode) => play(episode, { from: item.positionMs / 1000 })).then(() => setError(null), (problem: Error) => setError(problem.message));
+  const open = (item: Reflection) => playMoment(item).then(() => setError(null), (problem: Error) => setError(problem.message));
   return (
     <>
       <HomeTabs here="/reflections" />

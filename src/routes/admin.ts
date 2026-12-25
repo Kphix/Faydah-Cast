@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { fold } from "../../shared/fold";
 import type { AdminEpisode, AdminShow, Feedback } from "../../shared/types";
 import { give, listGiven, takeBack } from "../access";
 import { adminOnly, signedIn } from "../auth";
@@ -134,9 +135,10 @@ export const admin = new Hono<AppEnv>()
     const body = await readJson(c);
     const id = crypto.randomUUID();
     const now = Date.now();
+    const title = text(body.title, "Title", 200);
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("INSERT INTO episodes (id, show_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
-        .bind(id, show.id, text(body.title, "Title", 200), now, now),
+      c.env.MAIN_DB.prepare("INSERT INTO episodes (id, show_id, title, search_text, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(id, show.id, title, fold(title), now, now),
       logged(c, "Created episode", id),
     ]);
     return c.json(toEpisode(await findEpisode(c, id)), 201);
@@ -152,9 +154,11 @@ export const admin = new Hono<AppEnv>()
       : whole(body.publishAt, "Publish date", 0, 32_503_680_000_000);
     const number = body.number === null || body.number === undefined ? null : whole(body.number, "Episode number", 0, 100_000);
     const usualTimes = body.usualTimes === null || body.usualTimes === undefined ? null : whole(body.usualTimes, "Usual count", 1, 9999);
+    const title = text(body.title, "Title", 200);
+    const description = text(body.description, "Description", 20_000, false);
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, is_free = ?, usual_times = ?, number = ?, description = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
-        .bind(text(body.title, "Title", 200), body.isFree === undefined ? episode.is_free : body.isFree === true ? 1 : 0, usualTimes, number, text(body.description, "Description", 20_000, false), body.status, publishAt, Date.now(), episode.id),
+      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, is_free = ?, usual_times = ?, number = ?, description = ?, search_text = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
+        .bind(title, body.isFree === undefined ? episode.is_free : body.isFree === true ? 1 : 0, usualTimes, number, description, fold(`${title} ${description}`), body.status, publishAt, Date.now(), episode.id),
       ...(body.topicIds === undefined ? [] : setTopics(c, "episode", episode.id, topicIds(body.topicIds))),
       logged(c, `Saved episode (${body.status})`, episode.id),
     ]);

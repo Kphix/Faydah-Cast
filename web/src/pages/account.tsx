@@ -4,6 +4,7 @@ import { EMAIL_CONSENT, LISTENING_NOTICE, NOTICE_VERSION, TARGETING_CONSENT } fr
 import type { Topic } from "../../../shared/types";
 import { api } from "../api";
 import { refreshLibrary } from "../library";
+import { refreshOwnTags } from "../ownTags";
 import { date } from "../format";
 import { LookPanel } from "../LookPanel";
 import { forgetThisPhone } from "../notify";
@@ -62,7 +63,7 @@ export function SignIn() {
       throw problem;
     });
     await refreshMe();
-    await Promise.all([refreshProgress(), refreshLibrary(), refreshReflections()]);
+    await Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags()]);
     if (me.get()?.ready) go(nextPage(), { replace: true });
     else go(`/welcome${location.search}`, { replace: true });
   });
@@ -107,7 +108,7 @@ export function Welcome() {
     await refreshMe();
     // Leave straight away: once they are ready, this page sends people home rather than where they were going.
     go(nextPage(), { replace: true });
-    await Promise.all([refreshLibrary(), refreshReflections()]);
+    await Promise.all([refreshLibrary(), refreshReflections(), refreshOwnTags()]);
   });
   return (
     <form class="narrow" onSubmit={finish.submit}>
@@ -160,7 +161,7 @@ export function Account() {
   const leave = async () => {
     stop();
     me.set(null);
-    await Promise.all([refreshProgress(), refreshLibrary(), refreshReflections()]);
+    await Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags()]);
     go("/");
   };
   const choose = async (purpose: "email" | "targeting", given: boolean) => {

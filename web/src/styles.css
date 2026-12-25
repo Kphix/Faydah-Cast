@@ -116,6 +116,9 @@ details > summary { min-height: 44px; display: flex; align-items: center; color:
 .offer p { margin: 0 0 4px; }
 .offer .actions { margin: 12px 0 0; }
 [data-mode="read"] .prose { font-size: 1.25rem; line-height: 1.7; }
+.search { display: grid; gap: 12px; margin-bottom: 24px; }
+.own-tags { display: grid; gap: 12px; margin: 12px 0; }
+.found-notes { list-style: none; padding: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 22px; font-weight: 600; }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }

@@ -60,6 +60,10 @@ On the paid Cloudflare plan, raise `NOTIFICATIONS_PER_RUN` in `wrangler.jsonc` t
 
 Two scheduled jobs are set in `wrangler.jsonc`: one sends reminders and notifications every minute, and one prepares the stats each night.
 
+### The test copy
+
+`wrangler.test.jsonc` holds the settings for a separate test copy, with its own storage, that search engines are asked to skip. Use `npm run db:test`, then `npm run deploy:test`. Set its secrets with `npx wrangler secret put NAME -c wrangler.test.jsonc`, and set `BASE_URL` in that file to its address.
+
 ## Make a copy for another business
 
 Each copy is its own app, with its own listeners and data. Nothing is shared between copies.
@@ -78,3 +82,7 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm test` | Sign-in, access, privacy, uploads, stats, reminders and reflections rules |
 | `npm run build && npm run test:e2e` | The whole owner and listener journey in Chrome |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |
+
+## Licences
+
+Voice messages are turned into MP3 by `@breezystack/lamejs`, under the LGPL-3.0 licence. The fonts are under the SIL Open Font Licence.

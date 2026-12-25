@@ -584,6 +584,29 @@ try {
     problems.splice(0, problems.length, ...problems.filter((line) => !line.includes("402")));
   });
 
+  await step("the listener tags an episode, then finds it by words and by tag", async () => {
+    await listener.goto(episodeUrl);
+    await listener.getByRole("button", { name: "Add a tag" }).click();
+    await listener.getByLabel("Your own tag").fill("Morning walk");
+    await listener.getByRole("button", { name: "Add", exact: true }).click();
+    await listener.getByRole("button", { name: "Remove tag Morning walk" }).waitFor();
+    await shot(listener, "own-tags");
+    await listener.goto(server.url);
+    await listener.getByRole("link", { name: "Search" }).click();
+    const main = listener.getByRole("main");
+    await main.getByRole("searchbox").fill("zebra");
+    await main.getByText("Nothing matches that. Try fewer words.").waitFor();
+    await main.getByRole("searchbox").fill("GRATITUDE");
+    await main.getByRole("link", { name: "Starting with gratitude" }).waitFor();
+    await shot(listener, "search");
+    await listener.goto(`${server.url}/library`);
+    await main.getByRole("heading", { name: "Last listened" }).waitFor();
+    await main.getByRole("button", { name: "Morning walk" }).click();
+    await main.getByRole("heading", { name: "Episodes" }).waitFor();
+    assert.equal(await main.getByRole("heading", { name: "Last listened" }).count(), 0);
+    await shot(listener, "library-tag");
+  });
+
   await step("the listener deletes their account", async () => {
     await listener.goto(`${server.url}/account`);
     await listener.getByRole("button", { name: "Delete account" }).click();

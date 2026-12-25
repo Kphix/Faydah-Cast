@@ -133,6 +133,9 @@ export interface Reflection {
   createdAt: number;
 }
 
+/** A listener's private label on one episode or one reflection. */
+export interface OwnTag { name: string; episodeId: string | null; reflectionId: string | null }
+
 export interface Reflections {
   /** The most this listener can ever write, or null for no limit. */
   limit: number | null;

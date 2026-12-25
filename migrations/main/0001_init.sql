@@ -31,6 +31,8 @@ CREATE TABLE episodes (
   audio_file_id TEXT,
   -- Its own picture. Without one it shows the show's cover.
   picture_key TEXT,
+  -- The title and description as search reads them. Saved with the episode, by fold() in shared/fold.ts.
+  search_text TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );

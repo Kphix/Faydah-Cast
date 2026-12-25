@@ -16,6 +16,7 @@ import { invite } from "./routes/invite";
 import { listening } from "./routes/listening";
 import { reflections } from "./routes/reflections";
 import { reminders } from "./routes/reminders";
+import { search } from "./routes/search";
 import { topics } from "./routes/topics";
 import { sendOwnerAlerts } from "./alerts";
 import { sendAnnouncements } from "./announcements";
@@ -58,6 +59,7 @@ app.route("/", members);
 app.route("/", groups);
 app.route("/", messages);
 app.route("/", voice);
+app.route("/", search);
 app.route("/admin", admin);
 
 app.notFound((c) => c.json({ message: "That page isn't here." }, 404));

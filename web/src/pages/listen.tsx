@@ -7,6 +7,8 @@ import { library, MarkButton, refreshLibrary } from "../library";
 import { HomeTabs } from "../HomeTabs";
 import { AskLink, MessageCard } from "./messages";
 import { HomeCard } from "./notifications";
+import { OwnTags } from "../ownTags";
+import { Search } from "./search";
 import { ReminderRow, RemindMe } from "../reminders";
 import { usual } from "../repeat";
 import { Link } from "../router";
@@ -83,6 +85,7 @@ export function ShowPage({ id }: { id: string }) {
 export function EpisodePage({ id }: { id: string }) {
   const { data: episode, error, reload } = useApi<Episode>(`/episodes/${id}`);
   const [problem, setProblem] = useState<string | null>(null);
+  const who = me.use();
   useTitle(episode?.title);
   if (error) return <Problem message={error} retry={reload} />;
   if (!episode) return <Loading />;
@@ -103,6 +106,7 @@ export function EpisodePage({ id }: { id: string }) {
         {brand.features.reminders && <RemindMe episode={episode} />}
       </div>
       {problem && <Problem message={problem} />}
+      {who?.ready && <OwnTags kind="episodes" id={episode.id} />}
       <p class="prose">{episode.description}</p>
     </article>
   );
@@ -128,17 +132,19 @@ export function LibraryPage() {
   return (
     <>
       <h1>Library</h1>
-      <Shelf title="Last listened" episodes={mine.history} empty="Episodes you play will show up here." />
-      <Shelf title="Favourites" episodes={mine.favourites} empty="Tap Favourite on an episode you love to keep it here." />
-      <Shelf title="Saved for later" episodes={mine.saved} empty="Tap Save for later on an episode to keep it here." />
-      {brand.features.reminders && (
-        <section>
-          <h2>Reminders</h2>
-          {mine.reminders.length
-            ? <ul class="episodes">{mine.reminders.map((item) => <ReminderRow key={item.id} reminder={item} />)}</ul>
-            : <p class="meta">Tap Remind me on an episode to choose a time.</p>}
-        </section>
-      )}
+      <Search>
+        <Shelf title="Last listened" episodes={mine.history} empty="Episodes you play will show up here." />
+        <Shelf title="Favourites" episodes={mine.favourites} empty="Tap Favourite on an episode you love to keep it here." />
+        <Shelf title="Saved for later" episodes={mine.saved} empty="Tap Save for later on an episode to keep it here." />
+        {brand.features.reminders && (
+          <section>
+            <h2>Reminders</h2>
+            {mine.reminders.length
+              ? <ul class="episodes">{mine.reminders.map((item) => <ReminderRow key={item.id} reminder={item} />)}</ul>
+              : <p class="meta">Tap Remind me on an episode to choose a time.</p>}
+          </section>
+        )}
+      </Search>
     </>
   );
 }

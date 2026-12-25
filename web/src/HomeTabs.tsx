@@ -14,6 +14,7 @@ export function HomeTabs({ here }: { here: "/" | "/invocations" | "/reflections"
   return (
     <div class="hometop">
       {tabs.length > 1 && <div class="tabs" role="navigation" aria-label="Main page">{tabs.map(([to, label]) => <Link key={to} to={to!} aria-current={to === here ? "page" : undefined}>{label}</Link>)}</div>}
+      <Link to="/search" class="round" aria-label="Search"><Icon name="search" /></Link>
       <Link to="/look" class="round" aria-label="Your look"><Icon name="look" /></Link>
     </div>
   );
