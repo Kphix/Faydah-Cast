@@ -78,12 +78,19 @@ function show(data) {
   }
   return self.registration.showNotification(notice.title, {
     body: notice.body, icon: "/icons/icon-192.png", tag: notice.navigate, data: notice.navigate,
-    actions: [{ action: "settings", title: "Notification settings" }],
+    // Android shows two buttons at most. An episode can start straight from its notification.
+    actions: isEpisode(notice.navigate)
+      ? [{ action: "play", title: "Play" }, { action: "open", title: "Open" }]
+      : [{ action: "open", title: "Open" }, { action: "settings", title: "Notification settings" }],
   });
 }
 
+const isEpisode = (address) => new URL(address, location.origin).pathname.startsWith("/episode/");
+
 self.addEventListener("notificationclick", (event) => {
-  const address = event.action === "settings" ? "/notifications" : event.notification.data;
+  const page = new URL(event.action === "settings" ? "/notifications" : event.notification.data, location.origin);
+  if (event.action === "play") page.searchParams.set("play", "1");
+  const address = page.href;
   event.notification.close();
   event.waitUntil(
     self.clients.matchAll({ type: "window" }).then(async ([open]) => {

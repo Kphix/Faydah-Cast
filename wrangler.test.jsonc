@@ -13,9 +13,12 @@
     { "binding": "LISTENING_DB", "database_name": "faydah-cast-test-listening", "database_id": "22675849-9e64-411f-8526-71f90329d575", "migrations_dir": "migrations/listening" }
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "faydah-cast-test-media" }],
+  "routes": [{ "pattern": "faydahcast.maarifconnect.com", "custom_domain": true }],
+  // The first address still works, and sends people to the one above.
+  "workers_dev": true,
   "triggers": { "crons": ["10 8 * * *", "* * * * *"] },
   "vars": {
-    "BASE_URL": "https://faydah-cast-test.maarifqas.workers.dev",
+    "BASE_URL": "https://faydahcast.maarifconnect.com",
     "EMAIL_FROM": "Faydah Cast <faydahcast@knowledgetoworth.com>",
     "DAILY_CODE_LIMIT": "90",
     // How many phones to notify each minute. The free Cloudflare plan can't go much higher. On the paid plan, use 500.

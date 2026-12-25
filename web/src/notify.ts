@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { wanted } from "./player";
 import { me, refreshMe, Store } from "./state";
 
 const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -94,5 +95,7 @@ export function countOpening(address: string): string {
   const id = url.searchParams.get("n");
   if (id) api(`/opened/${encodeURIComponent(id)}`, { method: "POST", body: {} }).catch((error) => console.warn("Opening not counted:", error));
   url.searchParams.delete("n");
+  if (url.searchParams.has("play")) wanted.set(url.pathname.split("/").pop()!);
+  url.searchParams.delete("play");
   return url.pathname + url.search;
 }

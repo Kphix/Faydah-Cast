@@ -1,0 +1,20 @@
+import { brand } from "./brand";
+
+// The words around sharing an episode. Everything here must be true of the app as it is today.
+export const share = {
+  /** Goes with the link when someone shares an episode. */
+  message: (title: string) => `Listen to "${title}" on ${brand.name}.`,
+  /** What people see under a shared episode when they haven't joined yet. */
+  welcome: {
+    title: `Welcome to ${brand.name}`,
+    about: "Talks, dhikr and reminders to keep you company through the day. Join free with your email, and there's no password to remember.",
+    points: [
+      "Pick up where you stopped, on any device.",
+      "Save favourites and set reminders to listen.",
+      "Count your tasbih, and check prayer times and the qibla.",
+      "Hear about new episodes first, if you'd like to.",
+    ],
+    join: "Join free",
+    more: "See what else is here",
+  },
+};

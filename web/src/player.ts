@@ -74,6 +74,9 @@ function report(final = false, position = audio.currentTime) {
   api("/listens", { method: "POST", body, keepalive: final }).catch((error) => console.warn("Listening report failed:", error));
 }
 
+/** The episode a notification's Play button asked for, until its page is ready to start it. */
+export const wanted = new Store<string | null>(null);
+
 export async function play(episode: Episode, { from, repeat }: { from?: number; repeat?: Repeat | null } = {}): Promise<void> {
   const who = me.get();
   if (!who?.ready) return goSignIn();

@@ -153,7 +153,7 @@ function App() {
 
 startLook();
 cameBack();
-if (new URLSearchParams(location.search).has("n")) history.replaceState(null, "", countOpening(location.href));
+if (/[?&](n|play)=/.test(location.search)) history.replaceState(null, "", countOpening(location.href));
 rememberSource();
 render(<App />, document.getElementById("app")!);
 

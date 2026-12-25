@@ -10,7 +10,8 @@ export interface Secrets {
   PUSH_KEY?: string;
 }
 
-export type Bindings = Omit<Env, keyof Secrets> & Secrets;
+/** `ASSETS` serves the app's own pages. The test copy keeps them in R2 instead. */
+export type Bindings = Omit<Env, keyof Secrets | "ASSETS"> & Secrets & { ASSETS: { fetch(request: Request): Promise<Response> } };
 
 export interface Listener {
   id: string;

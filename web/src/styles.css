@@ -114,6 +114,9 @@ details > summary { min-height: 44px; display: flex; align-items: center; color:
 .modes small { color: var(--soft); font-size: 0.875rem; }
 .offer { margin: 20px 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); }
 .offer p { margin: 0 0 4px; }
+.points { list-style: none; padding: 0; margin: 12px 0; }
+.points li { display: flex; gap: 10px; margin: 8px 0; }
+.points svg { flex: none; margin-top: 2px; color: var(--accent); }
 .offer .actions { margin: 12px 0 0; }
 [data-mode="read"] .prose { font-size: 1.25rem; line-height: 1.7; }
 .search { display: grid; gap: 12px; margin-bottom: 24px; }

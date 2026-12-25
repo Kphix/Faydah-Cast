@@ -37,5 +37,12 @@ async function page(request: Request, env: Bindings): Promise<Response> {
 
 export default {
   ...server,
-  fetch: (request, env, context) => (new URL(request.url).pathname.startsWith("/api/") ? server.fetch(request, env, context) : page(request, env)),
+  async fetch(request, env, context) {
+    const url = new URL(request.url);
+    const isApi = url.pathname.startsWith("/api/");
+    // Anyone on the address the test copy started with moves to the new one.
+    if (!isApi && url.origin !== env.BASE_URL) return Response.redirect(env.BASE_URL + url.pathname + url.search, 302);
+    if (!isApi && !url.pathname.startsWith("/episode/")) return page(request, env);
+    return server.fetch(request, { ...env, ASSETS: { fetch: (asked) => page(asked, env) } }, context);
+  },
 } satisfies ExportedHandler<Bindings>;

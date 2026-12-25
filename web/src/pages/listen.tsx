@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
+import { share } from "../../../brand/share";
 import type { Episode, Home as HomeData, Show } from "../../../shared/types";
 import { date, length } from "../format";
 import { Journey } from "../Goal";
@@ -11,12 +12,14 @@ import { AskLink, MessageCard } from "./messages";
 import { HomeCard } from "./notifications";
 import { OwnTags } from "../ownTags";
 import { Search } from "./search";
+import { play, refreshProgress, wanted } from "../player";
 import { ReminderRow, RemindMe } from "../reminders";
 import { usual } from "../repeat";
-import { Link } from "../router";
+import { goSignIn, Link } from "../router";
+import { ShareButton } from "../Share";
 import { me, useApi } from "../state";
 import { UpgradeInvite } from "../UpgradeInvite";
-import { Cover, Empty, EpisodeRow, Loading, Logo, PlayButton, Problem, useTitle } from "../ui";
+import { Cover, Empty, EpisodeRow, Icon, Loading, Logo, PlayButton, Problem, useTitle } from "../ui";
 
 const Row = ({ title, episodes }: { title: string; episodes: Episode[] }) =>
   episodes.length === 0 ? null : <section><h2>{title}</h2><ul class="episodes">{episodes.map((episode) => <EpisodeRow key={episode.id} episode={episode} />)}</ul></section>;
@@ -89,7 +92,14 @@ export function EpisodePage({ id }: { id: string }) {
   const { data: episode, error, reload } = useApi<Episode>(`/episodes/${id}`);
   const [problem, setProblem] = useState<string | null>(null);
   const who = me.use();
+  const asked = wanted.use();
   useTitle(episode?.title);
+  useEffect(() => {
+    if (asked !== id || !episode || !who?.ready) return;
+    wanted.set(null);
+    // Their place comes first, so it carries on from where they stopped. If the phone won't start sound by itself, the Play button is here.
+    void refreshProgress().catch(() => {}).then(() => play(episode, { repeat: episode.isInvocation ? usual(episode) : undefined }));
+  }, [asked, episode, who?.ready]);
   if (error) return <Problem message={error} retry={reload} />;
   if (!episode) return <Loading />;
   return (
@@ -107,10 +117,19 @@ export function EpisodePage({ id }: { id: string }) {
         <MarkButton list="favourites" episode={episode} onProblem={setProblem} />
         <MarkButton list="saved" episode={episode} onProblem={setProblem} />
         {brand.features.reminders && <RemindMe episode={episode} />}
+        <ShareButton episode={episode} onProblem={setProblem} />
       </div>
       {problem && <Problem message={problem} />}
       {who?.ready && <OwnTags kind="episodes" id={episode.id} />}
       <p class="prose">{episode.description}</p>
+      {who === null && (
+        <section class="offer">
+          <h2>{share.welcome.title}</h2>
+          <p>{share.welcome.about}</p>
+          <ul class="points">{share.welcome.points.map((point) => <li key={point}><Icon name="check" size={20} />{point}</li>)}</ul>
+          <div class="actions"><button class="primary" onClick={goSignIn}>{share.welcome.join}</button><Link to="/" class="quiet">{share.welcome.more}</Link></div>
+        </section>
+      )}
     </article>
   );
 }

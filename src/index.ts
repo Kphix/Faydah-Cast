@@ -24,6 +24,7 @@ import { sendOwnerAlerts } from "./alerts";
 import { sendAnnouncements } from "./announcements";
 import { sendDaily } from "./daily";
 import { sendDueReminders } from "./reminders";
+import { episodePage } from "./preview";
 import { nightly } from "./stats";
 import { remindAway } from "./updates";
 import { fail } from "./util";
@@ -89,7 +90,10 @@ async function sendToMany(env: Bindings, now: number): Promise<void> {
 }
 
 export default {
-  fetch: app.fetch,
+  fetch(request, env, context) {
+    const [, episodeId] = /^\/episode\/([\w-]+)$/.exec(new URL(request.url).pathname) ?? [];
+    return episodeId && ["GET", "HEAD"].includes(request.method) ? episodePage(request, env, episodeId) : app.fetch(request, env, context);
+  },
   async scheduled(controller, env) {
     if (controller.cron === NIGHTLY) await nightly(env, controller.scheduledTime);
     else {

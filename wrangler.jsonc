@@ -7,8 +7,9 @@
   "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/episode/*"]
   },
   // Replace the two database ids after running `wrangler d1 create`.
   "d1_databases": [

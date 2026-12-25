@@ -95,7 +95,14 @@ try {
     await listener.goto(server.url);
     await listener.getByRole("heading", { name: "Latest" }).waitFor();
     await shot(listener, "home-visitor");
+    // What WhatsApp and other apps read when someone shares the link.
+    const shared = await (await fetch(episodeUrl)).text();
+    assert.match(shared, /<title>Starting with gratitude · /);
+    assert.match(shared, /property="og:description" content="Three small habits. None take more than a minute."/);
+    assert.match(shared, /property="og:image" content="[^"]+\/api\/pictures\//);
     await listener.goto(`${episodeUrl}?from=newsletter`);
+    await listener.getByRole("button", { name: "Join free" }).waitFor();
+    await shot(listener, "shared-page");
     await listener.getByRole("button", { name: "Play", exact: true }).click();
     await listener.getByRole("heading", { name: "Sign in to listen" }).waitFor();
     await shot(listener, "sign-in");
@@ -106,6 +113,23 @@ try {
     await listener.getByLabel(/Email me about new episodes/).check();
     await listener.getByRole("button", { name: "Continue" }).click();
     await listener.waitForURL(episodeUrl);
+  });
+
+  await step("the listener shares an episode", async () => {
+    assert.equal(await listener.getByRole("button", { name: "Join free" }).count(), 0);
+    await listener.evaluate(() => { navigator.share = async (what) => { window.shared = what; }; });
+    await listener.getByRole("button", { name: "Share" }).click();
+    const what = await listener.evaluate(() => window.shared);
+    assert.equal(what.url, `${episodeUrl}?from=share`);
+    assert.match(what.text, /Starting with gratitude/);
+  });
+
+  await step("Play on a notification opens the episode and starts it", async () => {
+    await listener.goto(`${episodeUrl}?play=1`);
+    await listener.getByRole("article").getByRole("button", { name: "Pause" }).waitFor();
+    assert.equal(listener.url(), episodeUrl);
+    await listener.getByRole("article").getByRole("button", { name: "Pause" }).click();
+    await listener.goto(episodeUrl);
   });
 
   const position = () => listener.evaluate(() => navigator.mediaSession.metadata?.title).then(() => listener.getByRole("slider", { name: "Position" }).evaluate((slider) => Number(slider.value)));
@@ -283,7 +307,7 @@ try {
     await owner.getByRole("button", { name: "Not now" }).click();
     await owner.getByRole("link", { name: "Listening", exact: true }).click();
     await owner.getByText("Plays today", { exact: true }).waitFor();
-    assert.equal(await owner.locator(".figures dd").first().textContent(), "5");
+    assert.equal(await owner.locator(".figures dd").first().textContent(), "6");
     // Run the nightly job as if it were tomorrow, so today's listening is included.
     const tomorrow = Date.now() + 86_400_000;
     const ran = await fetch(`${server.url}/cdn-cgi/handler/scheduled?cron=10+8+*+*+*&time=${tomorrow}`);
