@@ -4,7 +4,7 @@ import { date } from "../format";
 import { Link } from "../router";
 import { choose, count, localDay, MAX_TARGET, startAgain, tasbih, undo } from "../tasbih";
 import { Beads } from "../Beads";
-import { useTitle } from "../ui";
+import { Slide, useTitle } from "../ui";
 
 export function TasbihPage() {
   useTitle(daily.tasbih.name);
@@ -28,7 +28,7 @@ export function TasbihPage() {
       <div class="actions"><button class="quiet" disabled={state.count === 0} onClick={undo}>Undo one</button><button class="quiet" disabled={state.count === 0 && state.rounds === 0} onClick={startAgain}>Start again</button></div>
 
       <h2>Count what?</h2>
-      <div class="chips">{phrases.map(({ id, name }) => <button key={id} class="chip" aria-pressed={id === state.phrase} onClick={() => choose({ phrase: id })}>{name}</button>)}</div>
+      <Slide class="chips" label="Count what?">{phrases.map(({ id, name }) => <button key={id} class="chip" aria-pressed={id === state.phrase} onClick={() => choose({ phrase: id })}>{name}</button>)}</Slide>
       <h2>Count to</h2>
       <div class="chips">
         {[...new Set([...targets, state.target])].map((target) => <button key={target} class="chip" aria-pressed={target === state.target} onClick={() => choose({ target })}>{target}</button>)}

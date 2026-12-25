@@ -21,7 +21,7 @@ export const brand = {
   /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
   quietHours: { from: 22, until: 6 },
   /** Shown to visitors who haven't signed in. */
-  welcome: "Every episode here is free. Sign in with your email to listen.",
+  welcome: "Sign in with your email to hear the free episodes.",
   /** The legal name and contact address in the privacy notice. Both are needed before launch. */
   businessName: "",
   contactEmail: "",

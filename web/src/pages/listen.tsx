@@ -25,8 +25,8 @@ import { Cover, Empty, EpisodeCard, EpisodeRow, Icon, LastListened, Loading, Pla
 const Row = ({ title, episodes, ranked = false }: { title: string; episodes: Episode[]; ranked?: boolean }) =>
   episodes.length === 0 ? null : <section><h2>{title}</h2><ul class="episodes">{episodes.map((episode, i) => <EpisodeRow key={episode.id} episode={episode} rank={ranked ? i + 1 : undefined} />)}</ul></section>;
 
-const Cards = ({ title, episodes }: { title: string; episodes: Episode[] }) =>
-  episodes.length === 0 ? null : <section><h2>{title}</h2><ul class="shelf">{episodes.map((episode) => <EpisodeCard key={episode.id} episode={episode} />)}</ul></section>;
+const Cards = ({ title, episodes, small = false }: { title: string; episodes: Episode[]; small?: boolean }) =>
+  episodes.length === 0 ? null : <section><h2>{title}</h2><ul class={small ? "shelf small" : "shelf"}>{episodes.map((episode) => <EpisodeCard key={episode.id} episode={episode} />)}</ul></section>;
 
 export function Home() {
   useTitle();
@@ -49,13 +49,13 @@ export function Home() {
           <Link to="/sign-in" class="primary">Start listening</Link>
         </section>
       )}
-      {who && <HomeCard listened={mine.history.length > 0} />}
       {who && brand.features.greetings && <Greeting name={who.name} />}
       {who && <MessageCard />}
       {who && <UpgradeInvite />}
       <Row title="You asked to be reminded" episodes={due} />
       {unfinished[0] && <section><h2>Keep listening</h2><LastListened episode={unfinished[0]} /></section>}
-      <Row title="Also started" episodes={unfinished.slice(1)} />
+      {who && <HomeCard listened={mine.history.length > 0} />}
+      <Cards title="Also started" episodes={unfinished.slice(1)} />
       <Cards title="Opened for you" episodes={mine.opened} />
       <Cards title="Recommended for you" episodes={mine.recommended} />
       <Row title="Trending this week" episodes={data.trending} ranked />
@@ -66,8 +66,8 @@ export function Home() {
       {data.shows.length > 0 && (
         <section>
           <h2>Shows</h2>
-          <ul class="shows">
-            {data.shows.map((show) => <li key={show.id}><Link to={`/show/${show.id}`}><Cover src={show.coverUrl} title={show.title} /><span class="name">{show.title}</span></Link></li>)}
+          <ul class="shelf">
+            {data.shows.map((show) => <li class="card" key={show.id}><Link to={`/show/${show.id}`}><Cover src={show.coverUrl} title={show.title} /><span class="name">{show.title}</span></Link></li>)}
           </ul>
         </section>
       )}
@@ -118,8 +118,8 @@ export function EpisodePage({ id }: { id: string }) {
           <p class="meta">{episode.number !== null && `Episode ${episode.number} · `}{!episode.isInvocation && `${date(episode.publishAt)} · `}{length(episode.durationMs)}{episode.usualTimes && ` · usually ${episode.usualTimes} times`}{!episode.isFree && " · Members"}</p>
         </div>
       </header>
-      <div class="actions">
-        <PlayButton episode={episode} large repeat={episode.isInvocation ? usual(episode) : undefined} />
+      <PlayButton episode={episode} large repeat={episode.isInvocation ? usual(episode) : undefined} />
+      <div class="quick">
         <MarkButton list="favourites" episode={episode} onProblem={setProblem} />
         <MarkButton list="saved" episode={episode} onProblem={setProblem} />
         {brand.features.reminders && <RemindMe episode={episode} />}
@@ -141,15 +141,6 @@ export function EpisodePage({ id }: { id: string }) {
   );
 }
 
-function Shelf({ title, episodes, empty }: { title: string; episodes: Episode[]; empty: string }) {
-  return (
-    <section>
-      <h2>{title}</h2>
-      {episodes.length ? <ul class="episodes">{episodes.map((item) => <EpisodeRow key={item.id} episode={item} />)}</ul> : <p class="meta">{empty}</p>}
-    </section>
-  );
-}
-
 export function LibraryPage() {
   useTitle("Library");
   const mine = library.use();
@@ -163,17 +154,12 @@ export function LibraryPage() {
       <h1>Library</h1>
       <LibraryTabs here="mine" />
       <Search>
-        <Shelf title="Last listened" episodes={mine.history} empty="Episodes you play will show up here." />
-        <Shelf title="Favourites" episodes={mine.favourites} empty="Tap Favourite on an episode you love to keep it here." />
-        <Shelf title="Saved for later" episodes={mine.saved} empty="Tap Save for later on an episode to keep it here." />
-        {brand.features.reminders && (
-          <section>
-            <h2>Reminders</h2>
-            {mine.reminders.length
-              ? <ul class="episodes">{mine.reminders.map((item) => <ReminderRow key={item.id} reminder={item} />)}</ul>
-              : <p class="meta">Tap Remind me on an episode to choose a time.</p>}
-          </section>
-        )}
+        <Cards title="Last listened" episodes={mine.history} small />
+        <Cards title="Favourites" episodes={mine.favourites} small />
+        <Cards title="Saved for later" episodes={mine.saved} small />
+        {mine.reminders.length > 0 && <section><h2>Reminders</h2><ul class="episodes">{mine.reminders.map((item) => <ReminderRow key={item.id} reminder={item} />)}</ul></section>}
+        {/* One hint for whatever is still empty, rather than a heading over each gap. */}
+        {!(mine.favourites.length && mine.saved.length) && <p class="meta foot">Tap Favourite or Save for later on an episode to keep it here.{mine.history.length === 0 && " Episodes you play show up here too."}</p>}
       </Search>
     </>
   );

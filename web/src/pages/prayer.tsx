@@ -1,12 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 import { daily } from "../../../brand/daily";
+import { clockTime } from "../format";
 import { type Choice, keepChoice, type Method, readChoice, timesFor } from "../prayer";
 import { Link } from "../router";
 import { useTitle } from "../ui";
 import { where } from "../where";
 import { WherePicker } from "../WherePicker";
 
-export const clockTime = (at: Date) => at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 export function until(ms: number): string {
   const minutes = Math.ceil(ms / 60_000);
   const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];

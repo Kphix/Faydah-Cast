@@ -22,7 +22,7 @@ function IPhoneSteps() {
         <li>Open this page in Safari and tap Share.</li>
         <li>Tap Add to Home Screen.</li>
         <li>Open {brand.name} from your Home Screen and sign in.</li>
-        <li>Go to Account, then Notifications, and turn them on.</li>
+        <li>Go to You, then Notifications, and turn them on.</li>
       </ol>
     </>
   );

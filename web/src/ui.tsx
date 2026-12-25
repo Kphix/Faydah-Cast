@@ -1,6 +1,6 @@
 import type { Repeat } from "./repeat";
-import type { ComponentChildren } from "preact";
-import { useEffect } from "preact/hooks";
+import { type ComponentChildren, toChildArray } from "preact";
+import { useEffect, useRef } from "preact/hooks";
 import logo from "../../brand/logo.svg";
 import { brand } from "../../brand/brand";
 import { covers } from "../../brand/scene";
@@ -105,6 +105,28 @@ function place(episode: Episode, at: Progress | undefined): string {
   if (at?.finished) return "Played";
   if (at && at.positionMs > 5000) return `${length(episode.durationMs - at.positionMs)} left`;
   return length(episode.durationMs);
+}
+
+/** Choices in one line that slides sideways, starting where the chosen one can be seen. */
+export function Slide({ class: kind, label, role = "group", children }: { class: string; label?: string; role?: "group" | "navigation"; children: ComponentChildren }) {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const chosen = row.current!.querySelector("[aria-pressed=true], [aria-current]");
+    if (!chosen) return;
+    const [outer, inner] = [row.current!.getBoundingClientRect(), chosen.getBoundingClientRect()];
+    row.current!.scrollLeft += inner.x + inner.width / 2 - outer.x - outer.width / 2;
+  }, [toChildArray(children).length]);
+  return <div class={`${kind} slide`} role={role} aria-label={label} ref={row}>{children}</div>;
+}
+
+/** One line that opens to show more, so a page isn't full of settings nobody is using. Opening one closes the others in its group. */
+export function Drawer({ title, about, group, children }: { title: string; about?: string; group?: string; children: ComponentChildren }) {
+  return (
+    <details class="drawer" name={group}>
+      <summary><span class="about"><strong>{title}</strong>{about && <span class="meta">{about}</span>}</span></summary>
+      <div class="inside">{children}</div>
+    </details>
+  );
 }
 
 /** One of a row of pictures that slides sideways. */

@@ -6,7 +6,7 @@ import { type Mode, mode, MODES, notNow, setFonts, setMode, useSuggestion } from
 import { go, Link } from "./router";
 import { motion, setMotion } from "./scene";
 import { me } from "./state";
-import { Icon, Problem, useTitle } from "./ui";
+import { Icon, Problem, Slide, useTitle } from "./ui";
 
 function Fonts() {
   const who = me.use();
@@ -21,14 +21,14 @@ function Fonts() {
     <section>
       <h2>Fonts</h2>
       <p class="meta">{who?.paying ? "Yours to choose as a member." : "Members can choose their own."}</p>
-      <div class="chips" role="group" aria-label="Fonts">
+      <Slide class="chips" label="Fonts">
         <button class="chip" aria-pressed={!who?.font} onClick={() => who?.paying && choose(null)}>Standard</button>
         {pairings.map(({ id, name }) => (
           <button key={id} class="chip" aria-pressed={who?.font === id} aria-label={who?.paying ? undefined : `${name}, for members`} onClick={() => choose(id)}>
             {!who?.paying && <Icon name="lock" />}{name}
           </button>
         ))}
-      </div>
+      </Slide>
       {error && <Problem message={error} />}
     </section>
   );
@@ -39,11 +39,11 @@ export function LookPanel() {
   const moving = motion.use();
   return (
     <>
-      <div class="modes" role="group" aria-label="Mode">
+      <Slide class="modes" label="Mode">
         {(Object.keys(MODES) as Mode[]).map((key) => (
           <button key={key} aria-pressed={key === current} onClick={() => setMode(key)}><i class={`swatch ${key}`} /><strong>{MODES[key][0]}</strong><small>{MODES[key][1]}</small></button>
         ))}
-      </div>
+      </Slide>
       <label class="check"><input type="checkbox" checked={moving} onChange={(event) => setMotion(event.currentTarget.checked)} /><span>Moving background and tap effects<span class="meta">Turn this off for a still screen, or to save battery.</span></span></label>
       <Fonts />
     </>

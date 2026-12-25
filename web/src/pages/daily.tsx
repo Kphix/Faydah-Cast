@@ -1,10 +1,11 @@
 import { brand } from "../../../brand/brand";
 import { daily } from "../../../brand/daily";
 import { DailyReminders } from "../DailyReminders";
+import { clockTime } from "../format";
 import { readChoice } from "../prayer";
 import { Link } from "../router";
 import { Icon, TabIcon, useTitle } from "../ui";
-import { clockTime, until, usePrayers } from "./prayer";
+import { until, usePrayers } from "./prayer";
 
 function NextPrayer() {
   const { now, today, next } = usePrayers(readChoice());

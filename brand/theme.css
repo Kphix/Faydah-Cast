@@ -36,17 +36,17 @@
 }
 :root[data-storm][data-mode="night"] { --sky: linear-gradient(#414b3b, #615116 50%, #7d6726); }
 
-/* Reading mode: a still, warm page. */
+/* Reading mode: a still page, warm like sand in lamplight. Its larger words are set in styles.css. */
 :root[data-mode="read"] {
-  --ground: #f6efdf;
+  --ground: #f2dfbb;
   --sky: none;
-  --raised: #ebe1c9;
-  --solid: #fffaf0;
-  --bar: rgb(255 250 240 / 0.985);
-  --field: #ffffff;
-  --line: #d3c6a6;
-  --field-line: #857c63;
-  --ink: #24231b;
-  --soft: #544f3d;
-  --accent: #6a5000;
+  --raised: #e7cfa2;
+  --solid: #fbeed3;
+  --bar: rgb(251 238 211 / 0.985);
+  --field: #fdf4e0;
+  --line: #cbb083;
+  --field-line: #846d45;
+  --ink: #2c2112;
+  --soft: #57442a;
+  --accent: #6d4300;
 }

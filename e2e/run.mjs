@@ -33,6 +33,8 @@ async function signIn(page, email) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 const shot = (page, name) => page.screenshot({ path: `${shots}${name}.png` });
+/** Opens one of the folded lines on a page. */
+const unfold = (page, title) => page.locator("details.drawer:not([open]) > summary", { hasText: title }).click();
 /** A picture of the page in day and night colours, with every word checked against what is behind it. */
 async function looks(page, name) {
   const before = await page.evaluate(() => document.documentElement.dataset.mode);
@@ -90,6 +92,7 @@ try {
     await owner.getByLabel("New episode title").fill("Starting with gratitude");
     await owner.getByRole("button", { name: "Create episode" }).click();
     assert.ok(await owner.getByRole("button", { name: "Publish" }).isDisabled());
+    await unfold(owner, "More options");
     await owner.getByLabel("Description").fill("Three small habits.\nNone take more than a minute.");
     await owner.getByRole("button", { name: "Gratitude" }).click();
     await owner.getByLabel(/^Audio/).setInputFiles(recording);
@@ -282,6 +285,8 @@ try {
     await listener.getByRole("link", { name: "Library" }).click();
     await listener.getByRole("heading", { name: "Last listened" }).waitFor();
     await listener.getByRole("link", { name: "You", exact: true }).click();
+    await looks(listener, "you-folded");
+    await unfold(listener, "Emails and privacy");
     assert.ok(await listener.getByLabel(/Email me about new episodes/).isChecked());
     await shot(listener, "account");
     await looks(listener, "you");
@@ -316,6 +321,7 @@ try {
     await owner.getByRole("combobox", { name: /^Show/ }).selectOption("Daily Adhkar");
     await owner.getByLabel("Episode title").fill("Subhan Allah");
     await owner.getByRole("button", { name: "Next" }).click();
+    await unfold(owner, "More options");
     await owner.getByLabel("Usual count").fill("4");
     await owner.getByLabel(/^Audio/).setInputFiles(short);
     await owner.getByText("Audio uploaded.").waitFor();
@@ -403,7 +409,10 @@ try {
     assert.equal(await mode(), "day");
     await page.getByRole("button", { name: "Switch" }).click();
     assert.equal(await mode(), "read");
-    assert.equal(await ground(), "rgb(246, 239, 223)");
+    assert.equal(await ground(), "rgb(242, 223, 187)");
+    assert.equal(await page.locator("h1").evaluate((heading) => getComputedStyle(heading.ownerDocument.body).fontSize), "18.5px");
+    await page.waitForTimeout(500); // The colours fade across.
+    await readable(page, "reading");
     await shot(page, "reading");
 
     assert.ok(fonts.length > 0 && fonts.every((url) => /rubik|figtree/.test(url)), fonts.join());
@@ -501,6 +510,7 @@ try {
     await listener.getByText("Tell me about").waitFor();
     await listener.waitForFunction(() => [...document.querySelectorAll("fieldset input")].map((box) => box.checked).join() === "true,true,false");
     await shot(listener, "notifications-on");
+    await listener.getByText("Nothing comes between 10 PM and 6 AM your time").waitFor();
 
     await owner.goto(`${server.url}/admin`);
     await owner.getByRole("link", { name: "Send a notification" }).click();
@@ -837,8 +847,10 @@ try {
     assert.equal(await listener.getByLabel("Time for Morning adhkar").inputValue(), "06:15");
     await shot(listener, "daily");
     await listener.goto(`${server.url}/account`);
+    await unfold(listener, "Mute and vibrate");
     await listener.getByLabel("Mute all notifications").check();
     await listener.reload();
+    await unfold(listener, "Mute and vibrate");
     assert.ok(await listener.getByLabel("Mute all notifications").isChecked());
     await listener.getByLabel("Mute all notifications").scrollIntoViewIfNeeded();
     await shot(listener, "settings");

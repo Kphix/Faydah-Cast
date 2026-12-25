@@ -1,12 +1,13 @@
 import type { Topic } from "../../shared/types";
+import { Slide } from "./ui";
 
 export function TopicPicker({ topics, chosen, onChange }: { topics: Topic[]; chosen: string[]; onChange: (chosen: string[]) => void }) {
   return (
-    <div class="topics">
+    <Slide class="topics" label="Topics">
       {topics.map((topic) => {
         const on = chosen.includes(topic.id);
         return <button type="button" key={topic.id} class="quiet" aria-pressed={on} onClick={() => onChange(on ? chosen.filter((id) => id !== topic.id) : [...chosen, topic.id])}>{topic.name}</button>;
       })}
-    </div>
+    </Slide>
   );
 }

@@ -6,7 +6,7 @@ import { api } from "../api";
 import { date } from "../format";
 import { allNames, ownTags, tagsOn } from "../ownTags";
 import { Note, playMoment, reflections } from "../reflections";
-import { EpisodeRow, Problem, useTitle } from "../ui";
+import { EpisodeRow, Problem, Slide, useTitle } from "../ui";
 
 /** A search box with the listener's own tags under it. While nothing is asked for, it shows what it is wrapped around. */
 export function Search({ children, focus = false }: { children?: ComponentChildren; focus?: boolean }) {
@@ -44,9 +44,9 @@ export function Search({ children, focus = false }: { children?: ComponentChildr
       <div class="search" role="search">
         <label>Search<input type="search" value={query} maxLength={200} autoFocus={focus} placeholder="Title, topic, show or your own tag" onInput={(event) => { setTag(null); setQuery(event.currentTarget.value); }} /></label>
         {names.length > 0 && (
-          <div class="chips" role="group" aria-label="Your tags">
+          <Slide class="chips" label="Your tags">
             {names.map((name) => <button key={name} type="button" class="chip" aria-pressed={tag === name} onClick={() => { setQuery(""); setTag(tag === name ? null : name); }}>{name}</button>)}
-          </div>
+          </Slide>
         )}
       </div>
       {error && <Problem message={error} />}

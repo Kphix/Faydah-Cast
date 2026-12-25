@@ -4,7 +4,7 @@ import type { Episode, Post, Show, Shelves } from "../../../shared/types";
 import { date } from "../format";
 import { Link } from "../router";
 import { useApi } from "../state";
-import { Cover, Empty, EpisodeRow, Loading, Problem, useTitle } from "../ui";
+import { Cover, Empty, EpisodeRow, Loading, Problem, Slide, useTitle } from "../ui";
 
 const PARTS = { shows: "Shows", audiobooks: "Audiobooks", books: "Books", notes: "Notes", answers: "Questions" };
 type Part = keyof typeof PARTS;
@@ -19,11 +19,11 @@ export function LibraryTabs({ here }: { here: "mine" | "my-notes" | Part }) {
   const parts = (Object.keys(PARTS) as Part[]).filter((part) => part === here || (data && inPart(data, part).length > 0));
   if (parts.length === 0 && !brand.features.ownNotes) return null;
   return (
-    <div class="chips" role="navigation" aria-label="Library">
+    <Slide class="chips" role="navigation" label="Library">
       <Link to="/library" class="chip" aria-current={here === "mine" ? "page" : undefined}>Yours</Link>
       {brand.features.ownNotes && <Link to="/library/my-notes" class="chip" aria-current={here === "my-notes" ? "page" : undefined}>My notes</Link>}
       {parts.map((part) => <Link key={part} to={`/library/${part}`} class="chip" aria-current={part === here ? "page" : undefined}>{PARTS[part]}</Link>)}
-    </div>
+    </Slide>
   );
 }
 

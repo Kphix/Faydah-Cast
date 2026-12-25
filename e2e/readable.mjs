@@ -19,8 +19,8 @@ export async function readable(page, name) {
       const style = getComputedStyle(holder);
       const size = parseFloat(style.fontSize);
       for (const { x, y, width, height } of range.getClientRects()) {
-        const middle = document.elementFromPoint(x + width / 2, y + height / 2);
-        if (width < 4 || !middle || !(holder.contains(middle) || middle.contains(holder))) continue; // Off screen, or under the bottom bar.
+        const isSeen = (down) => { const at = document.elementFromPoint(x + width / 2, y + height * down); return at && (holder.contains(at) || at.contains(holder)); };
+        if (width < 4 || !isSeen(0.1) || !isSeen(0.9)) continue; // Off screen, or partly under the bottom bar.
         found.push({ text: text.data.trim().slice(0, 40), colour: style.color, isLarge: size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700), x, y, width, height });
       }
     }

@@ -3,12 +3,12 @@ import { brand } from "../../../brand/brand";
 import { useEffect, useState } from "preact/hooks";
 import type { AdminEpisode, AdminShow, Topic } from "../../../shared/types";
 import { api } from "../api";
-import { date, length, megabytes } from "../format";
+import { date, dayAndTime, length, megabytes } from "../format";
 import { go, Link } from "../router";
 import { useApi } from "../state";
 import { InviteCard } from "../UpgradeInvite";
 import { TopicPicker } from "../topics";
-import { Cover, Loading, Problem, useTitle } from "../ui";
+import { Cover, Drawer, Loading, Problem, useTitle } from "../ui";
 import { PictureInput } from "./PictureInput";
 import { measure, uploadAudio } from "./upload";
 
@@ -82,7 +82,7 @@ export function NewEpisodePage() {
 
 function status(episode: AdminEpisode): string {
   if (episode.status === "draft") return episode.audio ? "Draft" : "Draft, no audio yet";
-  return episode.publishAt! > Date.now() ? `Goes live ${new Date(episode.publishAt!).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : `Live since ${date(episode.publishAt!)}`;
+  return episode.publishAt! > Date.now() ? `Goes live ${dayAndTime(episode.publishAt!)}` : `Live since ${date(episode.publishAt!)}`;
 }
 
 export function AdminShowPage({ id }: { id: string }) {
@@ -220,12 +220,14 @@ export function AdminEpisodePage({ id }: { id: string }) {
         </div>
         {form.pictureUrl && <div class="actions"><button type="button" class="quiet" onClick={() => changePicture(null)}>Remove picture</button></div>}
         <label>Title<input required maxLength={200} value={form.title} onInput={(event) => setForm({ ...form, title: event.currentTarget.value })} /></label>
-        <label>Episode number<input type="number" min={0} value={form.number ?? ""} onInput={(event) => setForm({ ...form, number: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /></label>
-        <label>Usual count<input type="number" min={1} max={9999} value={form.usualTimes ?? ""} onInput={(event) => setForm({ ...form, usualTimes: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /><span class="meta">For audio people repeat, such as 33. Leave empty for once.</span></label>
         <label>Description<textarea rows={6} maxLength={20000} value={form.description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
-        {topics && topics.length > 0 && <fieldset><legend>Topics</legend><TopicPicker topics={topics} chosen={form.topicIds} onChange={(topicIds) => setForm({ ...form, topicIds })} /></fieldset>}
         <label>Who can play it<select value={form.isFree ? "free" : "members"} onChange={(event) => setForm({ ...form, isFree: event.currentTarget.value === "free" })}><option value="free">Everyone who signs in</option><option value="members">Members, and people you open it for</option></select></label>
-        <label>Publish date<input type="datetime-local" value={localInput(form.publishAt)} onInput={(event) => setForm({ ...form, publishAt: event.currentTarget.value ? new Date(event.currentTarget.value).getTime() : null })} /><span class="meta">Leave empty to go live as soon as you publish.</span></label>
+        <Drawer title="More options" about="Episode number, topics, usual count and publish date">
+          <label>Episode number<input type="number" min={0} value={form.number ?? ""} onInput={(event) => setForm({ ...form, number: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /></label>
+          {topics && topics.length > 0 && <fieldset><legend>Topics</legend><TopicPicker topics={topics} chosen={form.topicIds} onChange={(topicIds) => setForm({ ...form, topicIds })} /></fieldset>}
+          <label>Usual count<input type="number" min={1} max={9999} value={form.usualTimes ?? ""} onInput={(event) => setForm({ ...form, usualTimes: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /><span class="meta">For audio people repeat, such as 33. Leave empty for once.</span></label>
+          <label>Publish date<input type="datetime-local" value={localInput(form.publishAt)} onInput={(event) => setForm({ ...form, publishAt: event.currentTarget.value ? new Date(event.currentTarget.value).getTime() : null })} /><span class="meta">Leave empty to go live as soon as you publish.</span></label>
+        </Drawer>
         <div class="actions">
           {live
             ? <><button class="primary">Save changes</button><button type="button" class="quiet" onClick={() => save("draft")}>Take down</button></>

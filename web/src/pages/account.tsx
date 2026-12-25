@@ -11,12 +11,11 @@ import { date } from "../format";
 import { LookPanel } from "../LookPanel";
 import { forgetThisPhone } from "../notify";
 import { refreshProgress, stop } from "../player";
-import { AskLink } from "./messages";
 import { refreshReflections } from "../reflections";
 import { go, Link, nextPage } from "../router";
 import { me, refreshMe, useApi } from "../state";
 import { TopicPicker } from "../topics";
-import { Problem, useTitle } from "../ui";
+import { Drawer, Problem, useTitle } from "../ui";
 
 /** Runs something when a form is sent, and shows what went wrong if it fails. */
 function useSubmit(action: () => Promise<void>) {
@@ -154,6 +153,9 @@ function TopicChoices() {
   return <fieldset><legend>Topics you like</legend><TopicPicker topics={topics} chosen={topics.filter((topic) => topic.chosen).map((topic) => topic.id)} onChange={choose} />{error && <Problem message={error} />}</fieldset>;
 }
 
+/** A line that leads to another page, beside the ones that open where they are. */
+const Row = ({ to, title, about }: { to: string; title: string; about: string }) => <Link to={to} class="drawer onward"><span class="about"><strong>{title}</strong><span class="meta">{about}</span></span></Link>;
+
 export function Account() {
   useTitle("You");
   const who = me.use()!;
@@ -194,28 +196,32 @@ export function Account() {
       <h1>You</h1>
       <p>You're signed in as <strong>{who.email}</strong>.</p>
       {who.access && who.paying && <p>You've been given {brand.tiers.find((tier) => tier.id === who.access!.tier)?.name} access{who.access.expiresAt !== null && ` until ${date(who.access.expiresAt)}`}, at no cost.</p>}
-      <h2>Make it yours</h2>
-      <NameForm current={who.name} />
-      <TopicChoices />
       <h2>Your look</h2>
       <LookPanel />
-      <h2>Your choices</h2>
-      <label class="check"><input type="checkbox" checked={who.emailConsent} onChange={(event) => choose("email", event.currentTarget.checked)} />{EMAIL_CONSENT}</label>
-      {brand.features.targeting && <label class="check"><input type="checkbox" checked={who.targetingConsent} onChange={(event) => choose("targeting", event.currentTarget.checked)} />{TARGETING_CONSENT}</label>}
-      {error && <Problem message={error} />}
       <h2>Settings</h2>
-      <label class="check"><input type="checkbox" checked={who.muted} onChange={(event) => mute(event.currentTarget.checked)} />Mute all notifications</label>
-      <p class="meta">Nothing pops up on any of your devices until you turn this off. Reminders you set on episodes, and replies to your questions, come by email instead.</p>
-      {brand.features.tasbih && "vibrate" in navigator && <label class="check"><input type="checkbox" checked={beads.vibrate} onChange={(event) => chooseTasbih({ vibrate: event.currentTarget.checked })} />Vibrate when I count</label>}
-      {brand.features.goal && <label class="check"><input type="checkbox" checked={!goal.off} onChange={(event) => setFloat({ off: !event.currentTarget.checked })} />Keep my goals floating on every page</label>}
-      <h2>Notifications</h2>
-      <p>Choose what we tell you about on this device.</p>
-      <p><Link to="/notifications" class="quiet">Notifications</Link></p>
-      {brand.features.questions && <><h2>{who.hasReply ? "You have a reply" : "Questions"}</h2><p>Ask the publisher something. Replies come back here.</p><p><AskLink /></p></>}
-      <h2>Install the app</h2>
-      <p>On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open your browser's menu, then tap Install app or Add to Home screen.</p>
-      <h2>Leave</h2>
-      <div class="actions">
+      {error && <Problem message={error} />}
+      <Drawer group="you" title="Name and topics" about={who.name ?? "What to call you, and what you like"}>
+        <NameForm current={who.name} />
+        <TopicChoices />
+      </Drawer>
+      <Row to="/notifications" title="Notifications" about="What we tell you about, and when" />
+      <Drawer group="you" title="Mute and vibrate" about={who.muted ? "Notifications are muted" : "Sounds, touch and floating goals"}>
+        <label class="check"><input type="checkbox" checked={who.muted} onChange={(event) => mute(event.currentTarget.checked)} /><span>Mute all notifications<span class="meta">Nothing pops up on any of your devices until you turn this off. Reminders you set on episodes, and replies to your questions, come by email instead.</span></span></label>
+        {brand.features.tasbih && "vibrate" in navigator && <label class="check"><input type="checkbox" checked={beads.vibrate} onChange={(event) => chooseTasbih({ vibrate: event.currentTarget.checked })} />Vibrate when I count</label>}
+        {brand.features.goal && <label class="check"><input type="checkbox" checked={!goal.off} onChange={(event) => setFloat({ off: !event.currentTarget.checked })} />Keep my goals floating on every page</label>}
+      </Drawer>
+      <Drawer group="you" title="Emails and privacy" about="What we send, and what we use">
+        <label class="check"><input type="checkbox" checked={who.emailConsent} onChange={(event) => choose("email", event.currentTarget.checked)} />{EMAIL_CONSENT}</label>
+        {brand.features.targeting && <label class="check"><input type="checkbox" checked={who.targetingConsent} onChange={(event) => choose("targeting", event.currentTarget.checked)} />{TARGETING_CONSENT}</label>}
+        <p><Link to="/privacy">Privacy notice</Link></p>
+      </Drawer>
+      <Drawer group="you" title="Install the app" about="Keep it on your home screen">
+        <p>On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open your browser's menu, then tap Install app or Add to Home screen.</p>
+      </Drawer>
+      <h2>Talk to us</h2>
+      {brand.features.questions && <Row to="/messages" title={who.hasReply ? "You have a reply" : "Ask a question"} about="Replies come back here" />}
+      {brand.features.feedback && <Row to="/feedback" title="Send feedback" about="Tell us what to make better" />}
+      <div class="actions foot">
         <button class="quiet" disabled={signOut.busy} onClick={() => signOut.submit()}>Sign out</button>
         {!deleting && <button class="quiet danger" onClick={() => setDeleting(true)}>Delete account</button>}
       </div>
@@ -230,8 +236,6 @@ export function Account() {
           {remove.error && <p role="alert">{remove.error}</p>}
         </div>
       )}
-      {brand.features.feedback && <p><Link to="/feedback" class="quiet">Send feedback</Link></p>}
-      <p class="meta"><Link to="/privacy">Privacy notice</Link></p>
     </div>
   );
 }

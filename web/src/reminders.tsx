@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Episode, Reminder } from "../../shared/types";
 import { api } from "./api";
-import { dayAndTime, fieldTime } from "./format";
+import { clockTime, dayAndTime, fieldTime } from "./format";
 import { library, refreshLibrary } from "./library";
 import { allowNotifications, needsInstalling, prepareNotifications } from "./notify";
 import { goSignIn, Link } from "./router";
@@ -69,7 +69,7 @@ export function RemindMe({ episode }: { episode: Episode }) {
         {done ? <p role="status">{done}</p> : (
           <div class="choices">
             {current && <p class="meta">Set for {when(current.remindAt)}. Pick another time to change it.</p>}
-            {choices(now).map(([label, time]) => <button key={label} class="quiet" onClick={() => set(time)}>{label}<span>{time.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span></button>)}
+            {choices(now).map(([label, time]) => <button key={label} class="quiet" onClick={() => set(time)}>{label}<span>{clockTime(time)}</span></button>)}
             <form class="inline" onSubmit={(event) => { event.preventDefault(); void set(new Date(custom)); }}>
               <label>Another time<input type="datetime-local" required min={fieldTime(now)} value={custom} onInput={(event) => setCustom(event.currentTarget.value)} /></label>
               <button class="primary">Set</button>

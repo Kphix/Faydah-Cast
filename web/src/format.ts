@@ -15,8 +15,10 @@ export const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, {
 export const megabytes = (bytes: number) => `${Math.max(0.1, bytes / 1_000_000).toFixed(1)} MB`;
 export const percent = (fraction: number | null) => (fraction === null ? "None yet" : `${Math.round(fraction * 100)}%`);
 
-/** 22 becomes "10 PM", or "22" where people write it that way. */
-export const hour = (value: number) => new Date(2000, 0, 1, value).toLocaleTimeString(undefined, { hour: "numeric" });
-export const dayAndTime = (time: number) => new Date(time).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+/** Times are always written like 10 PM, never 22:00, even on a phone set to a 24-hour clock. */
+const TWELVE_HOUR = { hour: "numeric", hour12: true } as const;
+export const hour = (value: number) => new Date(2000, 0, 1, value).toLocaleTimeString(undefined, TWELVE_HOUR);
+export const clockTime = (at: Date) => at.toLocaleTimeString(undefined, { ...TWELVE_HOUR, minute: "2-digit" });
+export const dayAndTime = (time: number) => new Date(time).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", ...TWELVE_HOUR, minute: "2-digit" });
 /** The value a date and time field expects, in this device's own time. */
 export const fieldTime = (time: Date) => new Date(time.getTime() - time.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
