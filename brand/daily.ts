@@ -28,5 +28,22 @@ export const daily = {
       Dubai: "Dubai", Kuwait: "Kuwait", Qatar: "Qatar", Singapore: "Singapore", Turkey: "Turkey (Diyanet)", Tehran: "Tehran",
     },
   },
+  /** Reminders each listener can switch on, at a time they choose. The words take turns, a new pair each day: a title, then a line under it. */
+  reminders: [
+    { id: "morning", name: "Morning adhkar", usually: "07:00", opens: "/invocations", lines: [
+      ["Time for your morning adhkar", "A few minutes to begin the day."],
+      ["Begin with remembrance", "Your morning adhkar are waiting."],
+      ["Listen to your morning adhkar today", "Start the day with a calm heart."],
+    ] },
+    { id: "evening", name: "Evening adhkar", usually: "17:30", opens: "/invocations", lines: [
+      ["Time for your evening adhkar", "A few minutes to close the day."],
+      ["Pause for remembrance", "Your evening adhkar are waiting."],
+    ] },
+    { id: "salawat", name: "Salawat", usually: "13:00", opens: "/daily/tasbih", lines: [
+      ["Do your salawat today", "Take a quiet minute for the Prophet ﷺ."],
+      ["Have you sent salawat today?", "Count your own on the tasbih."],
+      ["Send your salawat", "A few now, and more when you can."],
+    ] },
+  ] as { id: string; name: string; usually: string; opens: string; lines: [title: string, under: string][] }[],
   qibla: { name: "Qibla", about: "The direction of the Kaaba from where you are." },
 };

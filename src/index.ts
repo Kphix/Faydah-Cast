@@ -14,14 +14,17 @@ import { catalogue } from "./routes/catalogue";
 import { feedback } from "./routes/feedback";
 import { invite } from "./routes/invite";
 import { listening } from "./routes/listening";
+import { posts } from "./routes/posts";
 import { reflections } from "./routes/reflections";
 import { reminders } from "./routes/reminders";
 import { search } from "./routes/search";
 import { topics } from "./routes/topics";
 import { sendOwnerAlerts } from "./alerts";
 import { sendAnnouncements } from "./announcements";
+import { sendDaily } from "./daily";
 import { sendDueReminders } from "./reminders";
 import { nightly } from "./stats";
+import { remindAway } from "./updates";
 import { fail } from "./util";
 
 /** Must match the nightly entry under "crons" in wrangler.jsonc. The other entry sends reminders and notifications. */
@@ -60,6 +63,7 @@ app.route("/", groups);
 app.route("/", messages);
 app.route("/", voice);
 app.route("/", search);
+app.route("/", posts);
 app.route("/admin", admin);
 
 app.notFound((c) => c.json({ message: "That page isn't here." }, 404));
@@ -69,12 +73,25 @@ app.onError((error, c) => {
   return c.json({ message: "Something went wrong on our side. Please try again." }, 500);
 });
 
+/** Shares out how many phones one run may reach. What people asked for by the clock goes first, up to half. */
+async function sendToMany(env: Bindings, now: number): Promise<void> {
+  const most = Number(env.NOTIFICATIONS_PER_RUN);
+  let left = most;
+  for (const send of [sendDaily, remindAway]) {
+    left -= await send(env, now, left - Math.floor(most / 2)).catch((error) => {
+      console.error(error);
+      return 0;
+    });
+  }
+  await sendAnnouncements(env, now, left);
+}
+
 export default {
   fetch: app.fetch,
   async scheduled(controller, env) {
     if (controller.cron === NIGHTLY) await nightly(env, controller.scheduledTime);
     else {
-      const results = await Promise.allSettled([sendDueReminders(env, controller.scheduledTime), sendAnnouncements(env, controller.scheduledTime), sendOwnerAlerts(env, controller.scheduledTime)]);
+      const results = await Promise.allSettled([sendDueReminders(env, controller.scheduledTime), sendToMany(env, controller.scheduledTime), sendOwnerAlerts(env, controller.scheduledTime)]);
       for (const result of results) if (result.status === "rejected") console.error(result.reason);
     }
   },

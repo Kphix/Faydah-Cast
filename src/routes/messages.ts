@@ -31,7 +31,7 @@ async function conversation(c: AppContext): Promise<Row> {
 
 /** To their phone if it takes notifications, and by email if not. The reply itself stays in the app. */
 async function tellListener(env: Bindings, { user_id, email }: Row, isVoice: boolean): Promise<void> {
-  const { results: phones } = await env.MAIN_DB.prepare("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?").bind(user_id, PHONES).all<Phone>();
+  const { results: phones } = await env.MAIN_DB.prepare("SELECT endpoint, p256dh, auth FROM ringing_phones WHERE user_id = ? ORDER BY created_at DESC LIMIT ?").bind(user_id, PHONES).all<Phone>();
   const outcomes = await Promise.all(phones.map((phone) => push(env, phone, { title: isVoice ? "You have a voice message" : "You have a reply", body: isVoice ? "Tap to listen." : "Tap to read it.", path: "/messages" }, Date.now(), KEEP_TRYING_SECONDS).catch(() => "failed" as const)));
   if (!outcomes.includes("sent")) await sendReplyNotice(env, email, `${env.BASE_URL}/messages`);
 }

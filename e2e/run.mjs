@@ -658,6 +658,80 @@ try {
     await context.close();
   });
 
+  await step("owner shares a note and a PDF, and the listener reads both", async () => {
+    // A two-page book, made by the browser itself.
+    const book = `${shots}book.pdf`;
+    const maker = await browser.newPage();
+    await maker.setContent('<div dir="rtl" lang="ar" style="font-size:48px;text-align:center;break-after:page">أذكار الصباح<br>سبحان الله وبحمده</div><div style="font-size:40px">Page two</div>');
+    await maker.pdf({ path: book });
+    await maker.close();
+
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByRole("link", { name: "Share something" }).click();
+    await owner.getByLabel(/^PDF:/).check();
+    await owner.getByLabel("Title").fill("Morning supplications");
+    await owner.getByRole("button", { name: "Next" }).click();
+    await owner.getByLabel(/^PDF file/).setInputFiles(book);
+    await owner.getByText("with its first page as the cover").waitFor();
+    await owner.getByRole("textbox", { name: "About it" }).fill("Two pages to keep with you.");
+    await shot(owner, "share-pdf");
+    await owner.getByRole("button", { name: "Publish" }).click();
+    await owner.getByText("Published.").waitFor();
+    await owner.goto(`${server.url}/admin/posts`);
+    await owner.getByLabel(/^Note:/).check();
+    await owner.getByLabel("Title").fill("Before Friday's class");
+    await owner.getByRole("button", { name: "Next" }).click();
+    await owner.getByLabel("Message").fill("Please bring a notebook.\n\nWe start on time.");
+    await owner.getByRole("button", { name: "Publish" }).click();
+    await owner.getByText("Published.").waitFor();
+
+    await listener.goto(server.url);
+    await listener.getByRole("link", { name: /What's new, \d+ unread/ }).click();
+    await listener.getByRole("link", { name: "Before Friday's class" }).waitFor();
+    await shot(listener, "updates");
+    await listener.getByRole("link", { name: "Before Friday's class" }).click();
+    await listener.getByText("Please bring a notebook.").waitFor();
+    await listener.goto(`${server.url}/library`);
+    await listener.getByRole("link", { name: "Books", exact: true }).click();
+    await listener.getByRole("link", { name: "Morning supplications" }).waitFor();
+    await listener.waitForTimeout(400);
+    await shot(listener, "books");
+    await listener.getByRole("link", { name: "Morning supplications" }).click();
+    await listener.getByRole("button", { name: "Read" }).click();
+    await listener.getByText("Page 1 of 2").waitFor();
+    await listener.locator(".paper canvas").waitFor();
+    // The page really has ink on it, so its letters were drawn.
+    const ink = () => listener.locator(".paper canvas").evaluate((canvas) => canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 0 && value < 80));
+    assert.ok(await ink());
+    await shot(listener, "reader");
+    await listener.getByRole("button", { name: "Next" }).click();
+    await listener.getByText("Page 2 of 2").waitFor();
+    const [download] = await Promise.all([listener.waitForEvent("download"), listener.getByRole("link", { name: "Download" }).click()]);
+    assert.equal(download.suggestedFilename(), "Morning supplications.pdf");
+    await listener.goto(server.url);
+    await listener.getByRole("link", { name: "What's new", exact: true }).waitFor();
+  });
+
+  await step("listener opens a show from the Library, and sets a daily reminder", async () => {
+    await listener.goto(`${server.url}/library/shows`);
+    await listener.locator("summary", { hasText: "Morning reflections" }).click();
+    await listener.locator(".drawer .episode").first().waitFor();
+    await shot(listener, "drawer");
+    await listener.goto(`${server.url}/daily`);
+    await listener.getByLabel("Morning adhkar", { exact: true }).check();
+    await listener.getByLabel("Time for Morning adhkar").fill("06:15");
+    await listener.waitForTimeout(500);
+    await listener.reload();
+    assert.equal(await listener.getByLabel("Time for Morning adhkar").inputValue(), "06:15");
+    await shot(listener, "daily");
+    await listener.goto(`${server.url}/account`);
+    await listener.getByLabel("Mute all notifications").check();
+    await listener.reload();
+    assert.ok(await listener.getByLabel("Mute all notifications").isChecked());
+    await listener.getByLabel("Mute all notifications").scrollIntoViewIfNeeded();
+    await shot(listener, "settings");
+  });
+
   await step("the listener deletes their account", async () => {
     await listener.goto(`${server.url}/account`);
     await listener.getByRole("button", { name: "Delete account" }).click();

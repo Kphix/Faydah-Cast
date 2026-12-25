@@ -51,6 +51,13 @@ export async function keyedHash(secret: string, value: string): Promise<string> 
   return [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** How many minutes after midnight it is in a time zone. */
+export function localMinutes(at: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(at);
+  const part = (type: string) => Number(parts.find((one) => one.type === type)!.value);
+  return part("hour") * 60 + part("minute");
+}
+
 /** The UTC date a time falls on, such as "2026-12-25". */
 export function utcDay(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);

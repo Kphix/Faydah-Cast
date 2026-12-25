@@ -7,7 +7,7 @@ import { type Condition, matching, readFilter } from "../people";
 import { DAY_MS, fail } from "../util";
 
 const PER_PAGE = 50;
-const HAS_PHONE = "EXISTS (SELECT 1 FROM push_subscriptions WHERE user_id = p.user_id)";
+const HAS_PHONE = "EXISTS (SELECT 1 FROM ringing_phones WHERE user_id = p.user_id)";
 
 interface Row { id: string; email: string; display_name: string | null; created_at: number; tier: string | null; expires_at: number | null; email_consent: number | null; phone: number; tags: string }
 interface Heard { user_id: string; last_active_at: number; episodes_finished: number; seconds: number }

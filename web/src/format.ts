@@ -12,7 +12,7 @@ export function length(ms: number): string {
 }
 
 export const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-export const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
+export const megabytes = (bytes: number) => `${Math.max(0.1, bytes / 1_000_000).toFixed(1)} MB`;
 export const percent = (fraction: number | null) => (fraction === null ? "None yet" : `${Math.round(fraction * 100)}%`);
 
 /** 22 becomes "10 PM", or "22" where people write it that way. */

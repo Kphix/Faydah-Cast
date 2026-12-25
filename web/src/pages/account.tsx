@@ -1,3 +1,4 @@
+import { choose as chooseTasbih, tasbih } from "../tasbih";
 import { useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import { EMAIL_CONSENT, LISTENING_NOTICE, NOTICE_VERSION, TARGETING_CONSENT } from "../../../brand/wording";
@@ -155,6 +156,7 @@ function TopicChoices() {
 export function Account() {
   useTitle("Account");
   const who = me.use()!;
+  const beads = tasbih.use();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -167,6 +169,11 @@ export function Account() {
   const choose = async (purpose: "email" | "targeting", given: boolean) => {
     setError(null);
     await api("/me/consents", { method: "PUT", body: { purpose, given } }).catch((problem: Error) => setError(problem.message));
+    await refreshMe();
+  };
+  const mute = async (muted: boolean) => {
+    setError(null);
+    await api("/me/muted", { method: "PUT", body: { muted } }).catch((problem: Error) => setError(problem.message));
     await refreshMe();
   };
   const signOut = useSubmit(async () => {
@@ -194,6 +201,10 @@ export function Account() {
       <label class="check"><input type="checkbox" checked={who.emailConsent} onChange={(event) => choose("email", event.currentTarget.checked)} />{EMAIL_CONSENT}</label>
       {brand.features.targeting && <label class="check"><input type="checkbox" checked={who.targetingConsent} onChange={(event) => choose("targeting", event.currentTarget.checked)} />{TARGETING_CONSENT}</label>}
       {error && <Problem message={error} />}
+      <h2>Settings</h2>
+      <label class="check"><input type="checkbox" checked={who.muted} onChange={(event) => mute(event.currentTarget.checked)} />Mute all notifications</label>
+      <p class="meta">Nothing pops up on any of your devices until you turn this off. Reminders you set on episodes, and replies to your questions, come by email instead.</p>
+      {brand.features.tasbih && "vibrate" in navigator && <label class="check"><input type="checkbox" checked={beads.vibrate} onChange={(event) => chooseTasbih({ vibrate: event.currentTarget.checked })} />Vibrate when I count</label>}
       <h2>Notifications</h2>
       <p>Choose what we tell you about on this device.</p>
       <p><Link to="/notifications" class="quiet">Notifications</Link></p>

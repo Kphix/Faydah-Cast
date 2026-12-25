@@ -4,6 +4,7 @@ import type { Bindings } from "./env";
 import { IS_LIVE } from "./episodes";
 import { matching } from "./people";
 import { type Notice, type Phone, push } from "./push";
+import { localMinutes } from "./util";
 
 /** Cloudflare lets six outside calls run side by side. */
 const AT_ONCE = 6;
@@ -20,22 +21,20 @@ interface Row { id: string; kind: Who["kind"]; audience: Who["audience"]; target
 /** The next moment a phone in this time zone may be disturbed. */
 export function wakingTime(now: number, timeZone: string): number {
   const { from, until } = brand.quietHours;
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(now);
-  const part = (type: string) => Number(parts.find((one) => one.type === type)!.value);
-  const minutes = part("hour") * 60 + part("minute");
+  const minutes = localMinutes(now, timeZone);
   const [start, end] = [from * 60, until * 60];
   const quiet = start > end ? minutes >= start || minutes < end : minutes >= start && minutes < end;
   return quiet ? now + ((end - minutes + 1440) % 1440) * 60_000 : now;
 }
 
-/** Everyone's newest answer counts, so changing their mind works straight away. */
-const AGREED = `EXISTS (SELECT 1 FROM marketing_consents m WHERE m.user_id = p.user_id AND m.purpose = ? AND m.given = 1
+/** Whether the person p agreed to a purpose. Everyone's newest answer counts, so changing their mind works straight away. */
+export const AGREED = `EXISTS (SELECT 1 FROM marketing_consents m WHERE m.user_id = p.user_id AND m.purpose = ? AND m.given = 1
   AND NOT EXISTS (SELECT 1 FROM marketing_consents later WHERE later.user_id = m.user_id AND later.purpose = m.purpose AND later.id > m.id))`;
 
 /** The phones a notification may go to. Nobody is ever included who hasn't agreed to this kind. */
 async function phonesFor(env: Bindings, { kind, audience, targetId }: Who, now: number): Promise<{ from: string; values: (string | number)[] }> {
   const target = targetId ?? "";
-  if (audience === "voice") return { from: `FROM push_subscriptions p JOIN voice_people v ON v.user_id = p.user_id WHERE ${AGREED} AND v.voice_id = ? AND v.seen_at IS NULL`, values: [kind, target] };
+  if (audience === "voice") return { from: `FROM ringing_phones p JOIN voice_people v ON v.user_id = p.user_id WHERE ${AGREED} AND v.voice_id = ? AND v.seen_at IS NULL`, values: [kind, target] };
   const { where, values } = await matching(env, {
     find: "", activity: "", level: audience === "members" || audience === "free" ? audience : "",
     topicId: audience === "topic" ? target : "", tagId: audience === "tag" ? target : "", segmentId: audience === "segment" ? target : "",
@@ -43,7 +42,7 @@ async function phonesFor(env: Bindings, { kind, audience, targetId }: Who, now: 
   // Choosing offers by what someone likes or does is targeting, which they agree to separately.
   const targeted = kind === "offers" && ["topic", "tag", "segment"].includes(audience);
   return {
-    from: `FROM push_subscriptions p JOIN "user" u ON u."id" = p.user_id WHERE ${AGREED} AND ${where}${targeted ? ` AND ${AGREED}` : ""}`,
+    from: `FROM ringing_phones p JOIN "user" u ON u."id" = p.user_id WHERE ${AGREED} AND ${where}${targeted ? ` AND ${AGREED}` : ""}`,
     values: [kind, ...values, ...(targeted ? ["targeting"] : [])],
   };
 }
@@ -88,21 +87,22 @@ async function start(env: Bindings, now: number): Promise<void> {
   }
 }
 
-interface Delivery extends Phone { id: string; attempts: number; title: string; message: string; audience: Who["audience"]; episode_id: string | null }
+interface Delivery extends Phone { id: string; attempts: number; title: string; message: string; audience: Who["audience"]; episode_id: string | null; post_id: string | null }
 
-async function deliverDue(env: Bindings, now: number): Promise<void> {
+async function deliverDue(env: Bindings, now: number, most: number): Promise<void> {
   const db = env.MAIN_DB;
   const { results: claimed } = await db.prepare(
     `UPDATE announcement_deliveries SET claimed_at = ?1, attempts = attempts + 1 WHERE id IN (
        SELECT id FROM announcement_deliveries WHERE claimed_at IS NULL AND due_at <= ?1 AND due_at > ?2 ORDER BY due_at LIMIT ?3) RETURNING id`,
-  ).bind(now, now - TOO_LATE_MS, Number(env.NOTIFICATIONS_PER_RUN)).all<{ id: string }>();
+  ).bind(now, now - TOO_LATE_MS, most).all<{ id: string }>();
   if (claimed.length === 0) return;
   // A phone that has since signed out, or been passed to someone else, is left out here.
   const { results: waiting } = await db.prepare(
     `SELECT d.id, d.attempts, p.endpoint, p.p256dh, p.auth, a.title, a.message, a.audience,
-       (SELECT e.id FROM episodes e JOIN shows s ON s.id = e.show_id WHERE e.id = a.episode_id AND ${IS_LIVE}) AS episode_id
+       (SELECT e.id FROM episodes e JOIN shows s ON s.id = e.show_id WHERE e.id = a.episode_id AND ${IS_LIVE}) AS episode_id,
+       (SELECT id FROM posts WHERE id = a.post_id AND published_at IS NOT NULL) AS post_id
      FROM announcement_deliveries d JOIN announcements a ON a.id = d.announcement_id
-     JOIN push_subscriptions p ON p.endpoint = d.endpoint AND p.user_id = d.user_id
+     JOIN ringing_phones p ON p.endpoint = d.endpoint AND p.user_id = d.user_id
      WHERE a.status = 'sending' AND d.id IN (SELECT value FROM json_each(?))`,
   ).bind(now, JSON.stringify(claimed.map(({ id }) => id))).all<Delivery>();
 
@@ -110,7 +110,7 @@ async function deliverDue(env: Bindings, now: number): Promise<void> {
   const passes = new Map<string, Promise<string>>();
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
-      const outcome = await push(env, next, toNotice(next.title, next.message, next.audience === "voice" ? "/messages" : next.episode_id && `/episode/${next.episode_id}`, next.id), now, KEEP_TRYING_SECONDS, passes).catch((error) => {
+      const outcome = await push(env, next, toNotice(next.title, next.message, pathOf(next), next.id), now, KEEP_TRYING_SECONDS, passes).catch((error) => {
         console.error("Notification failed:", error);
         return "failed" as const;
       });
@@ -126,10 +126,15 @@ async function deliverDue(env: Bindings, now: number): Promise<void> {
   ]);
 }
 
+function pathOf({ audience, episode_id, post_id }: Delivery): string | null {
+  if (audience === "voice") return "/messages";
+  return episode_id ? `/episode/${episode_id}` : post_id && `/post/${post_id}`;
+}
+
 /** Runs every minute, and as soon as the owner taps Send. */
-export async function sendAnnouncements(env: Bindings, now: number): Promise<void> {
+export async function sendAnnouncements(env: Bindings, now: number, most = Number(env.NOTIFICATIONS_PER_RUN)): Promise<void> {
   await start(env, now);
-  await deliverDue(env, now);
+  if (most > 0) await deliverDue(env, now, most);
 }
 
 export function toNotice(title: string, body: string, path: string | null, deliveryId?: string): Notice {

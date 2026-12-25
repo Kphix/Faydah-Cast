@@ -19,6 +19,10 @@ export interface Me {
   access: MyAccess | null;
   /** The id of the font pairing they chose, or null for the app's own. Always null for someone who isn't paying. */
   font: string | null;
+  /** How many new things they haven't seen in What's new. */
+  updates: number;
+  /** They have turned every notification off for now. */
+  muted: boolean;
   /** The owner has answered their question and they haven't opened it. */
   hasReply: boolean;
   /** For the owner only: how many new listeners and unanswered questions there are. Always 0 for anyone else. */
@@ -69,7 +73,30 @@ export interface Show {
   title: string;
   description: string;
   coverUrl: string | null;
+  isAudiobook: boolean;
 }
+
+/** Something the owner shared that isn't an episode. */
+export interface Post {
+  id: string;
+  /** "news" only shows in What's new. The others also stay in the Library. */
+  kind: "news" | "note" | "pdf";
+  title: string;
+  isFree: boolean;
+  coverUrl: string | null;
+  /** Null while it is a draft, which only the owner sees. */
+  publishedAt: number | null;
+}
+/** body is null when it is locked. */
+export interface PostPage extends Post { body: string | null; locked: "signIn" | "members" | null }
+export interface AdminPost extends Post { body: string; bytes: number | null }
+export interface Shelves { shows: Show[]; posts: Post[] }
+
+/** A line in What's new. detail is the show's name, for an episode. */
+export interface Update { kind: Post["kind"] | "episode"; id: string; title: string; detail: string; isFree: boolean; at: number; unread: boolean }
+
+/** One a listener switched on. minute is counted from midnight where they are. */
+export interface DailyReminder { kind: string; minute: number }
 
 export interface Episode {
   id: string;

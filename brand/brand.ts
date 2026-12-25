@@ -32,6 +32,13 @@ export const brand = {
   quickReplies: ["Jazakallahu khayran for your message.", "Yes, it's coming soon in shaa Allah."],
   /** The most often a free listener sees the upgrade invitation, and how long it stays away once closed. */
   invites: { perWeek: 2, restDays: 3 },
+  /** Sent once to someone who hasn't opened the app for this many days, if something is new and they agreed to news. Use 0 days to turn it off. */
+  away: {
+    days: 3,
+    title: "New since you were last here",
+    one: (title: string) => `${title}. Tap to see it.`,
+    more: (title: string, others: number) => `${title}, and ${others} more. Tap to see them.`,
+  },
   features: {
     /** Asks new listeners whether their listening may shape the offers they get. */
     targeting: true,
@@ -46,6 +53,8 @@ export const brand = {
     tasbih: true,
     prayerTimes: true,
     qibla: true,
+    /** Morning adhkar, evening adhkar and salawat reminders, in the Daily tab. */
+    dailyReminders: true,
     feedback: true,
     /** Lets listeners ask you questions privately, and get your reply in the app. */
     questions: true,

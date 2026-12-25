@@ -22,7 +22,7 @@ export async function listReminders(env: Bindings, userId: string): Promise<Remi
 }
 
 async function deliver(env: Bindings, userId: string, email: string, episode: EpisodeRow, now: number): Promise<boolean> {
-  const { results: phones } = await env.MAIN_DB.prepare("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?")
+  const { results: phones } = await env.MAIN_DB.prepare("SELECT endpoint, p256dh, auth FROM ringing_phones WHERE user_id = ? ORDER BY created_at DESC LIMIT ?")
     .bind(userId, PHONES_PER_LISTENER).all<Phone>();
   let reached = false;
   const notice = { title: episode.title, body: `You asked to be reminded. From ${episode.show_title}.`, path: `/episode/${episode.id}` };

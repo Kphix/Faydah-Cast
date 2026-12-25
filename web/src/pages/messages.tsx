@@ -53,7 +53,7 @@ export function MessagesPage() {
   return (
     <div class="narrow">
       <h1>{begun ? "Your messages" : "Ask a question"}</h1>
-      <p>Only the publisher can read it, with your name and email. It may take a day or two to get a reply. We'll tell you when it comes, and it stays here.</p>
+      <p>Only the publisher can read it, with your name and email. We'll tell you when it comes, and it stays here.</p>
       {data.voices.length > 0 && (
         <section class="offer">
           <h2>For you</h2>

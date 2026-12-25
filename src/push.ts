@@ -99,3 +99,12 @@ export async function push(env: Bindings, phone: Phone, notice: Notice, now: num
   console.error(`A push service refused a notification: ${response.status} ${await response.text()}`);
   return "failed";
 }
+
+/** Sends one notification and forgets a phone that has gone. Never throws, so one bad phone can't hold up the rest. */
+export async function sendTo(env: Bindings, phone: Phone, notice: Notice, now: number, keepTryingSeconds: number): Promise<void> {
+  try {
+    if ((await push(env, phone, notice, now, keepTryingSeconds)) === "gone") await env.MAIN_DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").bind(phone.endpoint).run();
+  } catch (error) {
+    console.error("Notification failed:", error);
+  }
+}

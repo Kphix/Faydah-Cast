@@ -6,14 +6,15 @@ import { coverUrl, EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, li
 import { trending } from "../suggest";
 import { fail } from "../util";
 
-interface ShowRow { id: string; title: string; description: string; cover_key: string | null }
+export interface ShowRow { id: string; title: string; description: string; cover_key: string | null; is_audiobook: number }
+export const SHOW_COLUMNS = "id, title, description, cover_key, is_audiobook";
 
-const toShow = (row: ShowRow): Show => ({
-  id: row.id, title: row.title, description: row.description, coverUrl: coverUrl(row.id, row.cover_key),
+export const toShow = (row: ShowRow): Show => ({
+  id: row.id, title: row.title, description: row.description, coverUrl: coverUrl(row.id, row.cover_key), isAudiobook: row.is_audiobook === 1,
 });
 
 /** A picture anyone may see can be kept by phones for good, because its address changes when it does. */
-async function sendPicture(c: AppContext, key: string | null | undefined, isPublic: boolean): Promise<Response> {
+export async function sendPicture(c: AppContext, key: string | null | undefined, isPublic: boolean): Promise<Response> {
   if (!key || (!isPublic && !c.get("listener")?.isAdmin)) fail(404, "That image isn't here.");
   const image = await c.env.MEDIA.get(key);
   if (!image) fail(404, "That image isn't here.");
@@ -30,7 +31,7 @@ async function sendPicture(c: AppContext, key: string | null | undefined, isPubl
 export const catalogue = new Hono<AppEnv>()
   .get("/home", async (c) => {
     const [[shows, latest], popular] = await Promise.all([c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key FROM shows WHERE published = 1 ORDER BY created_at DESC LIMIT 100"),
+      c.env.MAIN_DB.prepare(`SELECT ${SHOW_COLUMNS} FROM shows WHERE published = 1 ORDER BY created_at DESC LIMIT 100`),
       c.env.MAIN_DB.prepare(`SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND s.is_invocations = 0 ORDER BY e.publish_at DESC LIMIT 20`).bind(Date.now()),
     ]), brand.features.trending ? trending(c.env) : []]);
     const home: Home = {
@@ -48,11 +49,11 @@ export const catalogue = new Hono<AppEnv>()
   })
   .get("/shows/:id", async (c) => {
     const id = c.req.param("id");
-    const show = await c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key FROM shows WHERE published = 1 AND id = ?")
+    const show = await c.env.MAIN_DB.prepare(`SELECT ${SHOW_COLUMNS} FROM shows WHERE published = 1 AND id = ?`)
       .bind(id).first<ShowRow>();
     if (!show) fail(404, "That show isn't here.");
     const { results } = await c.env.MAIN_DB.prepare(
-      `SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.show_id = ? ORDER BY e.publish_at DESC LIMIT 1000`,
+      `SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.show_id = ? ORDER BY ${show.is_audiobook ? "e.number IS NULL, e.number, e.publish_at" : "e.publish_at DESC"} LIMIT 1000`,
     ).bind(Date.now(), id).all<EpisodeRow>();
     return c.json({ show: toShow(show), episodes: results.map(toEpisode) });
   })

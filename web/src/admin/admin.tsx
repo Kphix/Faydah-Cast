@@ -102,13 +102,13 @@ export function AdminShowPage({ id }: { id: string }) {
       setMessage({ text: (problem as Error).message, bad: true });
     }
   };
-  const { title, description, published, isInvocations } = form;
+  const { title, description, published, isInvocations, isAudiobook } = form;
   return (
     <>
       <p><Link to="/admin/shows">All shows</Link></p>
       <form class="stack" onSubmit={(event) => {
         event.preventDefault();
-        void run(() => api(`/admin/shows/${id}`, { method: "PUT", body: { title, description, published, isInvocations } }), "Saved.");
+        void run(() => api(`/admin/shows/${id}`, { method: "PUT", body: { title, description, published, isInvocations, isAudiobook } }), "Saved.");
       }}>
         <h1>Edit show</h1>
         <div class="cover-field">
@@ -122,6 +122,7 @@ export function AdminShowPage({ id }: { id: string }) {
         <label>Description<textarea rows={4} maxLength={5000} value={description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
         <label class="check"><input type="checkbox" checked={published} onChange={(event) => setForm({ ...form, published: event.currentTarget.checked })} />Listeners can see this show</label>
         <label class="check"><input type="checkbox" checked={isInvocations} onChange={(event) => setForm({ ...form, isInvocations: event.currentTarget.checked })} />Put this show in the {brand.invocations.title} tab, for audio people repeat</label>
+        <label class="check"><input type="checkbox" checked={isAudiobook} onChange={(event) => setForm({ ...form, isAudiobook: event.currentTarget.checked })} />This is an audiobook. Its episodes are chapters, in the order of their numbers</label>
         <button class="primary">Save show</button>
         {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
       </form>

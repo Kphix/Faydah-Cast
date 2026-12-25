@@ -20,7 +20,7 @@ export function DashboardPage() {
     <>
       <h1>Dashboard</h1>
       <p class="meta">Only you can open this area.</p>
-      <div class="actions"><Link to="/admin/episodes/new" class="primary">Add an episode</Link></div>
+      <div class="actions"><Link to="/admin/episodes/new" class="primary">Add an episode</Link><Link to="/admin/posts" class="quiet">Share something</Link></div>
       <NewForYou />
       <h2>Listening</h2>
       <dl class="figures">{figure("Plays today", playsToday)}{figure("Listeners, 30 days", activeListeners)}{figure("Minutes, 30 days", minutes)}</dl>

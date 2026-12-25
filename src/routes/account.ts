@@ -8,6 +8,7 @@ import { stopWaiting } from "../announcements";
 import { readyListener, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { fail, readJson, text } from "../util";
+import { countUnread, wasHere } from "../updates";
 import { clearVoices, voicesOf, welcomeThem } from "../voice";
 
 const MAX_NAME = 40;
@@ -41,16 +42,19 @@ export const account = new Hono<AppEnv>()
   .get("/me", async (c) => {
     const listener = c.get("listener");
     if (!listener) return c.json(null);
-    const [choice, reply, news] = await Promise.all([
+    if (listener.ready) await wasHere(c.env, listener.id, Date.now());
+    const [choice, reply, news, updates, settings] = await Promise.all([
       consents(c, listener.id),
       c.env.MAIN_DB.prepare("SELECT EXISTS (SELECT 1 FROM conversations WHERE user_id = ?1 AND unread = 1) OR EXISTS (SELECT 1 FROM voice_people WHERE user_id = ?1 AND seen_at IS NULL) AS unread").bind(listener.id).first<{ unread: number }>(),
       listener.isAdmin && listener.ready ? ownerNews(c.env, listener.id) : null,
+      listener.ready ? countUnread(c.env, listener.id) : 0,
+      c.env.MAIN_DB.prepare("SELECT muted FROM profiles WHERE user_id = ?").bind(listener.id).first<{ muted: number }>(),
     ]);
     const me: Me = {
       email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready, name: listener.name,
       emailConsent: choice.email, targetingConsent: choice.targeting, episodesConsent: choice.episodes, newsConsent: choice.news, offersConsent: choice.offers,
       paying: isPaying(listener), access: listener.access, font: isPaying(listener) ? listener.font : null,
-      hasReply: reply?.unread === 1, waiting: news ? news.joinedCount + news.questions : 0,
+      updates, muted: settings?.muted === 1, hasReply: reply?.unread === 1, waiting: news ? news.joinedCount + news.questions : 0,
     };
     return c.json(me);
   })
@@ -64,8 +68,8 @@ export const account = new Hono<AppEnv>()
     const now = Date.now();
     await c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare(
-        "INSERT INTO profiles (user_id, display_name, signup_source, notice_version, notice_accepted_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      ).bind(listener.id, text(body.name, "Name", MAX_NAME, false) || null, text(body.source, "Source", 200, false) || null, NOTICE_VERSION, now, now),
+        "INSERT INTO profiles (user_id, display_name, signup_source, notice_version, notice_accepted_at, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      ).bind(listener.id, text(body.name, "Name", MAX_NAME, false) || null, text(body.source, "Source", 200, false) || null, NOTICE_VERSION, now, now, now),
       recordConsent(c, listener.id, "email", email),
       recordConsent(c, listener.id, "targeting", targeting),
       ...(listener.isAdmin ? [] : [welcomeThem(c.env.MAIN_DB, listener.id, now)]),
@@ -88,6 +92,11 @@ export const account = new Hono<AppEnv>()
     const listener = readyListener(c);
     const name = text((await readJson(c)).name, "Name", MAX_NAME, false) || null;
     await c.env.MAIN_DB.prepare("UPDATE profiles SET display_name = ? WHERE user_id = ?").bind(name, listener.id).run();
+    return c.json({ ok: true });
+  })
+  .put("/me/muted", async (c) => {
+    const muted = yesOrNo((await readJson(c)).muted);
+    await c.env.MAIN_DB.prepare("UPDATE profiles SET muted = ? WHERE user_id = ?").bind(muted ? 1 : 0, readyListener(c).id).run();
     return c.json({ ok: true });
   })
   .put("/me/font", async (c) => {

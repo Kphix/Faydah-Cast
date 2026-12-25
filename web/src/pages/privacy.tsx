@@ -22,6 +22,8 @@ export function Privacy() {
         <li><strong>Your favourites, saved episodes and reminders,</strong> to show them in your library and remind you when you asked.</li>
         <li><strong>Whether you've seen or closed an invitation to upgrade,</strong> so we don't show it too often.</li>
         <li><strong>If you turn on notifications,</strong> the address and keys your browser gives us to reach your device, its time zone so we don't send at night, which kinds you chose, and which ones we sent you and you opened.</li>
+        <li><strong>When you last opened the app and What's new,</strong> to mark what you haven't seen and, if you agreed to news, to tell you once when you've been away.</li>
+        {features.dailyReminders && <li><strong>Daily reminders you switch on,</strong> with the time you chose and your time zone.</li>}
         <li><strong>Questions you send us, and our replies.</strong> Only you and the publisher can read them.</li>
         <li><strong>Voice messages the publisher sends you.</strong> When one goes to several people, the publisher sees how many played it.</li>
         <li><strong>Feedback you send us,</strong> with your email address so we can reply.</li>
@@ -39,7 +41,7 @@ export function Privacy() {
       <h2>Cookies</h2>
       <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed, your choice of light or dark, and how you first found us.</p>
       <h2>Greetings</h2>
-      <p>The greeting on the home page uses the time and time zone your device already shows. It never asks for your location. Your time zone is sent to us only if you turn on notifications.</p>
+      <p>The greeting on the home page uses the time and time zone your device already shows. It never asks for your location. Your time zone is sent to us only if you turn on notifications or a reminder.</p>
       {(features.prayerTimes || features.qibla) && (
         <>
           <h2>Prayer times and qibla</h2>

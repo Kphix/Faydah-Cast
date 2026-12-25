@@ -4,6 +4,7 @@ import type { Episode, Home as HomeData, Show } from "../../../shared/types";
 import { date, length } from "../format";
 import { Greeting } from "../Greeting";
 import { library, MarkButton, refreshLibrary } from "../library";
+import { LibraryTabs } from "./browse";
 import { HomeTabs } from "../HomeTabs";
 import { AskLink, MessageCard } from "./messages";
 import { HomeCard } from "./notifications";
@@ -132,6 +133,7 @@ export function LibraryPage() {
   return (
     <>
       <h1>Library</h1>
+      <LibraryTabs here="mine" />
       <Search>
         <Shelf title="Last listened" episodes={mine.history} empty="Episodes you play will show up here." />
         <Shelf title="Favourites" episodes={mine.favourites} empty="Tap Favourite on an episode you love to keep it here." />

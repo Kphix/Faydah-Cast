@@ -15,6 +15,7 @@ import { AdminConversationPage, AdminMessagesPage } from "./admin/messages";
 import { AdminNotificationsPage } from "./admin/notifications";
 import { AdminTabs } from "./admin/tabs";
 import { AdminTopicsPage } from "./admin/topics";
+import { AdminPostPage, AdminPostsPage } from "./admin/posts";
 import { StatsPage } from "./admin/stats";
 import { Account, rememberSource, SignIn, Welcome } from "./pages/account";
 import { EpisodePage, Home, LibraryPage, ShowPage } from "./pages/listen";
@@ -27,6 +28,9 @@ import { InvocationsPage } from "./pages/invocations";
 import { MessagesPage } from "./pages/messages";
 import { NotificationsPage } from "./pages/notifications";
 import { countOpening, refreshPhone } from "./notify";
+import { BrowsePage } from "./pages/browse";
+import { PostPage } from "./pages/post";
+import { UpdatesPage } from "./pages/updates";
 import { Privacy } from "./pages/privacy";
 import { refreshProgress } from "./player";
 import { refreshInvocations } from "./invocations";
@@ -59,6 +63,9 @@ const PAGES: PageEntry[] = [
   [/^\/privacy$/, "anyone", () => <Privacy />],
   [/^\/sign-in$/, "anyone", () => <SignIn />],
   [/^\/library$/, "listener", () => <LibraryPage />],
+  [/^\/library\/(shows|audiobooks|books|notes)$/, "listener", (part) => <BrowsePage key={part} part={part as Parameters<typeof BrowsePage>[0]["part"]} />],
+  [/^\/updates$/, "listener", () => <UpdatesPage />],
+  [/^\/post\/([\w-]+)$/, "anyone", (id) => <PostPage key={id} id={id} />],
   [/^\/account$/, "listener", () => <Account />],
   [/^\/notifications$/, "listener", () => <NotificationsPage />],
   [/^\/messages$/, "listener", () => <MessagesPage />],
@@ -70,6 +77,8 @@ const PAGES: PageEntry[] = [
   [/^\/admin\/messages$/, "owner", () => <AdminMessagesPage />],
   [/^\/admin\/messages\/([\w-]+)$/, "owner", (id) => <AdminConversationPage key={id} id={id} />],
   [/^\/admin\/notifications$/, "owner", () => <AdminNotificationsPage />],
+  [/^\/admin\/posts$/, "owner", () => <AdminPostsPage />],
+  [/^\/admin\/post\/([\w-]+)$/, "owner", (id) => <AdminPostPage key={id} id={id} />],
   [/^\/admin\/stats$/, "owner", () => <StatsPage />],
   [/^\/admin\/access$/, "owner", () => <AdminAccessPage />],
   [/^\/admin\/access\/new$/, "owner", () => <GiveAccessPage />],

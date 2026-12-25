@@ -40,7 +40,7 @@ export async function sendOwnerAlerts(env: Bindings, now: number): Promise<void>
   ).bind(JSON.stringify(adminEmails(env))).all<{ user_id: string; signups: number; questions: number; signups_told_at: number; questions_told_at: number }>();
 
   for (const owner of owners) {
-    const { results: phones } = await db.prepare("SELECT endpoint, p256dh, auth, time_zone FROM push_subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?")
+    const { results: phones } = await db.prepare("SELECT endpoint, p256dh, auth, time_zone FROM ringing_phones WHERE user_id = ? ORDER BY created_at DESC LIMIT ?")
       .bind(owner.user_id, PHONES).all<Phone & { time_zone: string }>();
     if (phones.length === 0 || wakingTime(now, phones[0]!.time_zone) > now) continue;
 

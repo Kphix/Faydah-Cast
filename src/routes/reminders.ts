@@ -1,5 +1,7 @@
 import { Hono } from "hono";
+import { daily } from "../../brand/daily";
 import { readyListener } from "../auth";
+import { listDaily, moveDaily, nextAt } from "../daily";
 import type { AppEnv } from "../env";
 import { liveEpisode } from "../episodes";
 import { isPhoneKey, isPushAddress, publicKey } from "../push";
@@ -36,6 +38,20 @@ export const reminders = new Hono<AppEnv>()
     await c.env.MAIN_DB.prepare("DELETE FROM reminders WHERE user_id = ? AND episode_id = ?").bind(listener.id, c.req.param("episodeId")).run();
     return c.json({ ok: true });
   })
+  .get("/daily-reminders", async (c) => c.json(await listDaily(c.env, readyListener(c).id)))
+  .put("/daily-reminders/:kind", async (c) => {
+    const { id } = readyListener(c);
+    const kind = daily.reminders.find((one) => one.id === c.req.param("kind")) ?? fail(404, "That reminder isn't here.");
+    const body = await readJson(c);
+    if (body.minute === null) await c.env.MAIN_DB.prepare("DELETE FROM daily_reminders WHERE user_id = ? AND kind = ?").bind(id, kind.id).run();
+    else {
+      const [minute, zone] = [whole(body.minute, "Time", 0, 1439), timeZone(body.timeZone)];
+      await c.env.MAIN_DB.prepare(
+        "INSERT INTO daily_reminders (user_id, kind, minute, time_zone, next_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (user_id, kind) DO UPDATE SET minute = ?3, time_zone = ?4, next_at = ?5",
+      ).bind(id, kind.id, minute, zone, nextAt(Date.now(), minute, zone)).run();
+    }
+    return c.json(await listDaily(c.env, id));
+  })
   .get("/push-key", (c) => c.json({ key: publicKey(c.env) }))
   .post("/phones", async (c) => {
     const listener = readyListener(c);
@@ -44,11 +60,13 @@ export const reminders = new Hono<AppEnv>()
     const [p256dh, auth] = [text(body.p256dh, "Key", 200), text(body.auth, "Key", 100)];
     if (!isPushAddress(endpoint) || !isPhoneKey(p256dh, auth)) fail(400, "This browser's notifications aren't supported.");
     // A shared phone belongs to whoever is signed in on it now.
+    const zone = timeZone(body.timeZone);
     await c.env.MAIN_DB.prepare(
       `INSERT INTO push_subscriptions (endpoint, user_id, created_at, p256dh, auth, time_zone) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
        ON CONFLICT (endpoint) DO UPDATE SET user_id = ?2, created_at = ?3, p256dh = ?4, auth = ?5, time_zone = ?6`,
     )
-      .bind(endpoint, listener.id, Date.now(), p256dh, auth, timeZone(body.timeZone)).run();
+      .bind(endpoint, listener.id, Date.now(), p256dh, auth, zone).run();
+    await moveDaily(c.env, listener.id, zone, Date.now());
     return c.json({ ok: true });
   })
   .post("/phones/remove", async (c) => {

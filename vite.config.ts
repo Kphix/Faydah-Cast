@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { brand } from "./brand/brand";
 
@@ -24,9 +24,24 @@ function branding(): Plugin {
   };
 }
 
+/** The PDF reader fetches these only when a file needs them: scanned pages, or fonts a PDF doesn't carry. */
+function pdfHelpers(): Plugin {
+  return {
+    name: "pdf-helpers",
+    generateBundle() {
+      for (const folder of ["wasm", "standard_fonts"]) {
+        const from = new URL(`./node_modules/pdfjs-dist/${folder}/`, import.meta.url);
+        for (const file of readdirSync(from)) {
+          if (!file.startsWith("quickjs")) this.emitFile({ type: "asset", fileName: `pdf/${folder}/${file}`, source: readFileSync(new URL(file, from)) });
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig({
   root: "web",
-  plugins: [branding()],
+  plugins: [branding(), pdfHelpers()],
   build: { outDir: "../dist", emptyOutDir: true, assetsInlineLimit: 0, target: "es2022" },
   oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
   server: { proxy: { "/api": "http://localhost:8787" } },
