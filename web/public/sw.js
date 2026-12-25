@@ -63,7 +63,10 @@ async function audio(request) {
 // The notification arrives complete, so it shows with the app closed or signed out.
 // Something must always be shown, or iPhones withdraw permission.
 self.addEventListener("push", (event) => {
-  event.waitUntil(show(event.data));
+  event.waitUntil(Promise.all([
+    show(event.data),
+    self.clients.matchAll({ type: "window" }).then((windows) => windows.forEach((open) => open.postMessage({ arrived: true }))),
+  ]));
 });
 
 function show(data) {

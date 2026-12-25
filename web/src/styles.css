@@ -78,6 +78,14 @@ nav .brand { display: none; }
 .tabs a[aria-current] { background: var(--accent); color: var(--on-accent); }
 .admin-tabs { margin-bottom: 24px; }
 .admin-tabs a { padding: 0 4px; font-size: 0.875rem; }
+.count { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 0.75rem; line-height: 20px; text-align: center; }
+.thread { list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 12px; }
+.thread li { max-width: 88%; justify-self: start; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); }
+.thread li.own-message { justify-self: end; border-color: var(--accent); }
+.thread p { margin: 0; }
+.one-line { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.offer h2 { margin: 0 0 8px; }
+.offer summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: 600; cursor: pointer; }
 .steps { padding-left: 22px; }
 .steps li { margin: 10px 0; }
 .notice { display: grid; gap: 2px; margin: 20px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); }

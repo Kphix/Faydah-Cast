@@ -71,7 +71,7 @@ export function NotificationsPage() {
             {kind("news", who.newsConsent, NEWS_CONSENT)}
             {kind("offers", who.offersConsent, OFFERS_CONSENT)}
           </fieldset>
-          <p class="meta">These choices cover all your devices. Nothing comes between {hour(from)} and {hour(until)} your time, except reminders you set yourself.</p>
+          <p class="meta">These choices cover all your devices. Nothing comes between {hour(from)} and {hour(until)} your time, except reminders you set and replies to your questions.</p>
           <button class="quiet" disabled={busy} onClick={() => run(forgetThisPhone)}>Turn off on this device</button>
         </>
       )}

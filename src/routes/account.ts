@@ -3,6 +3,7 @@ import { EMAIL_CONSENT, EPISODES_CONSENT, NEWS_CONSENT, NOTICE_VERSION, NOTIFICA
 import { brand } from "../../brand/brand";
 import type { Me } from "../../shared/types";
 import { forgetGiven, isPaying } from "../access";
+import { ownerNews } from "../alerts";
 import { stopWaiting } from "../announcements";
 import { readyListener, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
@@ -11,7 +12,7 @@ import { fail, readJson, text } from "../util";
 const MAX_NAME = 40;
 
 type Purpose = "email" | "targeting" | "episodes" | "news" | "offers";
-const WORDING: Record<Purpose, string> = { email: EMAIL_CONSENT, targeting: TARGETING_CONSENT, 
+const WORDING: Record<Purpose, string> = { email: EMAIL_CONSENT, targeting: TARGETING_CONSENT,
   // For these, what they read before turning notifications on is part of what they agreed to.
   episodes: `${NOTIFICATIONS_ASK} ${EPISODES_CONSENT}.`, news: `${NOTIFICATIONS_ASK} ${NEWS_CONSENT}.`, offers: `Send me notifications: ${OFFERS_CONSENT}.`,
 };
@@ -39,11 +40,16 @@ export const account = new Hono<AppEnv>()
   .get("/me", async (c) => {
     const listener = c.get("listener");
     if (!listener) return c.json(null);
-    const choice = await consents(c, listener.id);
+    const [choice, reply, news] = await Promise.all([
+      consents(c, listener.id),
+      c.env.MAIN_DB.prepare("SELECT unread FROM conversations WHERE user_id = ?").bind(listener.id).first<{ unread: number }>(),
+      listener.isAdmin && listener.ready ? ownerNews(c.env, listener.id) : null,
+    ]);
     const me: Me = {
       email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready, name: listener.name,
       emailConsent: choice.email, targetingConsent: choice.targeting, episodesConsent: choice.episodes, newsConsent: choice.news, offersConsent: choice.offers,
       paying: isPaying(listener), access: listener.access, font: isPaying(listener) ? listener.font : null,
+      hasReply: reply?.unread === 1, waiting: news ? news.joinedCount + news.questions : 0,
     };
     return c.json(me);
   })

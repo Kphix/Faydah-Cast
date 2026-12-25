@@ -19,6 +19,10 @@ export interface Me {
   access: MyAccess | null;
   /** The id of the font pairing they chose, or null for the app's own. Always null for someone who isn't paying. */
   font: string | null;
+  /** The owner has answered their question and they haven't opened it. */
+  hasReply: boolean;
+  /** For the owner only: how many new listeners and unanswered questions there are. Always 0 for anyone else. */
+  waiting: number;
 }
 
 /** Access the owner gave someone without payment. */
@@ -222,3 +226,19 @@ export interface Member {
 export interface MemberPage { total: number; members: Member[] }
 
 export interface Dashboard { accounts: number; newThisWeek: number; withAccess: number; reachable: number; feedbackThisWeek: number }
+
+export interface Message { id: number; fromOwner: boolean; message: string; createdAt: number }
+export interface MyMessages { messages: Message[]; blocked: boolean }
+
+interface ConversationPerson { userId: string; email: string; name: string | null; waiting: boolean; blocked: boolean; updatedAt: number }
+export interface ConversationSummary extends ConversationPerson { latest: string }
+export interface Conversation extends ConversationPerson { messages: Message[] }
+
+/** What the owner hasn't dealt with yet, and which of it they want on their phone. */
+export interface OwnerNews {
+  joinedCount: number;
+  /** The newest few. */
+  joined: { email: string; name: string | null; joinedAt: number }[];
+  questions: number;
+  alerts: { signups: boolean; questions: boolean };
+}

@@ -3,6 +3,7 @@ import { percent } from "../format";
 import { Link } from "../router";
 import { useApi } from "../state";
 import { Loading, Problem, useTitle } from "../ui";
+import { NewForYou } from "./messages";
 import { DailyChart } from "./stats";
 
 export function DashboardPage() {
@@ -19,6 +20,7 @@ export function DashboardPage() {
     <>
       <h1>Dashboard</h1>
       <p class="meta">Only you can open this area.</p>
+      <NewForYou />
       <h2>Listening</h2>
       <dl class="figures">{figure("Plays today", playsToday)}{figure("Listeners, 30 days", activeListeners)}{figure("Minutes, 30 days", minutes)}</dl>
       <DailyChart daily={daily} />
@@ -38,6 +40,7 @@ export function DashboardPage() {
       <div class="actions">
         <Link to="/admin/notifications" class="quiet">Send a notification</Link>
         <Link to="/admin/access" class="quiet">Give access</Link>
+        <Link to="/admin/messages" class="quiet">Messages</Link>
         <Link to="/admin/feedback" class="quiet">Read feedback</Link>
       </div>
       <h2>Your audio</h2>

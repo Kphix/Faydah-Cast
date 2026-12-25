@@ -16,9 +16,9 @@ export function DailyChart({ daily }: { daily: Stats["daily"] }) {
   return (
     <figure class="daily">
       <figcaption>{busiest === 0 ? "No full minutes heard in this period yet." : `Minutes heard each day. The busiest had ${busiest.toLocaleString()}.`}</figcaption>
-      <div class="columns" role="img" aria-label={`Minutes heard each day from ${shortDay(daily[0]!.day)} to ${shortDay(daily.at(-1)!.day)}`}>
+      {busiest > 0 && <div class="columns" role="img" aria-label={`Minutes heard each day from ${shortDay(daily[0]!.day)} to ${shortDay(daily.at(-1)!.day)}`}>
         {daily.map((day) => <span key={day.day} title={`${shortDay(day.day)}: ${day.minutes.toLocaleString()} minutes, ${day.plays} plays`} style={{ height: `${(day.minutes / most) * 100}%` }} />)}
-      </div>
+      </div>}
       <div class="times"><span>{shortDay(daily[0]!.day)}</span><span>{shortDay(daily.at(-1)!.day)}</span></div>
     </figure>
   );

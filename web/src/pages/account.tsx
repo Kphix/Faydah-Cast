@@ -8,6 +8,7 @@ import { date } from "../format";
 import { LookPanel } from "../LookPanel";
 import { forgetThisPhone } from "../notify";
 import { refreshProgress, stop } from "../player";
+import { AskLink } from "./messages";
 import { refreshReflections } from "../reflections";
 import { go, Link, nextPage } from "../router";
 import { me, refreshMe, useApi } from "../state";
@@ -195,6 +196,7 @@ export function Account() {
       <h2>Notifications</h2>
       <p>Choose what we tell you about on this device.</p>
       <p><Link to="/notifications" class="quiet">Notifications</Link></p>
+      {brand.features.questions && <><h2>{who.hasReply ? "You have a reply" : "Questions"}</h2><p>Ask the publisher something. Replies come back here.</p><p><AskLink /></p></>}
       <h2>Install the app</h2>
       <p>On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open your browser's menu, then tap Install app or Add to Home screen.</p>
       <h2>Leave</h2>
@@ -205,7 +207,7 @@ export function Account() {
       {signOut.error && <Problem message={signOut.error} />}
       {deleting && (
         <div class="problem">
-          <p>This deletes your account, favourites, saved episodes, reminders, reflections, feedback and listening history for good.</p>
+          <p>This deletes your account, favourites, saved episodes, reminders, reflections, messages, feedback and listening history for good.</p>
           <div class="actions">
             <button class="primary danger" disabled={remove.busy} onClick={() => remove.submit()}>Delete my account</button>
             <button class="quiet" onClick={() => setDeleting(false)}>Keep it</button>

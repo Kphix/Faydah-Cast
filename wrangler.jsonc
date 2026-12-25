@@ -22,6 +22,6 @@
     "EMAIL_FROM": "",
     "DAILY_CODE_LIMIT": "90",
     // How many phones to notify each minute. The free Cloudflare plan can't go much higher. On the paid plan, use 500.
-    "NOTIFICATIONS_PER_RUN": "15"
+    "NOTIFICATIONS_PER_RUN": "12"
   }
 }

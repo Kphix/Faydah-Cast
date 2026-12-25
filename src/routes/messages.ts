@@ -1,0 +1,118 @@
+import { Hono } from "hono";
+import type { Conversation, ConversationSummary, Message, MyMessages } from "../../shared/types";
+import { ownerNews, startAlerts } from "../alerts";
+import { adminOnly, readyListener, signedIn } from "../auth";
+import { sendReplyNotice } from "../email";
+import type { AppContext, AppEnv, Bindings } from "../env";
+import { type Phone, push } from "../push";
+import { DAY_MS, fail, readJson, text } from "../util";
+import { logged } from "./admin";
+
+const PER_DAY = 10;
+const LONGEST = 1000;
+const PHONES = 2;
+const KEEP_TRYING_SECONDS = 24 * 3600;
+
+async function readMessages(db: D1Database, userId: string): Promise<Message[]> {
+  const { results } = await db.prepare("SELECT id, from_owner, message, created_at FROM messages WHERE user_id = ? ORDER BY id DESC LIMIT 200").bind(userId)
+    .all<{ id: number; from_owner: number; message: string; created_at: number }>();
+  return results.reverse().map((row) => ({ id: row.id, fromOwner: row.from_owner === 1, message: row.message, createdAt: row.created_at }));
+}
+
+interface Row { user_id: string; email: string; name: string | null; waiting_since: number | null; blocked_at: number | null; updated_at: number }
+const PEOPLE = `SELECT c.*, u."email" AS email, p.display_name AS name FROM conversations c JOIN "user" u ON u."id" = c.user_id LEFT JOIN profiles p ON p.user_id = c.user_id`;
+const toSummary = (row: Row) => ({ userId: row.user_id, email: row.email, name: row.name, waiting: row.waiting_since !== null, blocked: row.blocked_at !== null, updatedAt: row.updated_at });
+
+async function conversation(c: AppContext): Promise<Row> {
+  return (await c.env.MAIN_DB.prepare(`${PEOPLE} WHERE c.user_id = ?`).bind(c.req.param("userId")).first<Row>()) ?? fail(404, "That conversation isn't here any more.");
+}
+
+/** To their phone if it takes notifications, and by email if not. The reply itself stays in the app. */
+async function tellListener(env: Bindings, { user_id, email }: Row): Promise<void> {
+  const { results: phones } = await env.MAIN_DB.prepare("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?").bind(user_id, PHONES).all<Phone>();
+  const outcomes = await Promise.all(phones.map((phone) => push(env, phone, { title: "You have a reply", body: "Tap to read it.", path: "/messages" }, Date.now(), KEEP_TRYING_SECONDS).catch(() => "failed" as const)));
+  if (!outcomes.includes("sent")) await sendReplyNotice(env, email, `${env.BASE_URL}/messages`);
+}
+
+export const messages = new Hono<AppEnv>()
+  .get("/messages", async (c) => {
+    const { id } = readyListener(c);
+    const row = await c.env.MAIN_DB.prepare("SELECT blocked_at FROM conversations WHERE user_id = ?").bind(id).first<{ blocked_at: number | null }>();
+    return c.json<MyMessages>({ messages: await readMessages(c.env.MAIN_DB, id), blocked: (row?.blocked_at ?? null) !== null });
+  })
+  .post("/messages", async (c) => {
+    const { id } = readyListener(c);
+    const message = text((await readJson(c)).message, "Your message", LONGEST);
+    const now = Date.now();
+    const row = await c.env.MAIN_DB.prepare(
+      "SELECT (SELECT blocked_at FROM conversations WHERE user_id = ?1) AS blocked_at, (SELECT COUNT(*) FROM messages WHERE user_id = ?1 AND from_owner = 0 AND created_at > ?2) AS today",
+    ).bind(id, now - DAY_MS).first<{ blocked_at: number | null; today: number }>();
+    if (row!.blocked_at !== null) fail(403, "You can't send messages here any more.");
+    if (row!.today >= PER_DAY) fail(429, "You've sent a lot of messages today. Please write again tomorrow.");
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare(
+        `INSERT INTO conversations (user_id, waiting_since, updated_at) VALUES (?1, ?2, ?2)
+         ON CONFLICT (user_id) DO UPDATE SET waiting_since = COALESCE(waiting_since, ?2), updated_at = ?2`,
+      ).bind(id, now),
+      c.env.MAIN_DB.prepare("INSERT INTO messages (user_id, from_owner, message, created_at) VALUES (?, 0, ?, ?)").bind(id, message, now),
+    ]);
+    return c.json({ ok: true }, 201);
+  })
+  .post("/messages/read", async (c) => {
+    await c.env.MAIN_DB.prepare("UPDATE conversations SET unread = 0 WHERE user_id = ?").bind(readyListener(c).id).run();
+    return c.json({ ok: true });
+  })
+  .get("/admin/news", adminOnly, async (c) => c.json(await ownerNews(c.env, signedIn(c).id)))
+  .post("/admin/news/seen", adminOnly, async (c) => {
+    await c.env.MAIN_DB.prepare("UPDATE owner_alerts SET signups_seen_at = ? WHERE user_id = ?").bind(Date.now(), signedIn(c).id).run();
+    return c.json({ ok: true });
+  })
+  .put("/admin/alerts", adminOnly, async (c) => {
+    const { signups, questions } = await readJson(c);
+    if (typeof signups !== "boolean" || typeof questions !== "boolean") fail(400, "That request was not understood.");
+    const now = Date.now();
+    await startAlerts(c.env, signedIn(c).id, now);
+    // Switching one on starts from now, without a burst about what came before.
+    await c.env.MAIN_DB.prepare(
+      `UPDATE owner_alerts SET signups_told_at = CASE WHEN signups = 0 THEN ?1 ELSE signups_told_at END, questions_told_at = CASE WHEN questions = 0 THEN ?1 ELSE questions_told_at END,
+         signups = ?2, questions = ?3 WHERE user_id = ?4`,
+    ).bind(now, signups ? 1 : 0, questions ? 1 : 0, signedIn(c).id).run();
+    return c.json({ ok: true });
+  })
+  .get("/admin/messages", adminOnly, async (c) => {
+    const { results } = await c.env.MAIN_DB.prepare(
+      `SELECT list.*, (SELECT message FROM messages WHERE user_id = list.user_id ORDER BY id DESC LIMIT 1) AS latest
+       FROM (${PEOPLE}) list ORDER BY (waiting_since IS NULL OR blocked_at IS NOT NULL), updated_at DESC LIMIT 200`,
+    ).all<Row & { latest: string }>();
+    return c.json(results.map((row): ConversationSummary => ({ ...toSummary(row), latest: row.latest })));
+  })
+  .get("/admin/messages/:userId", adminOnly, async (c) => {
+    const row = await conversation(c);
+    return c.json<Conversation>({ ...toSummary(row), messages: await readMessages(c.env.MAIN_DB, row.user_id) });
+  })
+  .post("/admin/messages/:userId", adminOnly, async (c) => {
+    const message = text((await readJson(c)).message, "Your reply", LONGEST);
+    const row = await conversation(c);
+    const now = Date.now();
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("INSERT INTO messages (user_id, from_owner, message, created_at) VALUES (?, 1, ?, ?)").bind(row.user_id, message, now),
+      c.env.MAIN_DB.prepare("UPDATE conversations SET waiting_since = NULL, unread = 1, updated_at = ? WHERE user_id = ?").bind(now, row.user_id),
+    ]);
+    c.executionCtx.waitUntil(tellListener(c.env, row));
+    return c.json({ ok: true }, 201);
+  })
+  .post("/admin/messages/:userId/done", adminOnly, async (c) => {
+    const { user_id } = await conversation(c);
+    await c.env.MAIN_DB.prepare("UPDATE conversations SET waiting_since = NULL WHERE user_id = ?").bind(user_id).run();
+    return c.json({ ok: true });
+  })
+  .put("/admin/messages/:userId/block", adminOnly, async (c) => {
+    const { blocked } = await readJson(c);
+    if (typeof blocked !== "boolean") fail(400, "That request was not understood.");
+    const { user_id } = await conversation(c);
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("UPDATE conversations SET blocked_at = ? WHERE user_id = ?").bind(blocked ? Date.now() : null, user_id),
+      logged(c, blocked ? "Blocked messages from" : "Allowed messages from", user_id),
+    ]);
+    return c.json({ ok: true });
+  });

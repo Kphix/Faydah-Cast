@@ -268,7 +268,7 @@ try {
   });
 
   await step("the owner sees the listen, live and after the nightly job", async () => {
-    await owner.getByRole("link", { name: "Manage", exact: true }).click();
+    await owner.getByRole("link", { name: /^Manage/ }).click();
     await owner.getByRole("link", { name: "Read feedback" }).click();
     await owner.getByText("More like this, please.").waitFor();
     await owner.goto(`${server.url}/admin/shows`);
@@ -435,6 +435,30 @@ try {
     await counted;
     assert.equal(page.url(), episodeUrl);
     await context.close();
+  });
+
+  await step("a listener asks a question, and the owner replies in the app", async () => {
+    await listener.goto(server.url);
+    await listener.getByRole("link", { name: "Ask a question" }).click();
+    await listener.getByLabel("Your question").fill("When is the next episode?");
+    await listener.getByRole("button", { name: "Send" }).click();
+    await listener.getByText("When is the next episode?").waitFor();
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByText("1 question needs a reply").waitFor();
+    await shot(owner, "owner-new");
+    await owner.getByText("1 question needs a reply").click();
+    await owner.getByText("Needs a reply", { exact: true }).waitFor();
+    await owner.getByRole("link", { name: "Ada" }).click();
+    await owner.getByRole("button", { name: /coming soon/ }).click();
+    await shot(owner, "owner-reply");
+    await owner.getByRole("button", { name: "Send reply" }).click();
+    await owner.getByText(/^You ·/).waitFor();
+    await listener.goto(server.url);
+    await listener.getByRole("link", { name: "Read the reply" }).click();
+    await listener.getByText(/coming soon/).waitFor();
+    await shot(listener, "listener-reply");
+    await listener.getByRole("link", { name: "Home" }).click();
+    await listener.getByRole("link", { name: "Ask a question" }).waitFor();
   });
 
   await step("the owner finds a listener in the members list", async () => {

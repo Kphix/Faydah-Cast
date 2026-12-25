@@ -5,6 +5,7 @@ import { date, length } from "../format";
 import { Greeting } from "../Greeting";
 import { library, MarkButton, refreshLibrary } from "../library";
 import { HomeTabs } from "../HomeTabs";
+import { AskLink } from "./messages";
 import { HomeCard } from "./notifications";
 import { ReminderRow, RemindMe } from "../reminders";
 import { usual } from "../repeat";
@@ -41,6 +42,7 @@ export function Home() {
       {who && <HomeCard listened={mine.history.length > 0} />}
       {who && brand.features.greetings && <Greeting name={who.name} />}
       {who && <UpgradeInvite />}
+      {who?.hasReply && <p><AskLink /></p>}
       <Row title="You asked to be reminded" episodes={due} />
       <Row title="Keep listening" episodes={unfinished} />
       <Row title="Recommended for you" episodes={mine.recommended} />
@@ -56,7 +58,7 @@ export function Home() {
           </ul>
         </section>
       )}
-      {who && brand.features.feedback && <p class="foot"><Link to="/feedback" class="quiet">Send feedback</Link></p>}
+      {who && <div class="actions foot">{brand.features.questions && !who.hasReply && <AskLink />}{brand.features.feedback && <Link to="/feedback" class="quiet">Send feedback</Link>}</div>}
     </>
   );
 }

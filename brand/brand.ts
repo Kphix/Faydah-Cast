@@ -16,7 +16,7 @@ export const brand = {
    * An id is saved with people's access, so don't change it later. The names can change.
    */
   tiers: [{ id: "member", name: "Member" }],
-  /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders don't wait. */
+  /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
   quietHours: { from: 22, until: 6 },
   /** Shown to visitors who haven't signed in. */
   welcome: "Every episode here is free. Sign in with your email to listen.",
@@ -28,6 +28,8 @@ export const brand = {
    * Use 0 to keep reflections for paying listeners only. Anyone who has some can always read and delete them.
    */
   freeReflections: 10,
+  /** One tap fills these in when you answer a listener. You can change the words before sending. */
+  quickReplies: ["Jazakallahu khayran for your message.", "Yes, it's coming soon in shaa Allah."],
   features: {
     /** Asks new listeners whether their listening may shape the offers they get. */
     targeting: true,
@@ -39,6 +41,8 @@ export const brand = {
     trending: true,
     reminders: true,
     feedback: true,
+    /** Lets listeners ask you questions privately, and get your reply in the app. */
+    questions: true,
     /** Lets free listeners write reflections, up to the number above. Turn on when payments exist. Until then only the owner can. */
     freeReflections: false,
     /** Invites free listeners to upgrade, at most once a week. Turn on only when the /upgrade page and payments exist. */

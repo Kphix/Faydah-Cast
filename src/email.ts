@@ -33,6 +33,13 @@ export async function sendReminder(env: Bindings, email: string, title: string, 
     `You asked us to remind you to listen to "${title}".\n\n${link}\n\nYou set this reminder in ${brand.name}. We only send it once.`);
 }
 
+/** Says that a question was answered. The answer itself stays in the app, where only they can read it. */
+export async function sendReplyNotice(env: Bindings, email: string, link: string): Promise<void> {
+  if (env.RESEND_API_KEY) await send(env, email, "You have a reply", `Your question in ${brand.name} has a reply.\n\n${link}`);
+  else if (isLocal(env)) console.log(`[reply] ${email}`);
+  else console.error("No reply notice was sent: RESEND_API_KEY is not set.");
+}
+
 export function isLocal(env: Bindings): boolean {
   return new URL(env.BASE_URL).hostname === "localhost";
 }

@@ -9,6 +9,7 @@ import { AdminFeedbackPage } from "./admin/feedback";
 import { AdminAccessPage } from "./admin/access";
 import { DashboardPage } from "./admin/dashboard";
 import { AdminMembersPage } from "./admin/members";
+import { AdminConversationPage, AdminMessagesPage } from "./admin/messages";
 import { AdminNotificationsPage } from "./admin/notifications";
 import { AdminTabs } from "./admin/tabs";
 import { AdminTopicsPage } from "./admin/topics";
@@ -17,6 +18,7 @@ import { Account, rememberSource, SignIn, Welcome } from "./pages/account";
 import { EpisodePage, Home, LibraryPage, ShowPage } from "./pages/listen";
 import { FeedbackPage } from "./pages/feedback";
 import { InvocationsPage } from "./pages/invocations";
+import { MessagesPage } from "./pages/messages";
 import { NotificationsPage } from "./pages/notifications";
 import { countOpening, refreshPhone } from "./notify";
 import { Privacy } from "./pages/privacy";
@@ -44,11 +46,14 @@ const PAGES: [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JS
   [/^\/library$/, "listener", () => <LibraryPage />],
   [/^\/account$/, "listener", () => <Account />],
   [/^\/notifications$/, "listener", () => <NotificationsPage />],
+  [/^\/messages$/, "listener", () => <MessagesPage />],
   [/^\/reflections$/, "listener", () => <ReflectionsPage />],
   [/^\/feedback$/, "listener", () => <FeedbackPage />],
   [/^\/admin$/, "owner", () => <DashboardPage />],
   [/^\/admin\/shows$/, "owner", () => <AdminShowsPage />],
   [/^\/admin\/members$/, "owner", () => <AdminMembersPage />],
+  [/^\/admin\/messages$/, "owner", () => <AdminMessagesPage />],
+  [/^\/admin\/messages\/([\w-]+)$/, "owner", (id) => <AdminConversationPage key={id} id={id} />],
   [/^\/admin\/notifications$/, "owner", () => <AdminNotificationsPage />],
   [/^\/admin\/stats$/, "owner", () => <StatsPage />],
   [/^\/admin\/access$/, "owner", () => <AdminAccessPage />],
@@ -88,8 +93,8 @@ function Page() {
 function App() {
   const here = path.use();
   const who = me.use();
-  const tab = (to: string, icon: Parameters<typeof Icon>[0]["name"], label: string) => (
-    <Link to={to} aria-current={(to === "/" ? here === "/" || here === "/invocations" || here === "/reflections" : here.startsWith(to)) ? "page" : undefined}><Icon name={icon} />{label}</Link>
+  const tab = (to: string, icon: Parameters<typeof Icon>[0]["name"], label: string, count = 0) => (
+    <Link to={to} aria-current={(to === "/" ? here === "/" || here === "/invocations" || here === "/reflections" : here.startsWith(to)) ? "page" : undefined}><Icon name={icon} /><span>{label}{count > 0 && <span class="count" aria-label={`, ${count} new`}>{count > 99 ? "99+" : count}</span>}</span></Link>
   );
   return (
     <>
@@ -97,8 +102,8 @@ function App() {
         <Link to="/" class="brand"><Logo />{brand.name}</Link>
         {tab("/", "home", "Home")}
         {tab("/library", "library", "Library")}
-        {tab(who ? "/account" : "/sign-in", "person", who ? "Account" : "Sign in")}
-        {who?.isAdmin && tab("/admin", "sliders", "Manage")}
+        {tab(who ? "/account" : "/sign-in", "person", who ? "Account" : "Sign in", who?.hasReply ? 1 : 0)}
+        {who?.isAdmin && tab("/admin", "sliders", "Manage", who.waiting)}
       </nav>
       <main><Page /></main>
       <PlayerBar />
@@ -117,10 +122,13 @@ refreshInvocations().catch((error) => console.warn("Invocations not loaded:", er
 void letGo(); // A track held for repeating last time, if the app was closed part-way.
 document.addEventListener("visibilitychange", () => {
   // Another device may have moved on since this one was last looked at.
-  if (document.visibilityState === "visible") refreshProgress().catch((error) => console.warn("Places not refreshed:", error));
+  if (document.visibilityState === "visible" && me.get()) Promise.all([refreshProgress(), refreshMe()]).catch((error) => console.warn("Not refreshed:", error));
 });
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   void navigator.serviceWorker.register("/sw.js");
   // A tapped notification opens its page in the window that is already open.
-  navigator.serviceWorker.addEventListener("message", (event) => { if (typeof event.data?.open === "string") go(countOpening(event.data.open)); });
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    if (typeof event.data?.open === "string") go(countOpening(event.data.open));
+    if (event.data?.arrived && me.get()) refreshMe().catch((error) => console.warn("Not refreshed:", error)); // So a reply or question shows straight away.
+  });
 }

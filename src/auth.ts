@@ -115,7 +115,7 @@ export const loadListener: MiddlewareHandler<AppEnv> = async (c, next) => {
   for (const cookie of renewed) c.header("set-cookie", cookie, { append: true });
 };
 
-function adminEmails(env: Bindings): string[] {
+export function adminEmails(env: Bindings): string[] {
   return (env.ADMIN_EMAILS ?? "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
 }
 
