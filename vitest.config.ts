@@ -12,7 +12,7 @@ export default defineConfig({
         d1Databases: ["MAIN_DB", "LISTENING_DB"],
         r2Buckets: ["MEDIA"],
         bindings: {
-          APP_NAME: "Listen", BUSINESS_NAME: "", CONTACT_EMAIL: "", BASE_URL: "http://localhost:8787",
+          BASE_URL: "http://localhost:8787",
           EMAIL_FROM: "", DAILY_CODE_LIMIT: "90", RESEND_API_KEY: "",
           BETTER_AUTH_SECRET: "a-test-secret-that-is-long-enough-to-use", ADMIN_EMAILS: "Owner@example.com",
           MAIN_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, "migrations/main")),

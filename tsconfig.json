@@ -5,5 +5,5 @@
     "strict": true, "noUncheckedIndexedAccess": true, "noEmit": true, "skipLibCheck": true,
     "verbatimModuleSyntax": true, "allowImportingTsExtensions": true
   },
-  "include": ["src", "shared", "worker-configuration.d.ts"]
+  "include": ["src", "shared", "brand", "worker-configuration.d.ts"]
 }

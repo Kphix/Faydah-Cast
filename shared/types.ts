@@ -1,9 +1,3 @@
-export interface AppConfig {
-  appName: string;
-  businessName: string;
-  contactEmail: string;
-}
-
 export interface Me {
   email: string;
   isAdmin: boolean;

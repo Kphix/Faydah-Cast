@@ -1,0 +1,168 @@
+import { useState } from "preact/hooks";
+import { brand } from "../../../brand/brand";
+import { EMAIL_CONSENT, LISTENING_NOTICE, NOTICE_VERSION, TARGETING_CONSENT } from "../../../brand/wording";
+import { api } from "../api";
+import { refreshProgress, stop } from "../player";
+import { go, Link, nextPage } from "../router";
+import { me, refreshMe } from "../state";
+import { Problem, useTitle } from "../ui";
+
+/** Runs something when a form is sent, and shows what went wrong if it fails. */
+function useSubmit(action: () => Promise<void>) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (event?: Event) => {
+    event?.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (problem) {
+      setError((problem as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error, submit };
+}
+
+const SOURCE = "signup-source";
+/** Remembers how someone first arrived: a ?from= label on the link, or the site that sent them. */
+export function rememberSource() {
+  if (sessionStorage.getItem(SOURCE) !== null) return;
+  const referrer = document.referrer && new URL(document.referrer).host;
+  const source = new URLSearchParams(location.search).get("from") ?? (referrer === location.host ? "" : referrer);
+  sessionStorage.setItem(SOURCE, source.slice(0, 200));
+}
+
+export function SignIn() {
+  useTitle("Sign in");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+
+  const ask = useSubmit(async () => {
+    await api("/auth/email-otp/send-verification-otp", { method: "POST", body: { email: email.trim(), type: "sign-in" } });
+    setSent(true);
+    setCode("");
+  });
+  const enter = useSubmit(async () => {
+    await api("/auth/sign-in/email-otp", { method: "POST", body: { email: email.trim(), otp: code.replace(/\s/g, "") } }).catch((problem: { status?: number }) => {
+      if (problem.status === 400) throw new Error("That code isn't right, or it has expired. Check it, or ask for a new one.");
+      if (problem.status === 403) throw new Error("Too many wrong tries. Ask for a new code.");
+      throw problem;
+    });
+    await refreshMe();
+    await refreshProgress();
+    if (me.get()?.ready) go(nextPage(), { replace: true });
+    else go(`/welcome${location.search}`, { replace: true });
+  });
+
+  if (!sent) {
+    return (
+      <form class="narrow" onSubmit={ask.submit}>
+        <h1>Sign in to listen</h1>
+        <p>We'll email you a code. There's no password to remember, and if you're new this creates your account.</p>
+        <label>Email<input type="email" name="email" autocomplete="email" required value={email} onInput={(event) => setEmail(event.currentTarget.value)} /></label>
+        <button class="primary" disabled={ask.busy}>{ask.busy ? "Sending" : "Email me a code"}</button>
+        {ask.error && <Problem message={ask.error} />}
+        <p class="meta">See how we use your information in our <Link to="/privacy">privacy notice</Link>.</p>
+      </form>
+    );
+  }
+  return (
+    <form class="narrow" onSubmit={enter.submit}>
+      <h1>Enter your code</h1>
+      <p>We sent it to <strong>{email.trim()}</strong>. It works for five minutes. Check your spam folder if you can't see it.</p>
+      <label>Six-digit code<input class="code" inputMode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,8}" maxLength={8} required value={code} onInput={(event) => setCode(event.currentTarget.value)} /></label>
+      <button class="primary" disabled={enter.busy}>{enter.busy ? "Checking" : "Sign in"}</button>
+      {(enter.error ?? ask.error) && <Problem message={(enter.error ?? ask.error)!} />}
+      <div class="actions">
+        <button type="button" class="quiet" disabled={ask.busy} onClick={() => ask.submit()}>Send a new code</button>
+        <button type="button" class="quiet" onClick={() => setSent(false)}>Use another email</button>
+      </div>
+    </form>
+  );
+}
+
+export function Welcome() {
+  useTitle("Finish signing up");
+  const [emailConsent, setEmailConsent] = useState(false);
+  const [targetingConsent, setTargetingConsent] = useState(false);
+  const finish = useSubmit(async () => {
+    await api("/me/finish", { method: "POST", body: { noticeVersion: NOTICE_VERSION, emailConsent, targetingConsent, source: sessionStorage.getItem(SOURCE) ?? "" } });
+    await refreshMe();
+    go(nextPage(), { replace: true });
+  });
+  return (
+    <form class="narrow" onSubmit={finish.submit}>
+      <h1>Before you listen</h1>
+      <p>{LISTENING_NOTICE} Our <Link to="/privacy">privacy notice</Link> has the details.</p>
+      <fieldset>
+        <legend>Optional. You can listen either way.</legend>
+        <label class="check"><input type="checkbox" checked={emailConsent} onChange={(event) => setEmailConsent(event.currentTarget.checked)} />{EMAIL_CONSENT}</label>
+        {brand.features.targeting && <label class="check"><input type="checkbox" checked={targetingConsent} onChange={(event) => setTargetingConsent(event.currentTarget.checked)} />{TARGETING_CONSENT}</label>}
+      </fieldset>
+      <button class="primary" disabled={finish.busy}>Continue</button>
+      {finish.error && <Problem message={finish.error} />}
+    </form>
+  );
+}
+
+export function Account() {
+  useTitle("Account");
+  const who = me.use()!;
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const leave = async () => {
+    stop();
+    me.set(null);
+    await refreshProgress();
+    go("/");
+  };
+  const choose = async (purpose: "email" | "targeting", given: boolean) => {
+    setError(null);
+    await api("/me/consents", { method: "PUT", body: { purpose, given } }).catch((problem: Error) => setError(problem.message));
+    await refreshMe();
+  };
+  const signOut = useSubmit(async () => {
+    await api("/auth/sign-out", { method: "POST", body: {} });
+    await leave();
+  });
+  const remove = useSubmit(async () => {
+    await api("/me", { method: "DELETE" });
+    await leave();
+  });
+
+  return (
+    <div class="narrow">
+      <h1>Account</h1>
+      <p>You're signed in as <strong>{who.email}</strong>.</p>
+      <h2>Your choices</h2>
+      <label class="check"><input type="checkbox" checked={who.emailConsent} onChange={(event) => choose("email", event.currentTarget.checked)} />{EMAIL_CONSENT}</label>
+      {brand.features.targeting && <label class="check"><input type="checkbox" checked={who.targetingConsent} onChange={(event) => choose("targeting", event.currentTarget.checked)} />{TARGETING_CONSENT}</label>}
+      {error && <Problem message={error} />}
+      <h2>Install the app</h2>
+      <p>On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open your browser's menu, then tap Install app or Add to Home screen.</p>
+      <h2>Leave</h2>
+      <div class="actions">
+        <button class="quiet" disabled={signOut.busy} onClick={() => signOut.submit()}>Sign out</button>
+        {!deleting && <button class="quiet danger" onClick={() => setDeleting(true)}>Delete account</button>}
+      </div>
+      {signOut.error && <Problem message={signOut.error} />}
+      {deleting && (
+        <div class="problem">
+          <p>This deletes your account, saved episodes and listening history for good.</p>
+          <div class="actions">
+            <button class="primary danger" disabled={remove.busy} onClick={() => remove.submit()}>Delete my account</button>
+            <button class="quiet" onClick={() => setDeleting(false)}>Keep it</button>
+          </div>
+          {remove.error && <p role="alert">{remove.error}</p>}
+        </div>
+      )}
+      <p class="meta"><Link to="/privacy">Privacy notice</Link></p>
+    </div>
+  );
+}

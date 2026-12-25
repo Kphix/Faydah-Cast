@@ -1,11 +1,12 @@
 {
-  "name": "listening-app",
+  "name": "faydah-cast",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "npm run build && npm run db:local && wrangler dev",
     "build": "vite build",
+    "icons": "node web/make-icons.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json && tsc -p web/tsconfig.json",
     "test": "vitest run",
     "test:e2e": "node e2e/run.mjs",

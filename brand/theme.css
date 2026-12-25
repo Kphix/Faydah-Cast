@@ -1,0 +1,18 @@
+/*
+  The app's colours and fonts. Each colour is light-dark(light theme, dark theme).
+  The page and phone status bar colours are read from --ground when the app is built, so keep it as two hex colours.
+*/
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f7f7f8, #131416);
+  --raised: light-dark(#ffffff, #1d1f22);
+  --line: light-dark(#dcdde0, #33363b);
+  --field-line: light-dark(#85888f, #72767e);
+  --ink: light-dark(#17181a, #f0f1f2);
+  --soft: light-dark(#5a5d64, #a5a9b1);
+  --accent: light-dark(#2f4a6d, #a9c4e6);
+  --on-accent: light-dark(#ffffff, #10202f);
+  --bad: light-dark(#a3271d, #ff9d90);
+  --display: system-ui, sans-serif;
+  --body: system-ui, sans-serif;
+}

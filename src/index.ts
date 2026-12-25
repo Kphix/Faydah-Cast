@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import type { AppConfig } from "../shared/types";
 import { handleAuth, limitCodes, loadListener } from "./auth";
 import type { AppEnv, Bindings } from "./env";
 import { account } from "./routes/account";
@@ -21,11 +20,6 @@ app.use(async (c, next) => {
   await next();
   if (!c.res.headers.has("cache-control")) c.header("cache-control", "private, no-store");
   c.header("x-content-type-options", "nosniff");
-});
-
-app.get("/config", (c) => {
-  const config: AppConfig = { appName: c.env.APP_NAME, businessName: c.env.BUSINESS_NAME, contactEmail: c.env.CONTACT_EMAIL };
-  return c.json(config);
 });
 
 // The only sign-in routes that exist. Everything else the library offers stays closed.

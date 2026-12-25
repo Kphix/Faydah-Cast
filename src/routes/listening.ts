@@ -73,11 +73,12 @@ export const listening = new Hono<AppEnv>()
     ]);
     return c.json({ ok: true });
   })
-  .get("/progress/:episodeId", async (c) => {
+  /** Where this listener is up to in everything they played recently, by episode. */
+  .get("/progress", async (c) => {
     const listener = readyListener(c);
-    const row = await c.env.LISTENING_DB.prepare("SELECT episode_id, position_ms, finished FROM playback_progress WHERE user_id = ? AND episode_id = ?")
-      .bind(listener.id, c.req.param("episodeId")).first<ProgressRow>();
-    return c.json(row && toProgress(row));
+    const { results } = await c.env.LISTENING_DB.prepare("SELECT episode_id, position_ms, finished FROM playback_progress WHERE user_id = ? ORDER BY updated_at DESC LIMIT 500")
+      .bind(listener.id).all<ProgressRow>();
+    return c.json(Object.fromEntries(results.map((row) => [row.episode_id, toProgress(row)])));
   })
   .get("/library", async (c) => {
     const listener = readyListener(c);

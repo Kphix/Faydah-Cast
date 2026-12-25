@@ -1,7 +1,7 @@
 import { createExecutionContext, type D1Migration, waitOnExecutionContext } from "cloudflare:test";
 import { env as rawEnv } from "cloudflare:workers";
 import { vi } from "vitest";
-import { NOTICE_VERSION } from "../shared/policy";
+import { NOTICE_VERSION } from "../brand/wording";
 import type { Bindings } from "../src/env";
 import worker from "../src/index";
 

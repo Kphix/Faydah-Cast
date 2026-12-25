@@ -1,0 +1,186 @@
+import { useEffect, useState } from "preact/hooks";
+import type { AdminEpisode, AdminShow } from "../../../shared/types";
+import { api } from "../api";
+import { date, length, megabytes } from "../format";
+import { go, Link } from "../router";
+import { useApi } from "../state";
+import { Cover, Loading, Problem, useTitle } from "../ui";
+import { measure, uploadAudio } from "./upload";
+
+function NewItem({ label, button, create }: { label: string; button: string; create: (title: string) => Promise<void> }) {
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <form class="inline" onSubmit={(event) => {
+      event.preventDefault();
+      setError(null);
+      create(title).catch((problem: Error) => setError(problem.message));
+    }}>
+      <label>{label}<input required maxLength={200} value={title} onInput={(event) => setTitle(event.currentTarget.value)} /></label>
+      <button class="primary">{button}</button>
+      {error && <Problem message={error} />}
+    </form>
+  );
+}
+
+export function AdminHome() {
+  useTitle("Manage");
+  const { data: shows, error, reload } = useApi<AdminShow[]>("/admin/shows");
+  if (error) return <Problem message={error} retry={reload} />;
+  if (!shows) return <Loading />;
+  return (
+    <>
+      <header class="split"><h1>Manage</h1><Link to="/admin/stats" class="quiet">See listening stats</Link></header>
+      <ul class="episodes">
+        {shows.map((show) => (
+          <li class="episode" key={show.id}>
+            <Cover src={show.coverUrl} title={show.title} />
+            <div class="about"><Link to={`/admin/show/${show.id}`} class="name">{show.title}</Link><p class="meta">{show.published ? "Visible to listeners" : "Hidden"}</p></div>
+          </li>
+        ))}
+      </ul>
+      <NewItem label="New show title" button="Create show" create={async (title) => {
+        const show = await api<AdminShow>("/admin/shows", { method: "POST", body: { title } });
+        go(`/admin/show/${show.id}`);
+      }} />
+    </>
+  );
+}
+
+function status(episode: AdminEpisode): string {
+  if (episode.status === "draft") return episode.audio ? "Draft" : "Draft, no audio yet";
+  return episode.publishAt! > Date.now() ? `Goes live ${new Date(episode.publishAt!).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : `Live since ${date(episode.publishAt!)}`;
+}
+
+export function AdminShowPage({ id }: { id: string }) {
+  const { data, error, reload } = useApi<{ show: AdminShow; episodes: AdminEpisode[] }>(`/admin/shows/${id}`);
+  const [form, setForm] = useState<AdminShow | null>(null);
+  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
+  useEffect(() => { if (data) setForm(data.show); }, [data]);
+  useTitle(data?.show.title);
+  if (error) return <Problem message={error} retry={reload} />;
+  if (!data || !form) return <Loading />;
+
+  const run = async (work: () => Promise<AdminShow>, done: string) => {
+    setMessage(null);
+    try {
+      const saved = await work();
+      setForm((current) => ({ ...current!, coverUrl: saved.coverUrl, published: saved.published }));
+      setMessage({ text: done, bad: false });
+    } catch (problem) {
+      setMessage({ text: (problem as Error).message, bad: true });
+    }
+  };
+  const { title, description, published } = form;
+  return (
+    <>
+      <p><Link to="/admin">All shows</Link></p>
+      <form class="stack" onSubmit={(event) => {
+        event.preventDefault();
+        void run(() => api(`/admin/shows/${id}`, { method: "PUT", body: { title, description, published } }), "Saved.");
+      }}>
+        <h1>Edit show</h1>
+        <div class="cover-field">
+          <Cover src={form.coverUrl} title={title || "?"} />
+          <label>Cover picture<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) void run(() => api(`/admin/shows/${id}/cover`, { method: "PUT", raw: file }), "Cover saved.");
+          }} /><span class="meta">Square JPG, PNG or WebP, up to 5 MB.</span></label>
+        </div>
+        <label>Title<input required maxLength={200} value={title} onInput={(event) => setForm({ ...form, title: event.currentTarget.value })} /></label>
+        <label>Description<textarea rows={4} maxLength={5000} value={description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
+        <label class="check"><input type="checkbox" checked={published} onChange={(event) => setForm({ ...form, published: event.currentTarget.checked })} />Listeners can see this show</label>
+        <button class="primary">Save show</button>
+        {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
+      </form>
+      <h2>Episodes</h2>
+      <ul class="episodes">
+        {data.episodes.map((episode) => (
+          <li class="episode" key={episode.id}><div class="about"><Link to={`/admin/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{status(episode)}</p></div></li>
+        ))}
+      </ul>
+      <NewItem label="New episode title" button="Create episode" create={async (episodeTitle) => {
+        const episode = await api<AdminEpisode>(`/admin/shows/${id}/episodes`, { method: "POST", body: { title: episodeTitle } });
+        go(`/admin/episode/${episode.id}`);
+      }} />
+    </>
+  );
+}
+
+/** Turns a stored time into what a date-and-time field expects, in the owner's own time zone. */
+function localInput(ms: number | null): string {
+  if (ms === null) return "";
+  return new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+export function AdminEpisodePage({ id }: { id: string }) {
+  const { data, error, reload } = useApi<AdminEpisode>(`/admin/episodes/${id}`);
+  const [form, setForm] = useState<AdminEpisode | null>(null);
+  const [uploaded, setUploaded] = useState<number | null>(null);
+  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
+  useEffect(() => { if (data) setForm(data); }, [data]);
+  useEffect(() => {
+    if (uploaded === null) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, [uploaded === null]);
+  useTitle(data?.title);
+  if (error) return <Problem message={error} retry={reload} />;
+  if (!form) return <Loading />;
+
+  const save = async (state: AdminEpisode["status"]) => {
+    setMessage(null);
+    try {
+      const { title, number, description, publishAt } = form;
+      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, publishAt, status: state } });
+      setForm(saved);
+      setMessage({ text: state === "draft" ? "Saved as a draft." : `Saved. ${status(saved)}.`, bad: false });
+    } catch (problem) {
+      setMessage({ text: (problem as Error).message, bad: true });
+    }
+  };
+  const addAudio = async (file: File) => {
+    setMessage(null);
+    setUploaded(0);
+    try {
+      const saved = await uploadAudio(id, file, await measure(file), setUploaded);
+      setForm((current) => ({ ...current!, audio: saved.audio }));
+      setMessage({ text: "Audio uploaded.", bad: false });
+    } catch (problem) {
+      setMessage({ text: (problem as Error).message, bad: true });
+    } finally {
+      setUploaded(null);
+    }
+  };
+  const live = form.status === "published";
+  return (
+    <>
+      <p><Link to={`/admin/show/${form.showId}`}>Back to show</Link></p>
+      <form class="stack" onSubmit={(event) => { event.preventDefault(); void save(form.status); }}>
+        <h1>Edit episode</h1>
+        <p class="meta">{status(form)}</p>
+        <label>
+          {form.audio ? "Replace audio" : "Audio"}
+          <input type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a" disabled={uploaded !== null} onChange={(event) => {
+            const input = event.currentTarget;
+            const file = input.files?.[0];
+            if (file) void addAudio(file).then(() => { input.value = ""; });
+          }} />
+          <span class="meta">{form.audio ? `${length(form.audio.durationMs)}, ${megabytes(form.audio.bytes)}` : "MP3 or M4A. 128 kbps suits speech."}</span>
+        </label>
+        {uploaded !== null && <><progress max={1} value={uploaded}>{Math.round(uploaded * 100)}%</progress><p class="meta" role="status">Uploading. Keep this page open.</p></>}
+        <label>Title<input required maxLength={200} value={form.title} onInput={(event) => setForm({ ...form, title: event.currentTarget.value })} /></label>
+        <label>Episode number<input type="number" min={0} value={form.number ?? ""} onInput={(event) => setForm({ ...form, number: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /></label>
+        <label>Description<textarea rows={6} maxLength={20000} value={form.description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
+        <label>Publish date<input type="datetime-local" value={localInput(form.publishAt)} onInput={(event) => setForm({ ...form, publishAt: event.currentTarget.value ? new Date(event.currentTarget.value).getTime() : null })} /><span class="meta">Leave empty to go live as soon as you publish.</span></label>
+        <div class="actions">
+          {live
+            ? <><button class="primary">Save changes</button><button type="button" class="quiet" onClick={() => save("draft")}>Take down</button></>
+            : <><button type="button" class="primary" disabled={!form.audio} onClick={() => save("published")}>Publish</button><button class="quiet">Save draft</button></>}
+        </div>
+        {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
+      </form>
+    </>
+  );
+}

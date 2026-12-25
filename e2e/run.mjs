@@ -1,0 +1,178 @@
+// The dry run: the whole journey as the owner and as a listener, in a real browser, on a phone-sized screen.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { launch } from "./browser.mjs";
+import { OWNER, startServer } from "./server.mjs";
+
+const shots = new URL("./.tmp/", import.meta.url).pathname;
+mkdirSync(shots, { recursive: true });
+const recording = `${shots}episode.mp3`;
+// Fifteen minutes at 128 kbps is over 10 MB, so the upload has to travel in two parts.
+execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=330:duration=900", "-b:a", "128k", recording]);
+
+const server = await startServer(8791);
+const browser = await launch();
+const problems = [];
+
+async function visitor(name) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => problems.push(`${name}: ${error.message}`));
+  page.on("console", (message) => { if (message.type() === "error" && !message.text().includes("ERR_INTERNET_DISCONNECTED")) problems.push(`${name}: ${message.text()}`); });
+  return page;
+}
+async function signIn(page, email) {
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await page.getByLabel("Six-digit code").fill(await server.code(email));
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}
+const shot = (page, name) => page.screenshot({ path: `${shots}${name}.png` });
+async function step(name, work) {
+  await work();
+  console.log(`✓ ${name}`);
+}
+
+try {
+  const owner = await visitor("owner");
+  let episodeUrl = "";
+
+  await step("owner signs up and opens Manage", async () => {
+    await owner.goto(`${server.url}/admin`);
+    await signIn(owner, OWNER);
+    await owner.getByRole("heading", { name: "Before you listen" }).waitFor();
+    assert.deepEqual(await owner.getByRole("checkbox").evaluateAll((boxes) => boxes.map((box) => box.checked)), [false, false]);
+    await shot(owner, "welcome");
+    await owner.getByRole("button", { name: "Continue" }).click();
+    await owner.getByRole("heading", { name: "Manage", exact: true }).waitFor();
+  });
+
+  await step("owner creates a show with a cover", async () => {
+    await owner.getByLabel("New show title").fill("Morning reflections");
+    await owner.getByRole("button", { name: "Create show" }).click();
+    await owner.getByLabel("Description").fill("Short talks to start the day.");
+    await owner.getByLabel("Cover picture").setInputFiles(new URL("../web/public/icons/icon-512.png", import.meta.url).pathname);
+    await owner.getByText("Cover saved.").waitFor();
+    await owner.getByLabel("Listeners can see this show").check();
+    await owner.getByRole("button", { name: "Save show" }).click();
+    await owner.getByText("Saved.", { exact: true }).waitFor();
+    assert.equal(await owner.getByLabel("Description").inputValue(), "Short talks to start the day.");
+  });
+
+  await step("owner uploads and publishes an episode", async () => {
+    await owner.getByLabel("New episode title").fill("Starting with gratitude");
+    await owner.getByRole("button", { name: "Create episode" }).click();
+    assert.ok(await owner.getByRole("button", { name: "Publish" }).isDisabled());
+    await owner.getByLabel("Description").fill("Three small habits.\nNone take more than a minute.");
+    await owner.getByLabel("Audio").setInputFiles(recording);
+    await owner.getByText("Audio uploaded.").waitFor();
+    await owner.getByText("15 min, 14.4 MB").waitFor();
+    await shot(owner, "admin-episode");
+    await owner.getByRole("button", { name: "Publish" }).click();
+    await owner.getByText(/^Saved\. Live since/).waitFor();
+    episodeUrl = owner.url().replace("/admin/episode/", "/episode/");
+  });
+
+  const listener = await visitor("listener");
+  await step("a visitor can read about the episode but must sign up to play it", async () => {
+    await listener.goto(server.url);
+    await listener.getByRole("heading", { name: "Latest" }).waitFor();
+    await shot(listener, "home-visitor");
+    await listener.goto(`${episodeUrl}?from=newsletter`);
+    await listener.getByRole("button", { name: "Play", exact: true }).click();
+    await listener.getByRole("heading", { name: "Sign in to listen" }).waitFor();
+    await shot(listener, "sign-in");
+    await signIn(listener, "ada@example.com");
+    await listener.getByLabel(/Email me about new episodes/).check();
+    await listener.getByRole("button", { name: "Continue" }).click();
+    await listener.waitForURL(episodeUrl);
+  });
+
+  const position = () => listener.evaluate(() => navigator.mediaSession.metadata?.title).then(() => listener.getByRole("slider", { name: "Position" }).evaluate((slider) => Number(slider.value)));
+  await step("the listener plays, skips, changes speed and saves", async () => {
+    await listener.getByRole("button", { name: "Save" }).click();
+    await listener.getByRole("button", { name: "Saved" }).waitFor();
+    await listener.getByRole("article").getByRole("button", { name: "Play", exact: true }).click();
+    await listener.getByRole("article").getByRole("button", { name: "Pause" }).waitFor();
+    await shot(listener, "episode");
+    await listener.getByRole("button", { name: /^Open player/ }).click();
+    for (let i = 0; i < 4; i++) await listener.getByRole("button", { name: "Forward 30 seconds" }).click();
+    await listener.waitForTimeout(1500);
+    assert.ok((await position()) >= 120);
+    await listener.getByRole("button", { name: /^Speed 1 times/ }).click();
+    await listener.getByRole("button", { name: /^Speed 1.25 times/ }).waitFor();
+    await shot(listener, "player");
+    assert.equal(await listener.evaluate(() => navigator.mediaSession.metadata?.title), "Starting with gratitude");
+    await listener.getByRole("dialog").getByRole("button", { name: "Pause" }).click();
+  });
+
+  await step("the place is kept after closing the app", async () => {
+    await listener.waitForTimeout(500);
+    await listener.goto(server.url);
+    await listener.getByRole("heading", { name: "Keep listening" }).waitFor();
+    await shot(listener, "home-listener");
+    await listener.getByRole("button", { name: "Play Starting with gratitude" }).first().click();
+    await listener.getByRole("button", { name: /^Open player/ }).click();
+    await listener.waitForTimeout(1500);
+    const at = await position();
+    assert.ok(at >= 120 && at < 135, `resumed at ${at} seconds`);
+    await listener.getByRole("dialog").getByRole("button", { name: "Pause" }).click();
+    await listener.getByRole("button", { name: "Close player" }).click();
+  });
+
+  await step("the library, account and privacy pages open", async () => {
+    await listener.getByRole("link", { name: "Library" }).click();
+    await listener.getByRole("heading", { name: "Recently played" }).waitFor();
+    await listener.getByRole("link", { name: "Account" }).click();
+    assert.ok(await listener.getByLabel(/Email me about new episodes/).isChecked());
+    await shot(listener, "account");
+    await listener.getByRole("link", { name: "Privacy notice" }).click();
+    await listener.getByRole("heading", { name: "What we collect" }).waitFor();
+  });
+
+  await step("a listener can't open the owner's pages", async () => {
+    await listener.goto(`${server.url}/admin/stats`);
+    await listener.getByRole("heading", { name: "That page isn't here" }).waitFor();
+  });
+
+  await step("the app opens without a connection", async () => {
+    await listener.evaluate(() => navigator.serviceWorker.ready);
+    await listener.reload();
+    await listener.context().setOffline(true);
+    await listener.goto(server.url);
+    await listener.getByText("You seem to be offline").waitFor();
+    await listener.context().setOffline(false);
+  });
+
+  await step("the owner sees the listen, live and after the nightly job", async () => {
+    await owner.getByRole("link", { name: "Manage" }).click();
+    await owner.getByRole("link", { name: "See listening stats" }).click();
+    await owner.getByText("Plays today", { exact: true }).waitFor();
+    assert.equal(await owner.locator(".figures dd").first().textContent(), "2");
+    // Run the nightly job as if it were tomorrow, so today's listening is included.
+    const tomorrow = Date.now() + 86_400_000;
+    const ran = await fetch(`${server.url}/cdn-cgi/handler/scheduled?cron=10+8+*+*+*&time=${tomorrow}`);
+    assert.equal(await ran.text(), "ok");
+    await owner.reload();
+    await owner.getByText("Agreed to emails", { exact: true }).waitFor();
+    await owner.getByRole("rowheader", { name: /Starting with gratitude/ }).waitFor();
+    await shot(owner, "stats");
+  });
+
+  await step("the listener deletes their account", async () => {
+    await listener.goto(`${server.url}/account`);
+    await listener.getByRole("button", { name: "Delete account" }).click();
+    await listener.getByRole("button", { name: "Delete my account" }).click();
+    await listener.getByRole("link", { name: "Start listening" }).waitFor();
+  });
+
+  assert.deepEqual(problems, []);
+  console.log("The dry run passed.");
+} catch (error) {
+  console.error(error, problems, server.log().slice(-2000));
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  server.stop();
+}

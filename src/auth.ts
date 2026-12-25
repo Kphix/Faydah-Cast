@@ -1,3 +1,4 @@
+import { brand } from "../brand/brand";
 import { betterAuth } from "better-auth";
 import { emailOTP } from "better-auth/plugins";
 import type { MiddlewareHandler } from "hono";
@@ -11,7 +12,7 @@ const CODES_PER_ADDRESS_PER_HOUR = 30;
 
 function createAuth(env: Bindings, waitUntil: (work: Promise<unknown>) => void) {
   return betterAuth({
-    appName: env.APP_NAME,
+    appName: brand.name,
     baseURL: env.BASE_URL,
     basePath: "/api/auth",
     secret: env.BETTER_AUTH_SECRET,

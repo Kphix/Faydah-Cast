@@ -1,0 +1,38 @@
+import { brand } from "../../../brand/brand";
+import { NOTICE_VERSION } from "../../../brand/wording";
+import { useTitle } from "../ui";
+
+/** Keep this in step with what the app really stores. Have it reviewed before launch. */
+export function Privacy() {
+  useTitle("Privacy");
+  const { name, businessName, contactEmail, features } = brand;
+  const owner = businessName || name;
+  return (
+    <article class="prose narrow">
+      <h1>Privacy notice</h1>
+      <p>{owner} runs {name}. This notice says what we collect, why, and what you can do about it. Last changed {NOTICE_VERSION}.</p>
+      <h2>What we collect</h2>
+      <ul>
+        <li><strong>Your email address,</strong> to sign you in.</li>
+        <li><strong>What you play,</strong> how long you listen and where you stop, to save your place and learn which episodes people enjoy.</li>
+        <li><strong>Episodes you save,</strong> to show them in your library.</li>
+        <li><strong>Your choices about marketing,</strong> with the date and the words you agreed to.</li>
+        <li><strong>Where you came from,</strong> such as the site that linked here, when you sign up.</li>
+        <li><strong>Your internet address and browser type</strong> while you're signed in, to protect accounts from misuse.</li>
+      </ul>
+      <h2>Marketing is your choice</h2>
+      <p>We send news and offers only if you ticked that box.{features.targeting && " We use your listening to choose what we tell you about only if you ticked that one."} Every box starts empty, you can listen without ticking any, and you can change your mind on your Account page.</p>
+      <h2>Who else handles it</h2>
+      <p>Cloudflare stores the app and its data. Resend delivers our emails. They handle your information only to provide those services, and may do so outside your country. We do not sell your information.</p>
+      <h2>Cookies</h2>
+      <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed and how you first found us.</p>
+      <h2>How long we keep it</h2>
+      <p>We keep your information while you have an account. Deleting your account on the Account page removes your email, saved episodes and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay.</p>
+      <h2>Your rights</h2>
+      <p>
+        You can ask to see, correct or delete what we hold about you, or complain to us or to your privacy regulator.
+        {contactEmail ? <> Write to <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.</> : " Our contact address will appear here before launch."}
+      </p>
+    </article>
+  );
+}

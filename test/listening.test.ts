@@ -61,7 +61,7 @@ describe("listening records", () => {
     await beat(cookie, { listenId, episodeId: id, positionMs: 0, secondsListened: 0 });
     vi.advanceTimersByTime(60_000);
     for (let i = 0; i < 3; i++) await beat(cookie, { listenId, episodeId: id, positionMs: 60_000, secondsListened: 60 });
-    expect(await (await call(`/api/progress/${id}`, { cookie })).json()).toEqual({ positionMs: 60_000, finished: false });
+    expect(await (await call("/api/progress", { cookie })).json()).toMatchObject({ [id]: { positionMs: 60_000, finished: false } });
     expect(await count(env.LISTENING_DB, "SELECT SUM(seconds_listened) AS n FROM play_events")).toBe(60);
     vi.useRealTimers();
   });
@@ -88,8 +88,8 @@ describe("listening records", () => {
     // Grace reuses Ada's listen id. Ada's record must not move.
     await beat(grace, { listenId, episodeId: id, positionMs: 5_000, secondsListened: 0 });
     expect(await count(env.LISTENING_DB, "SELECT end_ms AS n FROM play_events WHERE listen_id = ?", listenId)).toBe(120_000);
-    expect(await (await call(`/api/progress/${id}`, { cookie: ada })).json()).toMatchObject({ positionMs: 120_000 });
-    expect(await (await call(`/api/progress/${id}`, { cookie: grace })).json()).toMatchObject({ positionMs: 5_000 });
+    expect(await (await call("/api/progress", { cookie: ada })).json()).toMatchObject({ [id]: { positionMs: 120_000 } });
+    expect(await (await call("/api/progress", { cookie: grace })).json()).toMatchObject({ [id]: { positionMs: 5_000 } });
     expect(await (await call("/api/library", { cookie: grace })).json()).toMatchObject({ saved: [] });
     expect(await (await call("/api/library", { cookie: ada })).json()).toMatchObject({ saved: [{ id, progress: { positionMs: 120_000 } }] });
   });

@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { EMAIL_CONSENT, NOTICE_VERSION, TARGETING_CONSENT } from "../../shared/policy";
+import { EMAIL_CONSENT, NOTICE_VERSION, TARGETING_CONSENT } from "../../brand/wording";
+import { brand } from "../../brand/brand";
 import type { Me } from "../../shared/types";
 import { signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
@@ -44,7 +45,7 @@ export const account = new Hono<AppEnv>()
     const body = await readJson(c);
     if (body.noticeVersion !== NOTICE_VERSION) fail(409, "This page is out of date. Reload it and try again.");
     const email = yesOrNo(body.emailConsent);
-    const targeting = yesOrNo(body.targetingConsent);
+    const targeting = yesOrNo(body.targetingConsent) && brand.features.targeting;
     const now = Date.now();
     await c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare(
@@ -58,7 +59,7 @@ export const account = new Hono<AppEnv>()
   .put("/me/consents", async (c) => {
     const listener = signedIn(c);
     const body = await readJson(c);
-    if (body.purpose !== "email" && body.purpose !== "targeting") fail(400, "That request was not understood.");
+    if (body.purpose !== "email" && !(body.purpose === "targeting" && brand.features.targeting)) fail(400, "That request was not understood.");
     await recordConsent(c, listener.id, body.purpose, yesOrNo(body.given)).run();
     return c.json({ ok: true });
   })
