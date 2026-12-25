@@ -140,6 +140,9 @@ export function seek(seconds: number) {
   update({ position: audio.currentTime, ended: false });
 }
 
+/** Where the sound is this instant. The position in `player` is up to a quarter of a second behind. */
+export const heardUntil = () => audio.currentTime;
+
 export const skip = (seconds: number) => seek(audio.currentTime + seconds);
 
 export function setSpeed(speed: number) {

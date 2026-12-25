@@ -8,6 +8,10 @@ export interface Secrets {
   RESEND_API_KEY?: string;
   /** Signs phone notifications. Made by `npm run push-key`. Without it, reminders go by email. */
   PUSH_KEY?: string;
+  /** Turns recordings into words, at soniox.com. Without it, episodes have no captions. */
+  SONIOX_API_KEY?: string;
+  /** Only for tests, which use a stand-in for Soniox. */
+  SONIOX_URL?: string;
 }
 
 /** `ASSETS` serves the app's own pages. The test copy keeps them in R2 instead. */

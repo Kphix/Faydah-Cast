@@ -11,12 +11,15 @@ import { Moon } from "./Moon";
 import { startStorm } from "./scene";
 import { Track } from "./Track";
 import { Cover, Icon } from "./ui";
+import { Captions, CaptionsButton, Transcript, useLines } from "./words";
 
 export function PlayerBar() {
   const { episode, playing, waiting, position, duration, speed, error, ended } = player.use();
   const sheet = useRef<HTMLDialogElement>(null);
   const [isOpen, setOpen] = useState(false);
   const [dragging, setDragging] = useState<number | null>(null);
+  const [reading, setReading] = useState(false);
+  const lines = useLines(isOpen ? episode : null);
 
   useEffect(() => {
     document.body.classList.toggle("has-player", episode !== null);
@@ -57,6 +60,7 @@ export function PlayerBar() {
         <h2><Link to={`/episode/${episode.id}`} onClickCapture={() => sheet.current?.close()}>{episode.title}</Link></h2>
         <p class="meta">{episode.showTitle}</p>
         <Cover src={episode.coverUrl} title={episode.showTitle} class="large" isDunes={!episode.isFree} />
+        {lines.length > 0 && <Captions lines={lines} />}
         <div class="track"><Track part={duration ? at / duration : 0} isStorm={!episode.isFree} />
         <input
           type="range" min={0} max={Math.floor(duration)} step={1} value={at} aria-label="Position" aria-valuetext={`${clock(at)} of ${clock(duration)}`}
@@ -71,8 +75,15 @@ export function PlayerBar() {
           <button class="skip" aria-label={`Forward ${FORWARD_SECONDS} seconds`} onClick={() => skip(FORWARD_SECONDS)}>+{FORWARD_SECONDS}</button>
           <MarkButton list="favourites" episode={episode} iconOnly />
         </div>
+        {lines.length > 0 && (
+          <div class="words-row">
+            <CaptionsButton />
+            <button class="fold" aria-expanded={reading} onClick={() => setReading(!reading)}>Transcript<Icon name="down" size={18} /></button>
+          </div>
+        )}
+        {lines.length > 0 && reading && <Transcript key={episode.id} lines={lines} />}
         <RepeatPanel />
-        <PlayerReflections key={episode.id} episode={episode} />
+        <PlayerReflections key={episode.id} episode={episode} lines={lines} />
         {error && <p class="problem" role="alert">{error}</p>}
       </dialog>
     </>

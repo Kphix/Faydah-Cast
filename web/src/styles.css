@@ -389,3 +389,22 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .own-comments ul { margin: 8px 0; padding-inline-start: 16px; border-inline-start: 3px solid var(--line); }
 .own-comments li { padding: 6px 0; }
 .own-comments li .actions { margin: 0; align-items: center; }
+
+/* Captions and the transcript. */
+.captions { min-height: 3.1em; margin: 12px 0 4px; font-size: 1.2rem; font-weight: 600; line-height: 1.5; text-align: center; text-wrap: balance; color: var(--soft); }
+.captions .said, .captions .now { color: var(--ink); }
+.captions .now { color: var(--accent); }
+.captions.arabic, .transcript .arabic, .fix .arabic { font-size: 1.35rem; font-weight: 700; }
+.words-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+.transcript ol, .fix { list-style: none; margin: 8px 0 0; padding: 0; }
+.transcript:not(.whole) ol { position: relative; max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; }
+.transcript button:not(.quiet) { display: flex; gap: 12px; width: 100%; padding: 8px; border-radius: 12px; font-weight: 400; text-align: start; }
+.transcript button .meta { flex: none; min-width: 3.2em; font-family: var(--body); font-weight: 400; font-variant-numeric: tabular-nums; }
+.transcript [aria-current] button { background: var(--raised); color: var(--accent); font-weight: 600; }
+.checker { position: sticky; top: 0; z-index: 1; margin: 12px -8px; padding: 12px 8px; border-radius: 20px; background: var(--solid); }
+.checker audio { display: block; width: 100%; }
+.checker .actions { margin: 12px 0 0; }
+.fix li { display: flex; gap: 10px; align-items: start; padding: 4px 0; }
+.fix .moment { flex: none; min-width: 3.6em; }
+.fix textarea { flex: 1; min-width: 0; margin: 0; field-sizing: content; }
+.fix [aria-current] textarea { border-color: var(--accent); }

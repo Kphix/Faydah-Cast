@@ -5,3 +5,5 @@ ADMIN_EMAILS=you@example.com
 RESEND_API_KEY=
 # Optional: made by `npm run push-key`. Without it, reminders go by email only.
 PUSH_KEY=
+# Leave SONIOX_API_KEY empty locally: Soniox can't fetch recordings from your own computer.
+SONIOX_API_KEY=

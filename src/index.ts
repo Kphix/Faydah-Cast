@@ -20,12 +20,14 @@ import { reflections } from "./routes/reflections";
 import { reminders } from "./routes/reminders";
 import { search } from "./routes/search";
 import { topics } from "./routes/topics";
+import { transcripts } from "./routes/transcripts";
 import { sendOwnerAlerts } from "./alerts";
 import { sendAnnouncements } from "./announcements";
 import { sendDaily } from "./daily";
 import { sendDueReminders } from "./reminders";
 import { episodePage } from "./preview";
 import { nightly } from "./stats";
+import { runTranscripts } from "./transcripts";
 import { remindAway } from "./updates";
 import { fail } from "./util";
 
@@ -67,6 +69,7 @@ app.route("/", voice);
 app.route("/", search);
 app.route("/", posts);
 app.route("/", ownNotes);
+app.route("/", transcripts);
 app.route("/admin", admin);
 
 app.notFound((c) => c.json({ message: "That page isn't here." }, 404));
@@ -97,7 +100,7 @@ export default {
   async scheduled(controller, env) {
     if (controller.cron === NIGHTLY) await nightly(env, controller.scheduledTime);
     else {
-      const results = await Promise.allSettled([sendDueReminders(env, controller.scheduledTime), sendToMany(env, controller.scheduledTime), sendOwnerAlerts(env, controller.scheduledTime)]);
+      const results = await Promise.allSettled([sendDueReminders(env, controller.scheduledTime), sendToMany(env, controller.scheduledTime), sendOwnerAlerts(env, controller.scheduledTime), runTranscripts(env, controller.scheduledTime)]);
       for (const result of results) if (result.status === "rejected") console.error(result.reason);
     }
   },

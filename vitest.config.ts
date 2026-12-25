@@ -17,7 +17,7 @@ export default defineConfig({
         r2Buckets: ["MEDIA"],
         bindings: {
           BASE_URL: "http://localhost:8787",
-          EMAIL_FROM: "", DAILY_CODE_LIMIT: "90", NOTIFICATIONS_PER_RUN: "15", RESEND_API_KEY: "", PUSH_KEY: JSON.stringify(pushKey),
+          EMAIL_FROM: "", DAILY_CODE_LIMIT: "90", NOTIFICATIONS_PER_RUN: "15", RESEND_API_KEY: "", SONIOX_API_KEY: "a-test-key", PUSH_KEY: JSON.stringify(pushKey),
           BETTER_AUTH_SECRET: "a-test-secret-that-is-long-enough-to-use", ADMIN_EMAILS: "Owner@example.com",
           MAIN_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, "migrations/main")),
           LISTENING_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, "migrations/listening")),

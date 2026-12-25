@@ -21,6 +21,7 @@ import { ShareButton } from "../Share";
 import { me, useApi } from "../state";
 import { UpgradeInvite } from "../UpgradeInvite";
 import { Cover, Empty, EpisodeCard, EpisodeRow, Icon, LastListened, Loading, PlayButton, Problem, useTitle } from "../ui";
+import { ReadWords } from "../words";
 
 const Row = ({ title, episodes, ranked = false }: { title: string; episodes: Episode[]; ranked?: boolean }) =>
   episodes.length === 0 ? null : <section><h2>{title}</h2><ul class="episodes">{episodes.map((episode, i) => <EpisodeRow key={episode.id} episode={episode} rank={ranked ? i + 1 : undefined} />)}</ul></section>;
@@ -128,6 +129,7 @@ export function EpisodePage({ id }: { id: string }) {
       {problem && <Problem message={problem} />}
       {who?.ready && <OwnTags kind="episodes" id={episode.id} />}
       <p class="prose">{episode.description}</p>
+      {episode.hasWords && who?.ready && <ReadWords episode={episode} onPlay={(from) => void play(episode, { from })} />}
       {who === null && (
         <section class="offer">
           <h2>{share.welcome.title}</h2>

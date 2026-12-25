@@ -126,6 +126,21 @@ export interface Episode {
   isInvocation: boolean;
   /** How many times it is usually repeated, or null. */
   usualTimes: number | null;
+  /** The owner has approved its transcript, so it has captions. */
+  hasWords: boolean;
+}
+
+/** How an episode's words are coming along, for the owner. */
+export interface TranscriptState {
+  /** False until the copy of the app has a Soniox key. */
+  canStart: boolean;
+  status: "none" | "working" | "done" | "failed";
+  problem: string | null;
+  /** Changes with every save, so two open pages can't overwrite each other. Null until there are words. */
+  version: string | null;
+  isLive: boolean;
+  /** The owner's copy is different from what listeners see. */
+  hasChanges: boolean;
 }
 
 export interface Progress {
@@ -214,7 +229,7 @@ export interface AdminEpisode {
   /** False means only members, and people it was opened for, can play it. */
   isFree: boolean;
   usualTimes: number | null;
-  audio: { bytes: number; durationMs: number; contentType: string } | null;
+  audio: { bytes: number; durationMs: number; contentType: string; version: string } | null;
 }
 
 export interface EpisodeStats {

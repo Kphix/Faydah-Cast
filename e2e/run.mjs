@@ -1,10 +1,11 @@
 // The dry run: the whole journey as the owner and as a listener, in a real browser, on a phone-sized screen.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, statSync } from "node:fs";
 import { launch } from "./browser.mjs";
 import { readable } from "./readable.mjs";
 import { OWNER, startServer } from "./server.mjs";
+import { startSoniox } from "./soniox.mjs";
 
 const shots = new URL("./.tmp/", import.meta.url).pathname;
 mkdirSync(shots, { recursive: true });
@@ -15,7 +16,8 @@ const short = new URL(".tmp/short.mp3", import.meta.url).pathname;
 execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=220:duration=3", "-b:a", "128k", short]);
 
 const pushKey = execFileSync("node", [new URL("../src/make-push-key.mjs", import.meta.url).pathname], { encoding: "utf8" }).trim();
-const server = await startServer(8791, { PUSH_KEY: pushKey });
+const soniox = await startSoniox(8795);
+const server = await startServer(8791, { PUSH_KEY: pushKey, SONIOX_API_KEY: "pretend-key", SONIOX_URL: soniox.url });
 const browser = await launch();
 const problems = [];
 
@@ -140,6 +142,40 @@ try {
     episodeUrl = owner.url().replace("/admin/episode/", "/episode/");
   });
 
+  await step("the words come back, and the owner corrects and approves them", async () => {
+    const minute = () => fetch(`${server.url}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`).then((ran) => assert.equal(ran.status, 200));
+    await owner.getByText(/Soniox is writing down the words/).waitFor();
+    await minute();
+    for (let i = 0; i < 100 && !soniox.seen.bytes; i++) await owner.waitForTimeout(100);
+    assert.equal(soniox.seen.bytes, statSync(recording).size);
+    assert.equal(soniox.seen.asked.context.general[2].value, "Starting with gratitude");
+    await minute();
+    assert.equal(soniox.seen.deleted, 1);
+    await owner.reload();
+    await owner.getByText(/ready for you to check/).waitFor();
+    await owner.getByRole("link", { name: "Check the words" }).click();
+    const first = owner.getByLabel("Words at 0:00");
+    assert.equal(await first.inputValue(), "This is line 1 about gratitude every morning.");
+    assert.equal(await owner.getByRole("textbox").count(), 180);
+    await first.fill("Bismillah. This is line 1 about gratitude every morning.");
+    await owner.getByLabel("Words at 0:10").fill("");
+    await owner.getByRole("button", { name: "Play from 0:25" }).click();
+    await owner.waitForFunction(() => document.querySelector(".fix [aria-current] textarea")?.value.includes("الحمد"));
+    await owner.evaluate(() => document.querySelector("audio").pause());
+    await shot(owner, "check-words");
+    await looks(owner, "check-words");
+    await owner.getByRole("button", { name: "Save for later" }).click();
+    await owner.getByText("Saved. Listeners don't see these changes yet.").waitFor();
+    assert.equal((await (await fetch(episodeUrl.replace("/episode/", "/api/episodes/"))).json()).hasWords, false);
+    await owner.reload();
+    assert.equal(await owner.getByLabel("Words at 0:00").inputValue(), "Bismillah. This is line 1 about gratitude every morning.");
+    assert.equal(await owner.getByRole("textbox").count(), 179);
+    await owner.getByRole("button", { name: "Approve and show" }).click();
+    await owner.getByText("Listeners can now see these words.").waitFor();
+    await owner.getByRole("link", { name: "Back" }).click();
+    await owner.getByText("Listeners can see the captions.").waitFor();
+  });
+
   const listener = await visitor("listener");
   await step("a visitor can read about the episode but must sign up to play it", async () => {
     await listener.goto(server.url);
@@ -203,6 +239,44 @@ try {
     await listener.getByRole("dialog").getByRole("button", { name: "Pause" }).click();
   });
 
+  await step("captions follow the voice, and a tap on a line jumps to it", async () => {
+    const sheet = listener.getByRole("dialog", { name: "Now playing" });
+    const speaking = () => listener.evaluate(() => ({ at: document.querySelector(".player-sheet .track input").valueAsNumber, word: document.querySelector(".captions .now")?.textContent.trim(), line: document.querySelector(".captions").textContent.trim() }));
+    await sheet.getByRole("button", { name: "Transcript" }).click();
+    // The start, the middle and the end. The line's number says where the voice is.
+    for (const line of [2, 91, 178]) {
+      await sheet.getByLabel("Search the words").fill(`line ${line} `);
+      await sheet.getByRole("listitem").getByRole("button").first().click();
+      await listener.waitForTimeout(300);
+      const now = await speaking();
+      assert.ok(now.line.includes(`line ${line} `), JSON.stringify(now));
+      assert.equal(now.at, (line - 1) * 5);
+      assert.equal(now.word, "This");
+    }
+    await sheet.getByLabel("Search the words").fill("PATIENCE");
+    await sheet.getByText("60 lines").waitFor();
+    await sheet.getByLabel("Search the words").fill("العالمين");
+    await sheet.getByText("30 lines").waitFor();
+    await sheet.getByRole("listitem").getByRole("button").nth(4).click();
+    await sheet.getByLabel("Search the words").fill("");
+    await listener.waitForTimeout(600);
+    assert.equal(await sheet.locator("[aria-current]").evaluate((row) => { const [list, own] = [row.parentElement.getBoundingClientRect(), row.getBoundingClientRect()]; return own.top >= list.top && own.bottom <= list.bottom; }), true);
+    await shot(listener, "captions-arabic");
+    await sheet.getByRole("listitem").getByRole("button").nth(23).click();
+    // While it plays, the word being said moves by itself.
+    await sheet.getByRole("button", { name: "Play", exact: true }).click();
+    const words = new Set();
+    for (let i = 0; i < 12; i++) { words.add((await speaking()).word); await listener.waitForTimeout(150); }
+    assert.ok(words.size >= 3, [...words].join());
+    await sheet.getByRole("button", { name: "Pause" }).click();
+    await looks(listener, "captions");
+    await sheet.getByRole("button", { name: "Transcript" }).click();
+    await shot(listener, "captions");
+    await sheet.getByRole("button", { name: "Captions" }).click();
+    assert.equal(await sheet.locator(".captions").count(), 0);
+    await sheet.getByRole("button", { name: "Captions" }).click();
+  });
+
   await step("the listener favourites and sets a reminder", async () => {
     const sheet = listener.getByRole("dialog", { name: "Now playing" });
     await sheet.getByRole("button", { name: "Favourite" }).click();
@@ -228,6 +302,8 @@ try {
     await owner.getByRole("button", { name: /^Open player/ }).click();
     const sheet = owner.getByRole("dialog", { name: "Now playing" });
     await sheet.getByRole("button", { name: "Reflect", exact: true }).click();
+    await sheet.getByRole("button", { name: "Quote what was said" }).click();
+    assert.match(await sheet.getByLabel("Your reflection").inputValue(), /^“(Bismillah\. )?This is line/);
     await sheet.getByLabel("Your reflection").fill("Gratitude first, then the day.");
     await shot(owner, "reflect");
     await sheet.getByRole("button", { name: "Save", exact: true }).click();
@@ -1000,4 +1076,5 @@ try {
 } finally {
   await browser.close();
   server.stop();
+  soniox.stop();
 }

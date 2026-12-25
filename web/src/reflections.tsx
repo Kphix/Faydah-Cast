@@ -3,6 +3,7 @@ import { brand } from "../../brand/brand";
 import { upgrade } from "../../brand/upgrade";
 import { fold, searchWords } from "../../shared/fold";
 import type { Episode, Reflection, Reflections } from "../../shared/types";
+import { type Line, lineText, reached } from "../../shared/words";
 import { api } from "./api";
 import { clock, date } from "./format";
 import { LookSuggestion } from "./LookPanel";
@@ -24,7 +25,7 @@ export async function refreshReflections(): Promise<void> {
 export const showsReflections = (mine: Reflections | null): mine is Reflections => mine !== null && (mine.limit !== 0 || mine.items.length > 0);
 
 /** One reflection: tap its time to hear that moment, or change the words. */
-export function Note({ item, about, onPlay, onDone, startOpen = false }: { item: Reflection; about?: string; onPlay: () => void; onDone?: () => void; startOpen?: boolean }) {
+export function Note({ item, about, onPlay, onDone, startOpen = false, spoken = "" }: { item: Reflection; about?: string; onPlay: () => void; onDone?: () => void; startOpen?: boolean; spoken?: string }) {
   const [draft, setDraft] = useState<string | null>(startOpen ? item.message : null);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +41,7 @@ export function Note({ item, about, onPlay, onDone, startOpen = false }: { item:
         {draft === null ? <p class="prose">{item.message || <span class="meta">No words yet</span>}</p> : (
           <label>Your reflection<textarea rows={3} maxLength={5000} value={draft} onInput={(event) => setDraft(event.currentTarget.value)} /></label>
         )}
+        {draft !== null && spoken && !draft.includes(spoken) && <button class="quiet" onClick={() => setDraft(`“${spoken}”\n${draft}`)}>Quote what was said</button>}
         <div class="actions">
           {draft === null ? <button class="quiet" onClick={() => setDraft(item.message)}>{item.message ? "Edit" : "Write"}</button> : (
             <><button class="primary" onClick={() => run(() => api(`/reflections/${item.id}`, { method: "PUT", body: { message: draft } }))}>Save</button><button class="quiet" onClick={() => { setDraft(null); onDone?.(); }}>Later</button></>
@@ -56,7 +58,7 @@ export function Note({ item, about, onPlay, onDone, startOpen = false }: { item:
 }
 
 /** Sits in the player, with the list folded away until asked for. Saving the moment comes first, so the words can wait and the audio never stops. */
-export function PlayerReflections({ episode }: { episode: Episode }) {
+export function PlayerReflections({ episode, lines }: { episode: Episode; lines: Line[] }) {
   const mine = reflections.use();
   const [full, setFull] = useState<{ headline: string; body: string } | null>(null);
   const [open, setOpen] = useState(false);
@@ -87,7 +89,7 @@ export function PlayerReflections({ episode }: { episode: Episode }) {
       {left !== null && left > 0 && left <= 3 && <p class="meta">{left} free {left === 1 ? "reflection" : "reflections"} left</p>}
       {full && <div class="problem calm" role="status"><p><strong>{full.headline}</strong></p><p>{full.body}</p></div>}
       {error && <Problem message={error} />}
-      <ul>{(open ? here : here.filter((item) => item.id === fresh)).map((item) => <Note key={item.id} item={item} startOpen={item.id === fresh} onDone={() => setFresh(null)} onPlay={() => seek(item.positionMs / 1000)} />)}</ul>
+      <ul>{(open ? here : here.filter((item) => item.id === fresh)).map((item) => <Note key={item.id} item={item} spoken={lineText(lines[reached(lines, (line) => line[0]![1], item.positionMs)] ?? [])} startOpen={item.id === fresh} onDone={() => setFresh(null)} onPlay={() => seek(item.positionMs / 1000)} />)}</ul>
     </section>
   );
 }

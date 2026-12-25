@@ -6,6 +6,7 @@ import { adminOnly, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { coverUrl, pictureUrl } from "../episodes";
 import { readStats } from "../stats";
+import { queueTranscript, wordFiles } from "../transcripts";
 import { fail, readJson, text, whole } from "../util";
 import { setTopics, topicIds } from "./topics";
 
@@ -19,7 +20,7 @@ interface EpisodeRow {
   id: string; show_id: string; title: string; number: number | null; description: string;
   status: "draft" | "published"; publish_at: number | null;
   topic_ids: string; picture_key: string | null; is_free: number; usual_times: number | null;
-  bytes: number | null; duration_ms: number | null; content_type: string | null;
+  bytes: number | null; duration_ms: number | null; content_type: string | null; audio_file_id: string | null;
 }
 
 const toShow = (row: ShowRow): AdminShow => ({
@@ -29,11 +30,11 @@ const toShow = (row: ShowRow): AdminShow => ({
 const toEpisode = (row: EpisodeRow): AdminEpisode => ({
   id: row.id, showId: row.show_id, pictureUrl: pictureUrl(row.id, row.picture_key), title: row.title, number: row.number, description: row.description,
   status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], isFree: row.is_free === 1, usualTimes: row.usual_times,
-  audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type! },
+  audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type!, version: row.audio_file_id!.slice(-8) },
 });
 
 const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at, e.picture_key, e.is_free, e.usual_times,
-  (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids, a.bytes, a.duration_ms, a.content_type
+  (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids, a.bytes, a.duration_ms, a.content_type, e.audio_file_id
   FROM episodes e LEFT JOIN audio_files a ON a.id = e.audio_file_id`;
 
 async function findShow(c: AppContext, id: string): Promise<ShowRow> {
@@ -175,15 +176,16 @@ export const admin = new Hono<AppEnv>()
   })
   .delete("/episodes/:id", async (c) => {
     const episode = await findEpisode(c, c.req.param("id"));
-    const { results: files } = await c.env.MAIN_DB.prepare("SELECT storage_key, upload_id FROM audio_files WHERE episode_id = ?")
-      .bind(episode.id).all<{ storage_key: string; upload_id: string | null }>();
+    const { results: files } = await c.env.MAIN_DB.prepare("SELECT id, storage_key, upload_id FROM audio_files WHERE episode_id = ?")
+      .bind(episode.id).all<{ id: string; storage_key: string; upload_id: string | null }>();
+    const words = await wordFiles(c, files.map((file) => file.id));
     // Favourites, reminders, reflections and the like go with the episode. Past listening stays in the totals.
     await c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare("DELETE FROM audio_files WHERE episode_id = ?").bind(episode.id),
       c.env.MAIN_DB.prepare("DELETE FROM episodes WHERE id = ?").bind(episode.id),
       logged(c, `Deleted episode: ${episode.title}`, episode.id),
     ]);
-    await c.env.MEDIA.delete([...files.map((file) => file.storage_key), ...(episode.picture_key ? [episode.picture_key] : [])]);
+    await c.env.MEDIA.delete([...files.map((file) => file.storage_key), ...words, ...(episode.picture_key ? [episode.picture_key] : [])]);
     // An upload that never finished holds space until it is ended.
     await Promise.allSettled(files.filter((file) => file.upload_id).map((file) => c.env.MEDIA.resumeMultipartUpload(file.storage_key, file.upload_id!).abort()));
     return c.json({ ok: true });
@@ -255,13 +257,16 @@ export const admin = new Hono<AppEnv>()
     const episodeId = c.req.param("id");
     const old = await c.env.MAIN_DB.prepare("SELECT id, storage_key FROM audio_files WHERE episode_id = ? AND status = 'ready'")
       .bind(episodeId).all<{ id: string; storage_key: string }>();
+    const words = await wordFiles(c, old.results.map((file) => file.id));
     await c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare("UPDATE audio_files SET status = 'ready', upload_id = NULL WHERE id = ?").bind(upload.id),
       c.env.MAIN_DB.prepare("UPDATE episodes SET audio_file_id = ?, updated_at = ? WHERE id = ?").bind(upload.id, Date.now(), episodeId),
       ...old.results.map((file) => c.env.MAIN_DB.prepare("DELETE FROM audio_files WHERE id = ?").bind(file.id)),
+      // New audio has new timings, so its words start again too.
+      ...queueTranscript(c.env, upload.id),
       logged(c, old.results.length ? "Replaced audio" : "Added audio", episodeId),
     ]);
-    if (old.results.length) await c.env.MEDIA.delete(old.results.map((file) => file.storage_key));
+    if (old.results.length) await c.env.MEDIA.delete([...old.results.map((file) => file.storage_key), ...words]);
     return c.json(toEpisode(await findEpisode(c, episodeId)));
   })
   .get("/access", async (c) => c.json(await listGiven(c)))
