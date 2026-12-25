@@ -86,6 +86,20 @@ nav .brand { display: none; }
 .one-line { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .offer h2 { margin: 0 0 8px; }
 .offer summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: 600; cursor: pointer; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
+.filters select { margin: 0; }
+.ticks { max-height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; margin: 12px 0; }
+.ticks .check { margin: 12px 0; }
+.check .meta { margin-top: 0; }
+.actions > .meta { align-self: center; }
+.views { margin: 12px 0; }
+.chip { text-decoration: none; color: inherit; }
+.chip[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.facts { margin: 16px 0; }
+.facts div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.facts dt { color: var(--soft); flex: none; }
+.facts dd { margin: 0; text-align: right; }
+details > summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: 600; cursor: pointer; }
 .steps { padding-left: 22px; }
 .steps li { margin: 10px 0; }
 .notice { display: grid; gap: 2px; margin: 20px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); }

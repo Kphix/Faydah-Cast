@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { isPaying } from "../access";
+import { mustBeOpen } from "../access";
 import { readyListener } from "../auth";
 import type { AppEnv } from "../env";
 import { fail } from "../util";
@@ -23,7 +23,7 @@ export const audio = new Hono<AppEnv>().get("/audio/:episodeId", async (c) => {
 
   const live = row && row.show_published === 1 && row.status === "published" && row.publish_at !== null && row.publish_at <= Date.now();
   if (!row || (!live && !listener.isAdmin)) fail(404, "That episode isn't here.");
-  if (!row.is_free && !isPaying(listener)) fail(402, "This episode isn't free.");
+  await mustBeOpen(c.env, listener, { id: c.req.param("episodeId"), isFree: row.is_free === 1 });
 
   const range = parseRange(c.req.header("range"), row.bytes);
   if (range === "unsatisfiable") {

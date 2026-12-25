@@ -1,9 +1,14 @@
 import { useEffect, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
-import type { Member, MemberPage } from "../../../shared/types";
+import type { Member, MemberDetail, MemberPage, Tag } from "../../../shared/types";
+import { api } from "../api";
 import { date } from "../format";
+import { Link } from "../router";
 import { useApi } from "../state";
 import { Empty, Loading, Problem, useTitle } from "../ui";
+import { howLong, whatOpens } from "./access";
+import { MemberViews } from "./groups";
+import { ANYONE, Filters, peopleCount } from "./pick";
 
 const PER_PAGE = 50;
 
@@ -16,36 +21,34 @@ function level({ access: given }: Member): string {
 export function AdminMembersPage() {
   useTitle("Members");
   const [typed, setTyped] = useState("");
-  const [find, setFind] = useState("");
-  const [access, setAccess] = useState<"" | "yes" | "no">("");
+  const [filter, setFilter] = useState(ANYONE);
   const [page, setPage] = useState(0);
   // Waits for a pause in typing.
   useEffect(() => {
-    const timer = setTimeout(() => { setFind(typed); setPage(0); }, 300);
+    const timer = setTimeout(() => { setFilter((current) => ({ ...current, find: typed })); setPage(0); }, 300);
     return () => clearTimeout(timer);
   }, [typed]);
-  const { data, error, reload } = useApi<MemberPage>(`/admin/members?${new URLSearchParams({ find, access, page: String(page) })}`);
+  const { data, error, reload } = useApi<MemberPage>(`/admin/members?${new URLSearchParams({ ...filter, page: String(page) })}`);
   return (
     <>
       <h1>Members</h1>
+      <MemberViews here="members" />
       <p>Everyone with an account, newest first. What people write in their reflections is private, so it never appears here.</p>
-      <label>Find by email or name<input type="search" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} /></label>
-      <div class="chips" role="group" aria-label="Show">
-        {([["", "Everyone"], ["yes", "Members"], ["no", "Free"]] as const).map(([value, label]) => <button key={value} class="chip" aria-pressed={access === value} onClick={() => { setAccess(value); setPage(0); }}>{label}</button>)}
-      </div>
+      <label>Find by name, email or tag<input type="search" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} /></label>
+      <Filters filter={filter} onChange={(next) => { setFilter(next); setPage(0); }} />
       {error ? <Problem message={error} retry={reload} /> : !data ? <Loading /> : data.members.length === 0
-        ? <Empty title="Nobody to show">{find || access ? "Try a different search." : "People appear here once they sign up."}</Empty> : (
+        ? <Empty title="Nobody to show">{Object.values(filter).some(Boolean) ? "Try a different search." : "People appear here once they sign up."}</Empty> : (
           <>
-            <p class="meta" role="status">{data.total === 1 ? "1 person" : `${data.total.toLocaleString()} people`}</p>
+            <p class="meta" role="status">{peopleCount(data.total)}</p>
             <ul class="episodes">
               {data.members.map((member) => (
                 <li class="episode" key={member.id}>
                   <div class="about">
-                    <span class="name">{member.name ?? member.email}</span>
+                    <Link to={`/admin/members/${member.id}`} class="name">{member.name ?? member.email}</Link>
                     {member.name && <p class="meta">{member.email}</p>}
                     <p class="meta">{level(member)} · joined {date(member.joinedAt)}</p>
                     <p class="meta">{member.lastActiveAt === null ? "Hasn't listened yet" : `Last listened ${date(member.lastActiveAt)} · ${member.minutes.toLocaleString()} minutes · ${member.finished.toLocaleString()} finished`}</p>
-                    <p class="meta">Marketing emails: {member.emailConsent ? "yes" : "no"} · Notifications: {member.notifications ? "on" : "off"}</p>
+                    {member.tags.length > 0 && <p class="meta">{member.tags.map(({ name }) => name).join(", ")}</p>}
                   </div>
                 </li>
               ))}
@@ -56,9 +59,56 @@ export function AdminMembersPage() {
                 <button class="quiet" disabled={(page + 1) * PER_PAGE >= data.total} onClick={() => setPage(page + 1)}>Older</button>
               </div>
             )}
-            <p class="meta">Listening is added up overnight. Only email people about news and offers if marketing emails says yes.</p>
+            <p class="meta">Listening is added up overnight.</p>
           </>
         )}
     </>
+  );
+}
+
+export function MemberPageFor({ id }: { id: string }) {
+  const { data, error, reload } = useApi<MemberDetail>(`/admin/members/${id}`);
+  const tags = useApi<Tag[]>("/admin/tags").data ?? [];
+  const [problem, setProblem] = useState<string | null>(null);
+  const run = (work: Promise<unknown>) => work.then(() => { setProblem(null); reload(); }, (failure: Error) => setProblem(failure.message));
+  useTitle(data?.name ?? data?.email ?? "Members");
+  if (error) return <Problem message={error} retry={reload} />;
+  if (!data) return <Loading />;
+  const row = (label: string, value: string) => <div><dt>{label}</dt><dd>{value}</dd></div>;
+  return (
+    <div class="narrow">
+      <p><Link to="/admin/members">Members</Link></p>
+      <h1>{data.name ?? data.email}</h1>
+      {data.name && <p class="meta">{data.email}</p>}
+      <dl class="facts">
+        {row("Level", level(data))}
+        {row("Joined", date(data.joinedAt))}
+        {row("Last listened", data.lastActiveAt === null ? "Not yet" : date(data.lastActiveAt))}
+        {row("Listened in all", `${data.minutes.toLocaleString()} minutes, ${data.finished.toLocaleString()} finished`)}
+        {row("Topics", data.topics.join(", ") || "None chosen")}
+        {row("Marketing emails", data.emailConsent ? "Agreed" : "No, so don't email them news or offers")}
+        {row("Notifications", data.notifications ? "On" : "Off")}
+      </dl>
+      <h2>Tags</h2>
+      {tags.length === 0 ? <p><Link to="/admin/tags/new">Make your first tag</Link></p> : (
+        <div class="chips" role="group" aria-label="Tags">
+          {tags.map((tag) => {
+            const on = data.tags.some((one) => one.id === tag.id);
+            return <button key={tag.id} class="chip" aria-pressed={on} onClick={() => run(api(`/admin/tags/${tag.id}/people`, { method: "POST", body: { userIds: [id], on: !on } }))}>{tag.name}</button>;
+          })}
+        </div>
+      )}
+      <h2>Access you've given</h2>
+      {data.given.length === 0 ? <p class="meta">None. <Link to="/admin/access/new">Give access</Link></p> : (
+        <ul class="episodes">
+          {data.given.map((given) => (
+            <li class="episode" key={given.id}><div class="about"><span class="name">{whatOpens(given)}</span><p class="meta">{howLong(given.expiresAt)}{given.people.length > 1 && ` · given to ${peopleCount(given.people.length)} together`}</p></div>
+              <button class="quiet" aria-label={`Remove ${whatOpens(given)}`} onClick={() => run(api(`/admin/access/${given.id}?email=${encodeURIComponent(data.email.toLowerCase())}`, { method: "DELETE" }))}>Remove</button></li>
+          ))}
+        </ul>
+      )}
+      {problem && <Problem message={problem} />}
+      <p class="meta">What they write in their reflections is private, so it isn't shown.</p>
+    </div>
   );
 }

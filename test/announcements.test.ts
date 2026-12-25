@@ -7,7 +7,7 @@ import { addEpisode, call, count, env, OWNER, PHONE_KEYS, signIn } from "./helpe
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 const send = (path: string, cookie: string, body: unknown = {}, method = "POST") => call(`/api${path}`, { method, cookie, body });
-const draft = { kind: "news", audience: "everyone", topicId: null, episodeId: null, title: "Assalamu alaikum", message: "A new series starts today.", sendAt: null };
+const draft = { kind: "news", audience: "everyone", targetId: null, episodeId: null, title: "Assalamu alaikum", message: "A new series starts today.", sendAt: null };
 const NOON = Date.parse("2026-12-25T12:00:00Z");
 
 let phones = 0;
@@ -130,12 +130,12 @@ describe("notifications", () => {
     const ada = await listener("ada@example.com", ["news", "offers"]);
     await listener("ben@example.com", ["news", "offers"]);
     await send("/me/topics", ada.cookie, { topicIds: [topicId] }, "PUT");
-    await send("/admin/access", owner, { email: "ada@example.com", tier: brand.tiers[0]!.id, expiresAt: null });
+    await send("/admin/access", owner, { emails: ["ada@example.com"], tier: brand.tiers[0]!.id, groupIds: [], episodeIds: [], expiresAt: null });
     const reach = async (part: object) => (await (await send("/admin/announcements/reach", owner, { ...draft, ...part })).json<{ people: number }>()).people;
-    expect([await reach({}), await reach({ audience: "members" }), await reach({ audience: "free" }), await reach({ audience: "topic", topicId })]).toEqual([2, 1, 1, 1]);
-    expect(await reach({ kind: "offers", audience: "topic", topicId })).toBe(0);
+    expect([await reach({}), await reach({ audience: "members" }), await reach({ audience: "free" }), await reach({ audience: "topic", targetId: topicId })]).toEqual([2, 1, 1, 1]);
+    expect(await reach({ kind: "offers", audience: "topic", targetId: topicId })).toBe(0);
     await send("/me/consents", ada.cookie, { purpose: "targeting", given: true }, "PUT");
-    expect(await reach({ kind: "offers", audience: "topic", topicId })).toBe(1);
+    expect(await reach({ kind: "offers", audience: "topic", targetId: topicId })).toBe(1);
   });
 
   it("tests on the owner's own phone, and won't link to an episode nobody can open", async () => {
@@ -167,7 +167,7 @@ describe("members list", () => {
     const owner = await signIn(OWNER);
     const ada = await listener("ada@example.com", ["email"]);
     await signIn("ben@example.com");
-    await send("/admin/access", owner, { email: "ada@example.com", tier: brand.tiers[0]!.id, expiresAt: null });
+    await send("/admin/access", owner, { emails: ["ada@example.com"], tier: brand.tiers[0]!.id, groupIds: [], episodeIds: [], expiresAt: null });
     const episode = await addEpisode();
     expect((await send(`/episodes/${episode}/reflections`, ada.cookie, { positionMs: 0, message: "Only for me" })).status).toBe(201);
     await env.LISTENING_DB.prepare("INSERT INTO listener_stats SELECT ?, 5000, 2, 600, 0").bind((await env.MAIN_DB.prepare("SELECT \"id\" AS id FROM \"user\" WHERE \"email\" = 'ada@example.com'").first<{ id: string }>())!.id).run();
@@ -177,8 +177,8 @@ describe("members list", () => {
     expect(JSON.parse(page)).toMatchObject({ total: 1, members: [{ email: "ada@example.com", minutes: 10, finished: 2, lastActiveAt: 5000, emailConsent: true, notifications: true, access: { expiresAt: null } }] });
     expect(page).not.toContain("Only for me");
     expect(JSON.parse(await read("")).total).toBe(3);
-    expect(JSON.parse(await read("access=yes")).total).toBe(1);
-    expect(JSON.parse(await read("access=no")).total).toBe(2);
+    expect(JSON.parse(await read("level=members")).total).toBe(1);
+    expect(JSON.parse(await read("level=free")).total).toBe(2);
     expect(JSON.parse(await read("find=%25")).total).toBe(0);
     expect(await (await call("/api/admin/dashboard", { cookie: owner })).json()).toEqual({ accounts: 3, newThisWeek: 3, withAccess: 1, reachable: 1, feedbackThisWeek: 0 });
   });

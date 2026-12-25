@@ -31,7 +31,7 @@ export function Privacy() {
       <h2>Marketing is your choice</h2>
       <p>We send marketing emails only if you ticked that box, and notifications only if you turned them on. Offers by notification have their own box.{features.targeting && " We use your listening to choose what we tell you about only if you ticked that one."} Every box starts empty, you can listen without ticking any, and you can change your mind on your Account page. </p>
       <h2>What the publisher can see</h2>
-      <p>The publisher can see, for each person, their email, name, when they joined, their access, whether they agreed to marketing emails and turned on notifications, when they last listened, how long they have listened in all and how many episodes they finished. They can't see what you write in reflections.</p>
+      <p>The publisher can see, for each person, their email, name, when they joined, their access, whether they agreed to marketing emails and turned on notifications, when they last listened, how long they have listened in all how many episodes they finished, and the topics they chose. The publisher can also put labels on people to group them and open episodes for them. They can't see what you write in reflections.</p>
       <h2>Who else handles it</h2>
       <p>Cloudflare stores the app and its data. Resend delivers our emails. If you allow notifications, the maker of your browser or phone (such as Google, Apple, Mozilla or Microsoft) delivers them. They are locked so only your device can read them. They handle your information only to provide those services, and may do so outside your country. We do not sell your information.</p>
       <h2>Cookies</h2>

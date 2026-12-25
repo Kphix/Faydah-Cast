@@ -12,15 +12,15 @@ const MAX_TITLE = 45;
 const MAX_MESSAGE = 140;
 
 const KINDS = ["episodes", "news", "offers"] as const;
-const AUDIENCES = ["everyone", "free", "members", "topic"] as const;
+const AUDIENCES = ["everyone", "free", "members", "topic", "tag", "segment"] as const;
 
 function pick<T extends string>(value: unknown, choices: readonly T[], name: string): T {
   return choices.find((choice) => choice === value) ?? fail(400, `Choose ${name}.`);
 }
 
-function readWho(body: Record<string, unknown>): Pick<AnnouncementDraft, "kind" | "audience" | "topicId"> {
+function readWho(body: Record<string, unknown>): Pick<AnnouncementDraft, "kind" | "audience" | "targetId"> {
   const audience = pick(body.audience, AUDIENCES, "who gets it");
-  return { kind: pick(body.kind, KINDS, "what kind it is"), audience, topicId: audience === "topic" ? uuid(body.topicId, "Topic") : null };
+  return { kind: pick(body.kind, KINDS, "what kind it is"), audience, targetId: ["topic", "tag", "segment"].includes(audience) ? uuid(body.targetId, "Choice") : null };
 }
 
 const readWords = (body: Record<string, unknown>) => ({ title: text(body.title, "Title", MAX_TITLE), message: text(body.message, "Message", MAX_MESSAGE) });
@@ -48,7 +48,7 @@ export const announcements = new Hono<AppEnv>()
   .post("/admin/announcements", adminOnly, async (c) => {
     if (!publicKey(c.env)) fail(409, "Notifications aren't set up yet. The app needs its notification key first.");
     const body = await readJson(c);
-    const { kind, audience, topicId } = readWho(body);
+    const { kind, audience, targetId } = readWho(body);
     const { title, message } = readWords(body);
     const now = Date.now();
     const sendAt = body.sendAt === null ? now : whole(body.sendAt, "Time", 0, now + 366 * DAY_MS);
@@ -60,8 +60,8 @@ export const announcements = new Hono<AppEnv>()
     }
     const id = crypto.randomUUID();
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("INSERT INTO announcements (id, kind, audience, topic_id, episode_id, title, message, send_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, kind, audience, topicId, episodeId, title, message, sendAt, now),
+      c.env.MAIN_DB.prepare("INSERT INTO announcements (id, kind, audience, target_id, episode_id, title, message, send_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, kind, audience, targetId, episodeId, title, message, sendAt, now),
       logged(c, body.sendAt === null ? "Sent notification" : "Scheduled notification", id),
     ]);
     if (body.sendAt === null) c.executionCtx.waitUntil(sendAnnouncements(c.env, now));

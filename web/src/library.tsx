@@ -4,7 +4,7 @@ import { goSignIn } from "./router";
 import { me, Store } from "./state";
 import { Icon } from "./ui";
 
-const EMPTY: Library = { history: [], favourites: [], saved: [], reminders: [], recommended: [] };
+const EMPTY: Library = { history: [], favourites: [], saved: [], reminders: [], recommended: [], opened: [] };
 
 /** Everything this listener has kept, shared by every page and the player. */
 export const library = new Store<Library>(EMPTY);

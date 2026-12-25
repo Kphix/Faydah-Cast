@@ -350,24 +350,35 @@ try {
   await step("the owner gives the listener access by email, then removes it", async () => {
     await owner.goto(`${server.url}/admin`);
     await owner.getByRole("link", { name: "Access", exact: true }).click();
-    await owner.getByLabel("Email").fill("new@example.com");
-    await owner.getByRole("button", { name: "Give access" }).click();
-    await owner.getByText("hasn't joined yet").waitFor();
+    const give = async (find, until) => {
+      await owner.goto(`${server.url}/admin/access`);
+      await owner.getByRole("link", { name: "Give access" }).click();
+      await owner.getByLabel("Find by name, email or tag").fill(find);
+      await owner.getByRole("button", { name: /^Add new@/ }).or(owner.locator(".ticks").getByRole("checkbox")).first().click();
+      await owner.getByText("1 chosen").waitFor();
+      await owner.getByLabel("Whole level").selectOption("member");
+      if (until) await owner.getByLabel("Last day").fill(until);
+      await shot(owner, "access-give");
+      await owner.getByRole("button", { name: "Continue" }).click();
+      await owner.getByText("Give access to 1 person?").waitFor();
+      await owner.getByRole("button", { name: "Give access" }).click();
+      await owner.getByRole("heading", { name: "Access you've given" }).waitFor();
+    };
+    await give("new@example.com");
+    await owner.getByText("Hasn't joined yet").waitFor();
     await listener.goto(`${server.url}/account`);
     const email = await listener.locator("main strong").first().textContent();
     assert.equal(await listener.getByRole("heading", { name: "Fonts" }).count(), 0);
-    await owner.getByLabel("Email").fill(email);
-    await owner.getByLabel("Last day").fill("2030-01-31");
-    await owner.getByRole("button", { name: "Give access" }).click();
+    await give(email, "2030-01-31");
     await owner.getByText(/until .*2030/).waitFor();
     await shot(owner, "access");
     await listener.reload();
     await listener.getByText(/given Member access until .*2030/).waitFor();
     await listener.getByRole("heading", { name: "Fonts" }).waitFor();
     await shot(listener, "access-listener");
-    await owner.getByRole("button", { name: `Remove ${email}` }).click();
+    await owner.getByRole("button", { name: "Remove Ada" }).click();
     await owner.getByRole("button", { name: "Remove access" }).click();
-    await owner.getByText("no longer has private access").waitFor();
+    await owner.getByText("no longer has this access").waitFor();
     await listener.reload();
     await listener.getByRole("heading", { name: "Your look" }).waitFor();
     assert.equal(await listener.getByRole("heading", { name: "Fonts" }).count(), 0);
@@ -468,10 +479,57 @@ try {
     await owner.getByText("Finished most").waitFor();
     await shot(owner, "dashboard");
     await owner.getByRole("link", { name: "Members", exact: true }).click();
-    await owner.getByLabel("Find by email or name").fill(email.toUpperCase());
+    await owner.getByLabel("Find by name, email or tag").fill(email.toUpperCase());
     await owner.getByText("1 person", { exact: true }).waitFor();
     await owner.getByText(/Last listened/).waitFor();
     await shot(owner, "members");
+  });
+
+  await step("the owner tags someone, and the tag opens a members' episode", async () => {
+    const title = "Starting with gratitude";
+    await owner.goto(episodeUrl.replace("/episode/", "/admin/episode/"));
+    await owner.getByLabel("Who can play it").selectOption("members");
+    await owner.getByRole("button", { name: "Save changes" }).click();
+    await owner.getByText(/^Saved/).waitFor();
+    const allowed = () => listener.evaluate((address) => fetch(address).then(async (response) => { await response.body?.cancel(); return response.status; }), episodeUrl.replace("/episode/", "/api/audio/"));
+    assert.equal(await allowed(), 402);
+
+    await owner.goto(`${server.url}/admin/groups/new`);
+    await owner.getByLabel("Name").fill("Gratitude course");
+    await owner.getByLabel(title).check();
+    await owner.getByRole("button", { name: "Save" }).click();
+    await owner.getByRole("link", { name: "Gratitude course" }).waitFor();
+
+    await owner.goto(`${server.url}/admin/tags/new`);
+    await owner.getByLabel("Name", { exact: true }).or(owner.getByLabel("NameOnly you see this.")).first().fill("Students");
+    await owner.getByLabel("Find by name, email or tag").fill("ada");
+    await owner.getByRole("checkbox", { name: /Ada/ }).check();
+    await owner.getByLabel(/Gratitude course/).check();
+    await shot(owner, "tag");
+    await owner.getByRole("button", { name: "Continue" }).click();
+    await owner.getByText("It opens 1 group for them").waitFor();
+    await owner.getByRole("button", { name: "Save tag" }).click();
+    await owner.getByText(/1 person · opens Gratitude course/).waitFor();
+    assert.equal(await allowed(), 200);
+    await listener.goto(server.url);
+    await listener.getByRole("heading", { name: "Opened for you" }).waitFor();
+
+    await owner.goto(`${server.url}/admin/segments/new`);
+    await owner.getByLabel("Name").fill("Active this month");
+    await owner.getByLabel("Listening", { exact: true }).selectOption("active");
+    await owner.getByText(/right now/).waitFor();
+    await shot(owner, "segment");
+    await owner.getByRole("button", { name: "Save", exact: true }).click();
+    await owner.getByRole("link", { name: "Active this month" }).waitFor();
+
+    await owner.goto(`${server.url}/admin/members`);
+    await owner.getByRole("link", { name: "Ada" }).click();
+    await owner.getByRole("button", { name: "Students", pressed: true }).waitFor();
+    await shot(owner, "member");
+    await owner.getByRole("button", { name: "Students" }).click();
+    await owner.getByRole("button", { name: "Students", pressed: false }).waitFor();
+    assert.equal(await allowed(), 402);
+    problems.splice(0, problems.length, ...problems.filter((line) => !line.includes("402")));
   });
 
   await step("the listener deletes their account", async () => {

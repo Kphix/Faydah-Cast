@@ -2,8 +2,9 @@
 CREATE TABLE announcements (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL CHECK (kind IN ('episodes', 'news', 'offers')),
-  audience TEXT NOT NULL CHECK (audience IN ('everyone', 'free', 'members', 'topic')),
-  topic_id TEXT REFERENCES topics (id) ON DELETE SET NULL,
+  audience TEXT NOT NULL CHECK (audience IN ('everyone', 'free', 'members', 'topic', 'tag', 'segment')),
+  -- The topic, tag or segment. If it has been deleted, the notification reaches nobody.
+  target_id TEXT,
   episode_id TEXT REFERENCES episodes (id) ON DELETE SET NULL,
   title TEXT NOT NULL,
   message TEXT NOT NULL,

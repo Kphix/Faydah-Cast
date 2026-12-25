@@ -1,8 +1,8 @@
 import { brand } from "../brand/brand";
 import type { Announcement, AnnouncementDraft, Reach } from "../shared/types";
-import { currentTiers, HAS_ACCESS } from "./access";
 import type { Bindings } from "./env";
 import { IS_LIVE } from "./episodes";
+import { matching } from "./people";
 import { type Notice, type Phone, push } from "./push";
 
 /** Cloudflare lets six outside calls run side by side. */
@@ -13,8 +13,8 @@ const TRY_AGAIN_MS = 5 * 60_000;
 const TOO_LATE_MS = 12 * 3_600_000;
 const KEEP_TRYING_SECONDS = 12 * 3600;
 
-type Who = Pick<AnnouncementDraft, "kind" | "audience" | "topicId">;
-interface Row { id: string; kind: Who["kind"]; audience: Who["audience"]; topic_id: string | null; topic: string | null; episode_id: string | null; title: string; message: string; send_at: number; status: Announcement["status"]; people: number; opened: number; waiting: number }
+type Who = Pick<AnnouncementDraft, "kind" | "audience" | "targetId">;
+interface Row { id: string; kind: Who["kind"]; audience: Who["audience"]; target_id: string | null; target: string | null; episode_id: string | null; title: string; message: string; send_at: number; status: Announcement["status"]; people: number; opened: number; waiting: number }
 
 /** The next moment a phone in this time zone may be disturbed. */
 export function wakingTime(now: number, timeZone: string): number {
@@ -32,52 +32,47 @@ const AGREED = `EXISTS (SELECT 1 FROM marketing_consents m WHERE m.user_id = p.u
   AND NOT EXISTS (SELECT 1 FROM marketing_consents later WHERE later.user_id = m.user_id AND later.purpose = m.purpose AND later.id > m.id))`;
 
 /** The phones a notification may go to. Nobody is ever included who hasn't agreed to this kind. */
-function phonesFor({ kind, audience, topicId }: Who, now: number): { from: string; values: (string | number | null)[] } {
-  const rules = [AGREED];
-  const values: (string | number | null)[] = [kind];
-  if (audience === "members" || audience === "free") {
-    rules.push(audience === "members" ? HAS_ACCESS : `NOT ${HAS_ACCESS}`);
-    values.push(now, currentTiers());
-  }
-  if (audience === "topic") {
-    rules.push("EXISTS (SELECT 1 FROM listener_topics t WHERE t.user_id = p.user_id AND t.topic_id = ?)");
-    values.push(topicId);
-    // Choosing offers by what someone likes is targeting, which they agree to separately.
-    if (kind === "offers") {
-      rules.push(AGREED);
-      values.push("targeting");
-    }
-  }
-  return { from: `FROM push_subscriptions p JOIN "user" u ON u."id" = p.user_id WHERE ${rules.join(" AND ")}`, values };
+async function phonesFor(env: Bindings, { kind, audience, targetId }: Who, now: number): Promise<{ from: string; values: (string | number)[] }> {
+  const target = targetId ?? "";
+  const { where, values } = await matching(env, {
+    find: "", activity: "", level: audience === "members" || audience === "free" ? audience : "",
+    topicId: audience === "topic" ? target : "", tagId: audience === "tag" ? target : "", segmentId: audience === "segment" ? target : "",
+  }, now);
+  // Choosing offers by what someone likes or does is targeting, which they agree to separately.
+  const targeted = kind === "offers" && ["topic", "tag", "segment"].includes(audience);
+  return {
+    from: `FROM push_subscriptions p JOIN "user" u ON u."id" = p.user_id WHERE ${AGREED} AND ${where}${targeted ? ` AND ${AGREED}` : ""}`,
+    values: [kind, ...values, ...(targeted ? ["targeting"] : [])],
+  };
 }
 
 export async function reach(env: Bindings, who: Who): Promise<Reach> {
-  const { from, values } = phonesFor(who, Date.now());
+  const { from, values } = await phonesFor(env, who, Date.now());
   const row = await env.MAIN_DB.prepare(`SELECT COUNT(DISTINCT p.user_id) AS people ${from}`).bind(...values).first<Reach>();
   return { people: row!.people };
 }
 
 export async function listAnnouncements(env: Bindings): Promise<Announcement[]> {
   const { results } = await env.MAIN_DB.prepare(
-    `SELECT a.*, t.name AS topic,
+    `SELECT a.*, COALESCE((SELECT name FROM topics WHERE id = target_id), (SELECT name FROM tags WHERE id = target_id), (SELECT name FROM segments WHERE id = target_id)) AS target,
        COUNT(DISTINCT CASE WHEN d.sent_at IS NOT NULL THEN d.user_id END) AS people,
        COUNT(DISTINCT CASE WHEN d.opened_at IS NOT NULL THEN d.user_id END) AS opened,
        COUNT(DISTINCT CASE WHEN d.claimed_at IS NULL AND d.due_at > ? THEN d.user_id END) AS waiting
-     FROM announcements a LEFT JOIN topics t ON t.id = a.topic_id LEFT JOIN announcement_deliveries d ON d.announcement_id = a.id
+     FROM announcements a LEFT JOIN announcement_deliveries d ON d.announcement_id = a.id
      GROUP BY a.id ORDER BY a.send_at DESC LIMIT 100`,
   ).bind(Date.now() - TOO_LATE_MS).all<Row>();
   return results.map((row) => ({
-    id: row.id, kind: row.kind, audience: row.audience, topicId: row.topic_id, topic: row.topic, episodeId: row.episode_id,
+    id: row.id, kind: row.kind, audience: row.audience, targetId: row.target_id, target: row.target, episodeId: row.episode_id,
     title: row.title, message: row.message, sendAt: row.send_at, status: row.status, people: row.people, opened: row.opened, waiting: row.waiting,
   }));
 }
 
 /** Works out who gets each notification that has come due, and when, letting people sleep. */
 async function start(env: Bindings, now: number): Promise<void> {
-  const { results } = await env.MAIN_DB.prepare("SELECT id, kind, audience, topic_id FROM announcements WHERE status = 'scheduled' AND send_at <= ?")
-    .bind(now).all<Pick<Row, "id" | "kind" | "audience" | "topic_id">>();
-  for (const { id, kind, audience, topic_id } of results) {
-    const { from, values } = phonesFor({ kind, audience, topicId: topic_id }, now);
+  const { results } = await env.MAIN_DB.prepare("SELECT id, kind, audience, target_id FROM announcements WHERE status = 'scheduled' AND send_at <= ?")
+    .bind(now).all<Pick<Row, "id" | "kind" | "audience" | "target_id">>();
+  for (const { id, kind, audience, target_id } of results) {
+    const { from, values } = await phonesFor(env, { kind, audience, targetId: target_id }, now);
     const { results: zones } = await env.MAIN_DB.prepare(`SELECT DISTINCT p.time_zone ${from}`).bind(...values).all<{ time_zone: string }>();
     const due = Object.fromEntries(zones.map(({ time_zone }) => [time_zone, wakingTime(now, time_zone)]));
     await env.MAIN_DB.batch([

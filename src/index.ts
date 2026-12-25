@@ -7,6 +7,7 @@ import { admin } from "./routes/admin";
 import { announcements } from "./routes/announcements";
 import { members } from "./routes/members";
 import { messages } from "./routes/messages";
+import { groups } from "./routes/groups";
 import { audio } from "./routes/audio";
 import { catalogue } from "./routes/catalogue";
 import { feedback } from "./routes/feedback";
@@ -53,6 +54,7 @@ app.route("/", invite);
 app.route("/", reflections);
 app.route("/", announcements);
 app.route("/", members);
+app.route("/", groups);
 app.route("/", messages);
 app.route("/admin", admin);
 

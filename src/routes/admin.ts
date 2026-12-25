@@ -17,7 +17,7 @@ interface ShowRow { id: string; title: string; description: string; cover_key: s
 interface EpisodeRow {
   id: string; show_id: string; title: string; number: number | null; description: string;
   status: "draft" | "published"; publish_at: number | null;
-  topic_ids: string; usual_times: number | null;
+  topic_ids: string; is_free: number; usual_times: number | null;
   bytes: number | null; duration_ms: number | null; content_type: string | null;
 }
 
@@ -27,11 +27,11 @@ const toShow = (row: ShowRow): AdminShow => ({
 
 const toEpisode = (row: EpisodeRow): AdminEpisode => ({
   id: row.id, showId: row.show_id, title: row.title, number: row.number, description: row.description,
-  status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], usualTimes: row.usual_times,
+  status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], isFree: row.is_free === 1, usualTimes: row.usual_times,
   audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type! },
 });
 
-const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at, e.usual_times,
+const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at, e.is_free, e.usual_times,
   (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids, a.bytes, a.duration_ms, a.content_type
   FROM episodes e LEFT JOIN audio_files a ON a.id = e.audio_file_id`;
 
@@ -147,8 +147,8 @@ export const admin = new Hono<AppEnv>()
     const number = body.number === null || body.number === undefined ? null : whole(body.number, "Episode number", 0, 100_000);
     const usualTimes = body.usualTimes === null || body.usualTimes === undefined ? null : whole(body.usualTimes, "Usual count", 1, 9999);
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, usual_times = ?, number = ?, description = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
-        .bind(text(body.title, "Title", 200), usualTimes, number, text(body.description, "Description", 20_000, false), body.status, publishAt, Date.now(), episode.id),
+      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, is_free = ?, usual_times = ?, number = ?, description = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
+        .bind(text(body.title, "Title", 200), body.isFree === undefined ? episode.is_free : body.isFree === true ? 1 : 0, usualTimes, number, text(body.description, "Description", 20_000, false), body.status, publishAt, Date.now(), episode.id),
       ...(body.topicIds === undefined ? [] : setTopics(c, "episode", episode.id, topicIds(body.topicIds))),
       logged(c, `Saved episode (${body.status})`, episode.id),
     ]);

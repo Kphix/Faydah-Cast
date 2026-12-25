@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { brand } from "../../brand/brand";
 import type { Library, LibraryItem, Progress } from "../../shared/types";
-import { isPaying } from "../access";
+import { mustBeOpen, OPENED, openedValues } from "../access";
 import { readyListener } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
@@ -55,7 +55,7 @@ export const listening = new Hono<AppEnv>()
 
     const episode = await liveEpisode(c.env, episodeId);
     if (!episode) fail(404, "That episode isn't here.");
-    if (!episode.isFree && !isPaying(listener)) fail(402, "This episode isn't free.");
+    await mustBeOpen(c.env, listener, episode);
 
     const now = Date.now();
     const position = Math.min(positionMs, episode.durationMs);
@@ -105,13 +105,16 @@ export const listening = new Hono<AppEnv>()
     ]);
     const lately = recent.slice(0, 50);
     const playedIds = recent.map((row) => row.episode_id);
-    const [history, saved, favourites, suggested] = await Promise.all([
+    const now = Date.now();
+    const [history, saved, favourites, suggested, opened] = await Promise.all([
       withProgress(c, listener.id, lately.map((row) => row.episode_id), lately),
       withProgress(c, listener.id, savedIds),
       withProgress(c, listener.id, favouriteIds),
       brand.features.recommended ? recommended(c.env, listener.id, playedIds, favouriteIds) : [],
+      c.env.MAIN_DB.prepare(`SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.is_free = 0 AND e.id IN (${OPENED}) ORDER BY e.publish_at DESC LIMIT 200`)
+        .bind(now, ...openedValues(listener, now)).all<EpisodeRow>().then(({ results }) => results.map(toEpisode)),
     ]);
-    const library: Library = { history, saved, favourites, reminders, recommended: suggested };
+    const library: Library = { history, saved, favourites, reminders, recommended: suggested, opened };
     return c.json(library);
   })
   .put("/:list{saved|favourites}/:episodeId", async (c) => {

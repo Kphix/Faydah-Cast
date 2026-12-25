@@ -33,13 +33,36 @@ export interface MyAccess {
   expiresAt: number | null;
 }
 
-export interface GivenAccess extends MyAccess {
+export interface Named { id: string; name: string }
+/** The paid episodes a tag or a grant opens, besides any whole level. */
+export interface Opens { groups: Named[]; episodes: Named[] }
+
+/** Access given to one or more people at once. */
+export interface Given extends Opens {
   id: string;
-  email: string;
+  tier: string | null;
+  expiresAt: number | null;
   createdAt: number;
-  /** False until someone has signed up with this email. */
-  joined: boolean;
+  /** `joined` is false until someone has signed up with that email. */
+  people: { email: string; name: string | null; joined: boolean }[];
 }
+
+export interface EpisodeChoice extends Named { showTitle: string; isFree: boolean }
+export interface EpisodeGroup extends Named { episodeIds: string[] }
+export interface Tag extends Named, Opens { people: number; expiresAt: number | null }
+
+/** An empty value means any. */
+export interface PeopleFilter {
+  find: string;
+  level: "" | "members" | "free";
+  /** Active means they listened in the last 30 days. */
+  activity: "" | "active" | "quiet" | "never";
+  tagId: string;
+  topicId: string;
+  segmentId: string;
+}
+export interface Segment extends Named { filter: PeopleFilter; people: number }
+export interface Person { id: string; email: string; name: string | null }
 
 export interface Show {
   id: string;
@@ -86,6 +109,8 @@ export interface Library {
   saved: LibraryItem[];
   reminders: Reminder[];
   recommended: Episode[];
+  /** Paid episodes the owner opened for this listener. */
+  opened: Episode[];
 }
 
 export interface Topic {
@@ -143,6 +168,8 @@ export interface AdminEpisode {
   status: "draft" | "published";
   publishAt: number | null;
   topicIds: string[];
+  /** False means only members, and people it was opened for, can play it. */
+  isFree: boolean;
   usualTimes: number | null;
   audio: { bytes: number; durationMs: number; contentType: string } | null;
 }
@@ -180,8 +207,9 @@ export interface Stats {
 /** A notification the owner writes. */
 export interface AnnouncementDraft {
   kind: "episodes" | "news" | "offers";
-  audience: "everyone" | "free" | "members" | "topic";
-  topicId: string | null;
+  audience: "everyone" | "free" | "members" | "topic" | "tag" | "segment";
+  /** Which topic, tag or segment. */
+  targetId: string | null;
   /** What a tap opens. null is the home page. */
   episodeId: string | null;
   title: string;
@@ -192,7 +220,8 @@ export interface Reach { people: number }
 
 export interface Announcement extends AnnouncementDraft, Reach {
   id: string;
-  topic: string | null;
+  /** The name of the topic, tag or segment, if it still exists. */
+  target: string | null;
   sendAt: number;
   status: "scheduled" | "sending" | "cancelled";
   opened: number;
@@ -209,10 +238,8 @@ export interface AnnouncementPage {
 }
 
 /** Someone with an account, as the owner sees them. What they write in reflections is never part of this. */
-export interface Member {
-  id: string;
-  email: string;
-  name: string | null;
+export interface Member extends Person {
+  tags: Named[];
   joinedAt: number;
   access: MyAccess | null;
   /** The rest is added up overnight. */
@@ -222,6 +249,9 @@ export interface Member {
   emailConsent: boolean;
   notifications: boolean;
 }
+
+/** One person, opened from the list. */
+export interface MemberDetail extends Member { topics: string[]; given: Given[] }
 
 export interface MemberPage { total: number; members: Member[] }
 

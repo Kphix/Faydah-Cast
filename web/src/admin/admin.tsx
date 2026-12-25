@@ -139,8 +139,8 @@ export function AdminEpisodePage({ id }: { id: string }) {
   const save = async (state: AdminEpisode["status"]) => {
     setMessage(null);
     try {
-      const { title, number, description, publishAt, topicIds, usualTimes } = form;
-      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, publishAt, topicIds, usualTimes, status: state } });
+      const { title, number, description, publishAt, topicIds, usualTimes, isFree } = form;
+      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, publishAt, topicIds, usualTimes, isFree, status: state } });
       setForm(saved);
       setMessage({ text: state === "draft" ? "Saved as a draft." : `Saved. ${status(saved)}.`, bad: false });
     } catch (problem) {
@@ -182,6 +182,7 @@ export function AdminEpisodePage({ id }: { id: string }) {
         <label>Usual count<input type="number" min={1} max={9999} value={form.usualTimes ?? ""} onInput={(event) => setForm({ ...form, usualTimes: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /><span class="meta">For audio people repeat, such as 33. Leave empty for once.</span></label>
         <label>Description<textarea rows={6} maxLength={20000} value={form.description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
         {topics && topics.length > 0 && <fieldset><legend>Topics</legend><TopicPicker topics={topics} chosen={form.topicIds} onChange={(topicIds) => setForm({ ...form, topicIds })} /></fieldset>}
+        <label>Who can play it<select value={form.isFree ? "free" : "members"} onChange={(event) => setForm({ ...form, isFree: event.currentTarget.value === "free" })}><option value="free">Everyone who signs in</option><option value="members">Members, and people you open it for</option></select></label>
         <label>Publish date<input type="datetime-local" value={localInput(form.publishAt)} onInput={(event) => setForm({ ...form, publishAt: event.currentTarget.value ? new Date(event.currentTarget.value).getTime() : null })} /><span class="meta">Leave empty to go live as soon as you publish.</span></label>
         <div class="actions">
           {live

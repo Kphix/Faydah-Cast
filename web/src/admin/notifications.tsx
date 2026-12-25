@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
-import type { Announcement, AnnouncementDraft, AnnouncementPage, Reach, Topic } from "../../../shared/types";
+import type { Announcement, AnnouncementDraft, AnnouncementPage, Named, Reach, Segment, Tag, Topic } from "../../../shared/types";
 import { api } from "../api";
 import { dayAndTime, fieldTime, hour } from "../format";
 import { Link } from "../router";
@@ -8,8 +8,8 @@ import { useApi } from "../state";
 import { Empty, Loading, Problem, useTitle } from "../ui";
 
 const KINDS: Record<AnnouncementDraft["kind"], string> = { episodes: "New episode", news: "News", offers: "Offer" };
-const AUDIENCES: Record<AnnouncementDraft["audience"], string> = { everyone: "Everyone", free: "Free listeners", members: "Members", topic: "People who like a topic" };
-const EMPTY: AnnouncementDraft = { kind: "episodes", audience: "everyone", topicId: null, episodeId: null, title: "", message: "" };
+const AUDIENCES: Record<AnnouncementDraft["audience"], string> = { everyone: "Everyone", free: "Free listeners", members: "Members", topic: "People who like a topic", tag: "People with a tag", segment: "A segment" };
+const EMPTY: AnnouncementDraft = { kind: "episodes", audience: "everyone", targetId: null, episodeId: null, title: "", message: "" };
 const people = (count: number) => (count === 1 ? "1 person" : `${count.toLocaleString()} people`);
 
 function progress({ status, sendAt, people: sent, opened, waiting }: Announcement): string {
@@ -19,7 +19,9 @@ function progress({ status, sendAt, people: sent, opened, waiting }: Announcemen
   return `${dayAndTime(sendAt)}. ${counts}${waiting > 0 ? `, waiting for ${waiting.toLocaleString()}` : ""}`;
 }
 
-function Compose({ page, topics, onSent }: { page: AnnouncementPage; topics: Topic[]; onSent: () => void }) {
+type Targets = Partial<Record<AnnouncementDraft["audience"], Named[]>>;
+
+function Compose({ page, targets, onSent }: { page: AnnouncementPage; targets: Targets; onSent: () => void }) {
   const [draft, setDraft] = useState(EMPTY);
   const [later, setLater] = useState("");
   const [timing, setTiming] = useState<"now" | "later">("now");
@@ -68,8 +70,8 @@ function Compose({ page, topics, onSent }: { page: AnnouncementPage; topics: Top
   return (
     <form class="narrow" onSubmit={check}>
       <label>What is it about?<select value={draft.kind} onChange={(event) => change({ kind: event.currentTarget.value as AnnouncementDraft["kind"] })}>{Object.entries(KINDS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><span class="meta">Only people who agreed to this kind will get it.</span></label>
-      <label>Who gets it?<select value={draft.audience} onChange={(event) => { const audience = event.currentTarget.value as AnnouncementDraft["audience"]; change({ audience, topicId: audience === "topic" ? topics[0]!.id : null }); }}>{Object.entries(AUDIENCES).filter(([id]) => id !== "topic" || topics.length > 0).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-      {draft.audience === "topic" && <label>Topic<select value={draft.topicId!} onChange={(event) => change({ topicId: event.currentTarget.value })}>{topics.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>}
+      <label>Who gets it?<select value={draft.audience} onChange={(event) => { const audience = event.currentTarget.value as AnnouncementDraft["audience"]; change({ audience, targetId: targets[audience]?.[0]?.id ?? null }); }}>{Object.entries(AUDIENCES).filter(([id]) => targets[id as AnnouncementDraft["audience"]]?.length !== 0).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+      {targets[draft.audience] && <label>Which one?<select value={draft.targetId!} onChange={(event) => change({ targetId: event.currentTarget.value })}>{targets[draft.audience]!.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>}
       <label>Title<input required maxLength={45} value={draft.title} onInput={(event) => change({ title: event.currentTarget.value })} /></label>
       <label>Message<textarea required rows={3} maxLength={140} value={draft.message} onInput={(event) => change({ message: event.currentTarget.value })} /></label>
       <label>A tap opens<select value={draft.episodeId ?? ""} onChange={(event) => change({ episodeId: event.currentTarget.value || null })}><option value="">The home page</option>{page.episodes.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}</select></label>
@@ -104,24 +106,26 @@ export function AdminNotificationsPage() {
   useTitle("Send a notification");
   const { data, error, reload } = useApi<AnnouncementPage>("/admin/announcements");
   const topics = useApi<Topic[]>("/topics");
+  const tags = useApi<Tag[]>("/admin/tags");
+  const segments = useApi<Segment[]>("/admin/segments");
   const [problem, setProblem] = useState<string | null>(null);
-  const failed = error ?? topics.error;
-  if (failed) return <Problem message={failed} retry={() => { reload(); topics.reload(); }} />;
-  if (!data || !topics.data) return <Loading />;
+  const failed = error ?? topics.error ?? tags.error ?? segments.error;
+  if (failed) return <Problem message={failed} retry={() => { reload(); topics.reload(); tags.reload(); segments.reload(); }} />;
+  if (!data || !topics.data || !tags.data || !segments.data) return <Loading />;
   const stop = (id: string) => api(`/admin/announcements/${id}/stop`, { method: "POST", body: {} }).then(() => { setProblem(null); reload(); }, (failure: Error) => setProblem(failure.message));
   return (
     <>
       <h1>Notifications</h1>
       <p>They appear on people's phones even when the app is closed.</p>
       {!data.ready && <Problem message="Notifications aren't set up yet. The app needs its notification key before anything can be sent." />}
-      <Compose page={data} topics={topics.data} onSent={reload} />
+      <Compose page={data} targets={{ topic: topics.data, tag: tags.data, segment: segments.data }} onSent={reload} />
       <header class="split"><h2>Sent and scheduled</h2><button class="quiet" onClick={reload}>Refresh</button></header>
       {problem && <Problem message={problem} />}
       {data.sent.length === 0 ? <Empty title="Nothing yet">Notifications you send will appear here.</Empty> : (
         <ul class="episodes">
           {data.sent.map((item) => (
             <li class="episode" key={item.id}>
-              <div class="about"><span class="name">{item.title}</span><p class="meta">{item.message}</p><p class="meta">{KINDS[item.kind]} · {item.audience === "topic" ? `Topic: ${item.topic ?? "removed"}` : AUDIENCES[item.audience]}</p><p class="meta">{progress(item)}</p></div>
+              <div class="about"><span class="name">{item.title}</span><p class="meta">{item.message}</p><p class="meta">{KINDS[item.kind]} · {["topic", "tag", "segment"].includes(item.audience) ? `${AUDIENCES[item.audience]}: ${item.target ?? "deleted"}` : AUDIENCES[item.audience]}</p><p class="meta">{progress(item)}</p></div>
               {(item.status === "scheduled" || (item.status === "sending" && item.waiting > 0)) && <button class="quiet" aria-label={`Stop ${item.title}`} onClick={() => stop(item.id)}>Stop</button>}
             </li>
           ))}

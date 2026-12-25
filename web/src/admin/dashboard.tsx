@@ -39,7 +39,7 @@ export function DashboardPage() {
       <dl class="figures">{figure("Signed up", accounts)}{figure("New this week", newThisWeek)}{figure("Members", withAccess)}{figure("Notifications on", reachable)}{figure("Feedback this week", feedbackThisWeek)}</dl>
       <div class="actions">
         <Link to="/admin/notifications" class="quiet">Send a notification</Link>
-        <Link to="/admin/access" class="quiet">Give access</Link>
+        <Link to="/admin/access/new" class="quiet">Give access</Link>
         <Link to="/admin/messages" class="quiet">Messages</Link>
         <Link to="/admin/feedback" class="quiet">Read feedback</Link>
       </div>

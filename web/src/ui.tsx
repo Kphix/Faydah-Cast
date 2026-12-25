@@ -84,7 +84,7 @@ export function EpisodeRow({ episode, showName = true, repeat }: { episode: Epis
       {showName && <Cover src={episode.coverUrl} title={episode.showTitle} />}
       <div class="about">
         <Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link>
-        <p class="meta">{showName ? `${episode.showTitle} · ` : episode.isInvocation ? "" : `${date(episode.publishAt)} · `}{place(episode, at)}</p>
+        <p class="meta">{showName ? `${episode.showTitle} · ` : episode.isInvocation ? "" : `${date(episode.publishAt)} · `}{place(episode, at)}{!episode.isFree && " · Members"}</p>
         {part > 0.01 && <div class="bar"><span style={{ width: `${part * 100}%` }} /></div>}
       </div>
       <PlayButton episode={episode} repeat={repeat} />

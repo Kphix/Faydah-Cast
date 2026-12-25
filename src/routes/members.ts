@@ -1,14 +1,15 @@
 import { Hono } from "hono";
-import type { Dashboard, Member, MemberPage } from "../../shared/types";
-import { currentTiers, HAS_ACCESS } from "../access";
+import type { Dashboard, Member, MemberDetail, MemberPage, Person } from "../../shared/types";
+import { currentTiers, HAS_ACCESS, listGiven } from "../access";
 import { adminOnly } from "../auth";
-import type { AppEnv } from "../env";
-import { DAY_MS } from "../util";
+import type { AppEnv, Bindings } from "../env";
+import { type Condition, matching, readFilter } from "../people";
+import { DAY_MS, fail } from "../util";
 
 const PER_PAGE = 50;
 const HAS_PHONE = "EXISTS (SELECT 1 FROM push_subscriptions WHERE user_id = p.user_id)";
 
-interface Row { id: string; email: string; display_name: string | null; created_at: number; tier: string | null; expires_at: number | null; email_consent: number | null; phone: number }
+interface Row { id: string; email: string; display_name: string | null; created_at: number; tier: string | null; expires_at: number | null; email_consent: number | null; phone: number; tags: string }
 interface Heard { user_id: string; last_active_at: number; episodes_finished: number; seconds: number }
 
 /** The people using the app, for the owner. Reflections are left out on purpose: listeners were told they are private. */
@@ -24,42 +25,55 @@ export const members = new Hono<AppEnv>()
     return c.json(row!);
   })
   .get("/admin/members", adminOnly, async (c) => {
-    const find = (c.req.query("find") ?? "").trim().toLowerCase().slice(0, 100);
     const page = Math.max(0, Math.floor(Number(c.req.query("page")) || 0));
-    const now = Date.now();
-    const rules = ["(instr(lower(u.\"email\"), ?) > 0 OR instr(lower(coalesce(p.display_name, '')), ?) > 0)"];
-    const values: (string | number)[] = [find, find];
-    const access = c.req.query("access");
-    if (access === "yes" || access === "no") {
-      rules.push(access === "yes" ? HAS_ACCESS : `NOT ${HAS_ACCESS}`);
-      values.push(now, currentTiers());
-    }
-    const from = `FROM profiles p JOIN "user" u ON u."id" = p.user_id`;
-    const where = `WHERE ${rules.join(" AND ")}`;
-    const [counted, found] = await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare(`SELECT COUNT(*) AS total ${from} ${where}`).bind(...values),
-      c.env.MAIN_DB.prepare(
-        `SELECT p.user_id AS id, u."email" AS email, p.display_name, p.created_at, given.tier, given.expires_at, ${HAS_PHONE} AS phone,
-           (SELECT m.given FROM marketing_consents m WHERE m.user_id = p.user_id AND m.purpose = 'email' ORDER BY m.id DESC LIMIT 1) AS email_consent
-         ${from} LEFT JOIN given_access given ON given.email = u."email" AND (given.expires_at IS NULL OR given.expires_at > ?) AND given.tier IN (SELECT value FROM json_each(?))
-         ${where} ORDER BY p.created_at DESC, p.user_id LIMIT ${PER_PAGE} OFFSET ?`,
-      ).bind(now, currentTiers(), ...values, page * PER_PAGE),
+    const match = await matching(c.env, readFilter(c.req.query()), Date.now());
+    const [total, found] = await Promise.all([
+      c.env.MAIN_DB.prepare(`SELECT COUNT(*) AS n ${FROM} WHERE ${match.where}`).bind(...match.values).first<{ n: number }>(),
+      readMembers(c.env, match, page),
     ]);
-    const rows = found!.results as Row[];
-    const { results: heard } = await c.env.LISTENING_DB.prepare(
-      "SELECT user_id, last_active_at, episodes_finished, free_seconds + paid_seconds AS seconds FROM listener_stats WHERE user_id IN (SELECT value FROM json_each(?))",
-    ).bind(JSON.stringify(rows.map(({ id }) => id))).all<Heard>();
-    const byId = new Map(heard.map((one) => [one.user_id, one]));
-    return c.json<MemberPage>({
-      total: (counted!.results[0] as { total: number }).total,
-      members: rows.map((row): Member => {
-        const stats = byId.get(row.id);
-        return {
-          id: row.id, email: row.email, name: row.display_name, joinedAt: row.created_at,
-          access: row.tier === null ? null : { tier: row.tier, expiresAt: row.expires_at },
-          lastActiveAt: stats?.last_active_at ?? null, minutes: Math.round((stats?.seconds ?? 0) / 60), finished: stats?.episodes_finished ?? 0,
-          emailConsent: row.email_consent === 1, notifications: row.phone === 1,
-        };
-      }),
-    });
+    return c.json<MemberPage>({ total: total!.n, members: found });
+  })
+  /** Everyone who matches, for ticking them all at once. */
+  .get("/admin/people", adminOnly, async (c) => {
+    const { where, values } = await matching(c.env, readFilter(c.req.query()), Date.now());
+    const { results } = await c.env.MAIN_DB.prepare(`SELECT p.user_id AS id, u."email" AS email, p.display_name AS name ${FROM} WHERE ${where} ORDER BY p.created_at DESC LIMIT 5000`).bind(...values).all<Person>();
+    return c.json(results);
+  })
+  .get("/admin/members/:id", adminOnly, async (c) => {
+    const id = c.req.param("id");
+    const [member] = await readMembers(c.env, { where: 'u."id" = ?', values: [id] }, 0);
+    if (!member) fail(404, "That person isn't here any more.");
+    const [{ results: topics }, given] = await Promise.all([
+      c.env.MAIN_DB.prepare("SELECT t.name FROM listener_topics l JOIN topics t ON t.id = l.topic_id WHERE l.user_id = ? ORDER BY t.name").bind(id).all<{ name: string }>(),
+      listGiven(c),
+    ]);
+    return c.json<MemberDetail>({ ...member, topics: topics.map(({ name }) => name), given: given.filter(({ people }) => people.some(({ email }) => email === member.email.toLowerCase())) });
   });
+
+const FROM = 'FROM profiles p JOIN "user" u ON u."id" = p.user_id';
+
+async function readMembers(env: Bindings, { where, values }: Condition, page: number): Promise<Member[]> {
+  const now = Date.now();
+  // Someone can hold several grants. The longest of the highest level is the one that counts.
+  const best = (column: string) => `(SELECT ${column} FROM given_access g JOIN json_each(?) level ON level.value = g.tier WHERE g.email = lower(u."email") AND (g.expires_at IS NULL OR g.expires_at > ?)
+    ORDER BY level.key DESC, g.expires_at IS NOT NULL, g.expires_at DESC LIMIT 1)`;
+  const { results: rows } = await env.MAIN_DB.prepare(
+    `SELECT p.user_id AS id, u."email" AS email, p.display_name, p.created_at, ${best("g.tier")} AS tier, ${best("g.expires_at")} AS expires_at, ${HAS_PHONE} AS phone,
+       (SELECT m.given FROM marketing_consents m WHERE m.user_id = p.user_id AND m.purpose = 'email' ORDER BY m.id DESC LIMIT 1) AS email_consent,
+       (SELECT json_group_array(json_object('id', t.id, 'name', t.name)) FROM user_tags ut JOIN tags t ON t.id = ut.tag_id WHERE ut.user_id = p.user_id) AS tags
+     ${FROM} WHERE ${where} ORDER BY p.created_at DESC, p.user_id LIMIT ${PER_PAGE} OFFSET ?`,
+  ).bind(currentTiers(), now, currentTiers(), now, ...values, page * PER_PAGE).all<Row>();
+  const { results: heard } = await env.LISTENING_DB.prepare(
+    "SELECT user_id, last_active_at, episodes_finished, free_seconds + paid_seconds AS seconds FROM listener_stats WHERE user_id IN (SELECT value FROM json_each(?))",
+  ).bind(JSON.stringify(rows.map(({ id }) => id))).all<Heard>();
+  const byId = new Map(heard.map((one) => [one.user_id, one]));
+  return rows.map((row): Member => {
+    const stats = byId.get(row.id);
+    return {
+      id: row.id, email: row.email, name: row.display_name, joinedAt: row.created_at, tags: JSON.parse(row.tags) as Member["tags"],
+      access: row.tier === null ? null : { tier: row.tier, expiresAt: row.expires_at },
+      lastActiveAt: stats?.last_active_at ?? null, minutes: Math.round((stats?.seconds ?? 0) / 60), finished: stats?.episodes_finished ?? 0,
+      emailConsent: row.email_consent === 1, notifications: row.phone === 1,
+    };
+  });
+}

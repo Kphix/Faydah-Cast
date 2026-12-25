@@ -6,9 +6,10 @@ import { useEffect } from "preact/hooks";
 import { brand } from "../../brand/brand";
 import { AdminEpisodePage, AdminShowPage, AdminShowsPage } from "./admin/admin";
 import { AdminFeedbackPage } from "./admin/feedback";
-import { AdminAccessPage } from "./admin/access";
+import { AdminAccessPage, GiveAccessPage } from "./admin/access";
 import { DashboardPage } from "./admin/dashboard";
-import { AdminMembersPage } from "./admin/members";
+import { GroupPage, GroupsPage, SegmentPage, SegmentsPage, TagPage, TagsPage } from "./admin/groups";
+import { AdminMembersPage, MemberPageFor } from "./admin/members";
 import { AdminConversationPage, AdminMessagesPage } from "./admin/messages";
 import { AdminNotificationsPage } from "./admin/notifications";
 import { AdminTabs } from "./admin/tabs";
@@ -57,6 +58,14 @@ const PAGES: [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JS
   [/^\/admin\/notifications$/, "owner", () => <AdminNotificationsPage />],
   [/^\/admin\/stats$/, "owner", () => <StatsPage />],
   [/^\/admin\/access$/, "owner", () => <AdminAccessPage />],
+  [/^\/admin\/access\/new$/, "owner", () => <GiveAccessPage />],
+  [/^\/admin\/members\/([\w-]+)$/, "owner", (id) => <MemberPageFor key={id} id={id} />],
+  [/^\/admin\/groups$/, "owner", () => <GroupsPage />],
+  [/^\/admin\/groups\/([\w-]+)$/, "owner", (id) => <GroupPage key={id} id={id} />],
+  [/^\/admin\/tags$/, "owner", () => <TagsPage />],
+  [/^\/admin\/tags\/([\w-]+)$/, "owner", (id) => <TagPage key={id} id={id} />],
+  [/^\/admin\/segments$/, "owner", () => <SegmentsPage />],
+  [/^\/admin\/segments\/([\w-]+)$/, "owner", (id) => <SegmentPage key={id} id={id} />],
   [/^\/admin\/topics$/, "owner", () => <AdminTopicsPage />],
   [/^\/admin\/feedback$/, "owner", () => <AdminFeedbackPage />],
   [/^\/admin\/show\/([\w-]+)$/, "owner", (id) => <AdminShowPage key={id} id={id} />],

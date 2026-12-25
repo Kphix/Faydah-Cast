@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { brand } from "../../brand/brand";
 import type { Reflection, Reflections } from "../../shared/types";
-import { isPaying } from "../access";
+import { isPaying, mustBeOpen } from "../access";
 import { readyListener } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { coverUrl, liveEpisode } from "../episodes";
@@ -44,7 +44,7 @@ export const reflections = new Hono<AppEnv>()
     const positionMs = whole(body.positionMs, "Position", 0, episode.durationMs + 1000);
     const message = text(body.message, "Your reflection", MAX_LENGTH, false);
     const paying = isPaying(listener);
-    if (!paying && !episode.isFree) fail(402, "This episode isn't free.");
+    await mustBeOpen(c.env, listener, episode);
     const limit = paying ? MAX_WRITTEN : freeLimit();
     const id = crypto.randomUUID();
     // Checked, added and counted together, so tapping twice can't slip past the limit.

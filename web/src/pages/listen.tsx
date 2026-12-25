@@ -45,6 +45,7 @@ export function Home() {
       {who?.hasReply && <p><AskLink /></p>}
       <Row title="You asked to be reminded" episodes={due} />
       <Row title="Keep listening" episodes={unfinished} />
+      <Row title="Opened for you" episodes={mine.opened} />
       <Row title="Recommended for you" episodes={mine.recommended} />
       <Row title="Trending this week" episodes={data.trending} />
       {data.latest.length === 0
