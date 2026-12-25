@@ -120,6 +120,15 @@ export const admin = new Hono<AppEnv>()
     ]);
     return c.json(toShow(await findShow(c, show.id)));
   })
+  .delete("/shows/:id", async (c) => {
+    const show = await findShow(c, c.req.param("id"));
+    // Checked again inside the delete, so an episode added a moment ago is never lost.
+    const { meta } = await c.env.MAIN_DB.prepare("DELETE FROM shows WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM episodes WHERE show_id = ?1)").bind(show.id).run();
+    if (meta.changes === 0) fail(409, "Delete its episodes first.");
+    await logged(c, `Deleted show: ${show.title}`, show.id).run();
+    if (show.cover_key) await c.env.MEDIA.delete(show.cover_key);
+    return c.json({ ok: true });
+  })
   .put("/shows/:id/cover", async (c) => {
     const show = await findShow(c, c.req.param("id"));
     const key = await savePicture(c, `covers/${show.id}`);
@@ -163,6 +172,21 @@ export const admin = new Hono<AppEnv>()
       logged(c, `Saved episode (${body.status})`, episode.id),
     ]);
     return c.json(toEpisode(await findEpisode(c, episode.id)));
+  })
+  .delete("/episodes/:id", async (c) => {
+    const episode = await findEpisode(c, c.req.param("id"));
+    const { results: files } = await c.env.MAIN_DB.prepare("SELECT storage_key, upload_id FROM audio_files WHERE episode_id = ?")
+      .bind(episode.id).all<{ storage_key: string; upload_id: string | null }>();
+    // Favourites, reminders, reflections and the like go with the episode. Past listening stays in the totals.
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("DELETE FROM audio_files WHERE episode_id = ?").bind(episode.id),
+      c.env.MAIN_DB.prepare("DELETE FROM episodes WHERE id = ?").bind(episode.id),
+      logged(c, `Deleted episode: ${episode.title}`, episode.id),
+    ]);
+    await c.env.MEDIA.delete([...files.map((file) => file.storage_key), ...(episode.picture_key ? [episode.picture_key] : [])]);
+    // An upload that never finished holds space until it is ended.
+    await Promise.allSettled(files.filter((file) => file.upload_id).map((file) => c.env.MEDIA.resumeMultipartUpload(file.storage_key, file.upload_id!).abort()));
+    return c.json({ ok: true });
   })
   .put("/episodes/:id/picture", async (c) => {
     const episode = await findEpisode(c, c.req.param("id"));

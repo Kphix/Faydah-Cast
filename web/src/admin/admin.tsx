@@ -1,3 +1,4 @@
+import { Delete } from "./Delete";
 import { brand } from "../../../brand/brand";
 import { useEffect, useState } from "preact/hooks";
 import type { AdminEpisode, AdminShow, Topic } from "../../../shared/types";
@@ -126,6 +127,7 @@ export function AdminShowPage({ id }: { id: string }) {
         <button class="primary">Save show</button>
         {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
       </form>
+      {data.episodes.length === 0 && <Delete busy={false} warning="This deletes the show for good." onDelete={() => api(`/admin/shows/${id}`, { method: "DELETE" }).then(() => go("/admin/shows"), (problem: Error) => setMessage({ text: problem.message, bad: true }))} />}
       <h2>Episodes</h2>
       <ul class="episodes">
         {data.episodes.map((episode) => (
@@ -237,6 +239,7 @@ export function AdminEpisodePage({ id }: { id: string }) {
         </div>
         {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
       </form>
+      {uploaded === null && <Delete busy={false} warning="This deletes the episode, its audio and its picture for good, along with everyone's reflections on it. To hide it instead, use Take down." onDelete={() => api(`/admin/episodes/${id}`, { method: "DELETE" }).then(() => go(`/admin/show/${form.showId}`), (problem: Error) => setMessage({ text: problem.message, bad: true }))} />}
     </>
   );
 }

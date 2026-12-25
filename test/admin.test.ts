@@ -92,4 +92,23 @@ describe("admin", () => {
     expect(await read()).toMatchObject({ coverUrl: null, hasPicture: false });
     expect((await env.MEDIA.list({ prefix: `pictures/${id}/` })).objects).toHaveLength(0);
   });
+
+  it("deletes an episode with everything in it, and a show only once it is empty", async () => {
+    const owner = await signIn(OWNER);
+    const listener = await signIn("bola@example.com");
+    const id = await addEpisode();
+    const { show_id: showId } = (await env.MAIN_DB.prepare("SELECT show_id FROM episodes WHERE id = ?").bind(id).first<{ show_id: string }>())!;
+    expect((await upload(owner, id, MP3)).status).toBe(200);
+    await call(`/api/admin/episodes/${id}/uploads`, { method: "POST", cookie: owner, body: { bytes: 3000, durationMs: 60_000 } });
+    expect((await env.MEDIA.list({ prefix: `audio/${id}/` })).objects).toHaveLength(1);
+
+    expect((await call(`/api/admin/episodes/${id}`, { method: "DELETE", cookie: listener })).status).toBe(403);
+    expect((await call(`/api/admin/shows/${showId}`, { method: "DELETE", cookie: owner })).status).toBe(409);
+    expect((await call(`/api/admin/episodes/${id}`, { method: "DELETE", cookie: owner })).status).toBe(200);
+    expect((await env.MEDIA.list({ prefix: `audio/${id}/` })).objects).toHaveLength(0);
+    expect((await call(`/api/audio/${id}`, { cookie: listener })).status).toBe(404);
+    expect((await call(`/api/library`, { cookie: listener })).status).toBe(200);
+    expect((await call(`/api/admin/shows/${showId}`, { method: "DELETE", cookie: owner })).status).toBe(200);
+    expect((await call(`/api/admin/shows/${showId}`, { cookie: owner })).status).toBe(404);
+  });
 });

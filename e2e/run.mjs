@@ -812,6 +812,23 @@ try {
     await shot(listener, "my-notes");
   });
 
+  await step("the owner deletes an episode, then its empty show", async () => {
+    await owner.goto(`${server.url}/admin/shows`);
+    await owner.getByLabel("New show title").fill("A mistake");
+    await owner.getByRole("button", { name: "Create show" }).click();
+    await owner.getByLabel("New episode title").fill("Wrong recording");
+    await owner.getByRole("button", { name: "Create episode" }).click();
+    await owner.getByRole("heading", { name: "Edit episode" }).waitFor();
+    await owner.getByRole("button", { name: "Delete", exact: true }).click();
+    await shot(owner, "delete-episode");
+    await owner.getByRole("button", { name: "Delete it" }).click();
+    await owner.getByRole("heading", { name: "Edit show" }).waitFor();
+    await owner.getByRole("button", { name: "Delete", exact: true }).click();
+    await owner.getByRole("button", { name: "Delete it" }).click();
+    await owner.getByLabel("New show title").waitFor();
+    assert.equal(await owner.getByText("A mistake").count(), 0);
+  });
+
   await step("the listener deletes their account", async () => {
     await listener.goto(`${server.url}/account`);
     await listener.getByRole("button", { name: "Delete account" }).click();

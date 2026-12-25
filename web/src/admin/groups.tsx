@@ -1,3 +1,4 @@
+import { Delete } from "./Delete";
 import { useEffect, useState } from "preact/hooks";
 import type { EpisodeGroup, PeopleFilter, Person, Segment, Tag, Topic } from "../../../shared/types";
 import { api } from "../api";
@@ -30,11 +31,6 @@ function useSaving(back: string) {
   return { busy, problem, run };
 }
 
-function Delete({ warning, onDelete, busy }: { warning: string; onDelete: () => void; busy: boolean }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) return <button type="button" class="quiet danger" onClick={() => setAsking(true)}>Delete</button>;
-  return <div class="problem"><p>{warning}</p><div class="actions"><button type="button" class="primary danger" disabled={busy} onClick={onDelete}>Delete it</button><button type="button" class="quiet" onClick={() => setAsking(false)}>Keep it</button></div></div>;
-}
 
 const isNew = (id: string) => id === "new";
 
