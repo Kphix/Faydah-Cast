@@ -58,7 +58,7 @@ export function PlayerBar() {
           <button class="skip" aria-label={`Forward ${FORWARD_SECONDS} seconds`} onClick={() => skip(FORWARD_SECONDS)}>+{FORWARD_SECONDS}</button>
           <MarkButton list="favourites" episode={episode} iconOnly />
         </div>
-        <PlayerReflections episode={episode} />
+        <PlayerReflections key={episode.id} episode={episode} />
         {error && <p class="problem" role="alert">{error}</p>}
       </dialog>
     </>

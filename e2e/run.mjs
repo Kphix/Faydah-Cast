@@ -123,7 +123,7 @@ try {
   await step("the listener favourites and sets a reminder", async () => {
     const sheet = listener.getByRole("dialog", { name: "Now playing" });
     await sheet.getByRole("button", { name: "Favourite" }).click();
-    assert.equal(await sheet.getByRole("button", { name: "Bookmark this moment" }).count(), 0); // Not until payments.
+    assert.equal(await sheet.getByRole("button", { name: "Reflect", exact: true }).count(), 0); // Not until payments.
     await sheet.getByRole("button", { name: "Close player" }).click();
     await listener.getByRole("button", { name: "Favourited" }).waitFor();
     await listener.getByRole("button", { name: "Remind me" }).click();
@@ -143,22 +143,34 @@ try {
     await owner.getByRole("article").getByRole("button", { name: "Pause" }).waitFor();
     await owner.getByRole("button", { name: /^Open player/ }).click();
     const sheet = owner.getByRole("dialog", { name: "Now playing" });
-    await sheet.getByRole("button", { name: "Bookmark this moment" }).click();
+    await sheet.getByRole("button", { name: "Reflect", exact: true }).click();
     await sheet.getByLabel("Your reflection").fill("Gratitude first, then the day.");
     await shot(owner, "reflect");
     await sheet.getByRole("button", { name: "Save", exact: true }).click();
-    await sheet.getByText("Gratitude first, then the day.").waitFor();
+    await sheet.getByLabel("Your reflection").waitFor({ state: "detached" });
+    await sheet.getByRole("button", { name: "1 reflection" }).waitFor();
     await sheet.getByRole("button", { name: "Pause" }).waitFor(); // Writing never stopped the audio.
     await sheet.getByRole("button", { name: "Pause" }).click();
     await sheet.getByRole("button", { name: "Close player" }).click();
-    await owner.getByRole("link", { name: "Library" }).click();
-    await owner.getByRole("link", { name: "My reflections" }).click();
+    await owner.getByRole("link", { name: "Home" }).click();
+    await owner.getByRole("navigation", { name: "Main page" }).getByRole("link", { name: "Reflections" }).click();
     const page = owner.getByRole("main");
     await page.getByLabel("Search your reflections").fill("nothing like this");
     await page.getByText("Nothing matches that.").waitFor();
     await page.getByLabel("Search your reflections").fill("GRATITUDE FIRST");
     await page.getByText("Gratitude first, then the day.").waitFor();
     await shot(owner, "reflections");
+    // Tapping the time plays that moment, and the player keeps the episode's list folded until asked.
+    await page.getByRole("button", { name: /^Play from/ }).click();
+    await owner.getByRole("button", { name: /^Open player/ }).click();
+    await sheet.getByRole("button", { name: "Pause" }).waitFor();
+    assert.equal(await sheet.getByText("Gratitude first, then the day.").count(), 0);
+    await sheet.getByRole("button", { name: "1 reflection" }).click();
+    await sheet.getByText("Gratitude first, then the day.").waitFor();
+    await owner.waitForTimeout(300);
+    await shot(owner, "reflections-in-player");
+    await sheet.getByRole("button", { name: "Pause" }).click();
+    await sheet.getByRole("button", { name: "Close player" }).click();
   });
 
   await step("the listener sends feedback", async () => {
@@ -174,6 +186,7 @@ try {
     await listener.getByRole("heading", { name: "Keep listening" }).waitFor();
     await listener.getByText("Assalamu alaikum, Ada").waitFor();
     await shot(listener, "home-listener");
+    assert.equal(await listener.getByRole("navigation", { name: "Main page" }).count(), 0); // Nor any tab for them.
     await listener.getByRole("button", { name: "Play Starting with gratitude" }).first().click();
     await listener.getByRole("button", { name: /^Open player/ }).click();
     await listener.waitForTimeout(1500);

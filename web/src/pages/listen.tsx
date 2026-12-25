@@ -4,7 +4,7 @@ import type { Episode, Home as HomeData, Show } from "../../../shared/types";
 import { date, length } from "../format";
 import { Greeting } from "../Greeting";
 import { library, MarkButton, refreshLibrary } from "../library";
-import { reflections } from "../reflections";
+import { HomeTabs } from "../reflections";
 import { ReminderRow, RemindMe } from "../reminders";
 import { Link } from "../router";
 import { me, useApi } from "../state";
@@ -35,6 +35,7 @@ export function Home() {
           <Link to="/sign-in" class="primary">Start listening</Link>
         </section>
       )}
+      <HomeTabs here="/" />
       {who && brand.features.greetings && <Greeting name={who.name} />}
       {who && <UpgradeInvite />}
       <Row title="You asked to be reminded" episodes={due} />
@@ -113,7 +114,6 @@ function Shelf({ title, episodes, empty }: { title: string; episodes: Episode[];
 export function LibraryPage() {
   useTitle("Library");
   const mine = library.use();
-  const notes = reflections.use();
   const [state, setState] = useState<{ loaded: boolean; error: string | null }>({ loaded: false, error: null });
   const load = () => void refreshLibrary().then(() => setState({ loaded: true, error: null }), (problem: Error) => setState({ loaded: false, error: problem.message }));
   useEffect(load, []);
@@ -122,7 +122,6 @@ export function LibraryPage() {
   return (
     <>
       <h1>Library</h1>
-      {notes && (notes.limit !== 0 || notes.items.length > 0) && <p><Link to="/reflections" class="quiet">My reflections</Link></p>}
       <Shelf title="Last listened" episodes={mine.history} empty="Episodes you play will show up here." />
       <Shelf title="Favourites" episodes={mine.favourites} empty="Tap Favourite on an episode you love to keep it here." />
       <Shelf title="Saved for later" episodes={mine.saved} empty="Tap Save for later on an episode to keep it here." />

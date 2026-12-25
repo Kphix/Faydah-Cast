@@ -69,7 +69,7 @@ function App() {
   const here = path.use();
   const who = me.use();
   const tab = (to: string, icon: Parameters<typeof Icon>[0]["name"], label: string) => (
-    <Link to={to} aria-current={(to === "/" ? here === "/" : here.startsWith(to)) ? "page" : undefined}><Icon name={icon} />{label}</Link>
+    <Link to={to} aria-current={(to === "/" ? here === "/" || here === "/reflections" : here.startsWith(to)) ? "page" : undefined}><Icon name={icon} />{label}</Link>
   );
   return (
     <>

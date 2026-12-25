@@ -64,6 +64,7 @@ export interface Reflection {
   episodeId: string;
   episodeTitle: string;
   showTitle: string;
+  coverUrl: string | null;
   positionMs: number;
   message: string;
   createdAt: number;

@@ -4,7 +4,7 @@ import type { Reflection, Reflections } from "../../shared/types";
 import { isPaying } from "../access";
 import { readyListener } from "../auth";
 import type { AppContext, AppEnv } from "../env";
-import { liveEpisode } from "../episodes";
+import { coverUrl, liveEpisode } from "../episodes";
 import { fail, readJson, text, whole } from "../util";
 
 /** Far more than anyone should need. It only stops the database being filled on purpose. */
@@ -14,7 +14,7 @@ const MAX_LENGTH = 5000;
 /** What a listener who does not pay may write. */
 export const freeLimit = () => (brand.features.freeReflections ? brand.freeReflections : 0);
 
-interface ReflectionRow { id: string; episode_id: string; title: string; show_title: string; position_ms: number; message: string; created_at: number }
+interface ReflectionRow { id: string; episode_id: string; title: string; show_id: string; show_title: string; cover_key: string | null; position_ms: number; message: string; created_at: number }
 
 export const reflections = new Hono<AppEnv>()
   /** Reading, changing and deleting stay open to someone who has stopped paying. Only adding is limited. */
@@ -22,7 +22,7 @@ export const reflections = new Hono<AppEnv>()
     const listener = readyListener(c);
     const written = await c.env.MAIN_DB.prepare("SELECT reflections_written AS n FROM profiles WHERE user_id = ?").bind(listener.id).first<{ n: number }>();
     const { results } = await c.env.MAIN_DB.prepare(
-      `SELECT r.id, r.episode_id, e.title, s.title AS show_title, r.position_ms, r.message, r.created_at
+      `SELECT r.id, r.episode_id, e.title, s.id AS show_id, s.title AS show_title, s.cover_key, r.position_ms, r.message, r.created_at
        FROM reflections r JOIN episodes e ON e.id = r.episode_id JOIN shows s ON s.id = e.show_id
        WHERE r.user_id = ? ORDER BY r.created_at DESC`,
     ).bind(listener.id).all<ReflectionRow>();
@@ -30,7 +30,7 @@ export const reflections = new Hono<AppEnv>()
       limit: isPaying(listener) ? null : freeLimit(),
       written: written!.n,
       items: results.map((row): Reflection => ({
-        id: row.id, episodeId: row.episode_id, episodeTitle: row.title, showTitle: row.show_title,
+        id: row.id, episodeId: row.episode_id, episodeTitle: row.title, showTitle: row.show_title, coverUrl: coverUrl(row.show_id, row.cover_key),
         positionMs: row.position_ms, message: row.message, createdAt: row.created_at,
       })),
     };
