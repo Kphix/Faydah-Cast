@@ -18,7 +18,11 @@ import { AdminTopicsPage } from "./admin/topics";
 import { StatsPage } from "./admin/stats";
 import { Account, rememberSource, SignIn, Welcome } from "./pages/account";
 import { EpisodePage, Home, LibraryPage, ShowPage } from "./pages/listen";
+import { DailyPage } from "./pages/daily";
 import { FeedbackPage } from "./pages/feedback";
+import { PrayerPage } from "./pages/prayer";
+import { QiblaPage } from "./pages/qibla";
+import { TasbihPage } from "./pages/tasbih";
 import { InvocationsPage } from "./pages/invocations";
 import { MessagesPage } from "./pages/messages";
 import { NotificationsPage } from "./pages/notifications";
@@ -29,6 +33,7 @@ import { refreshInvocations } from "./invocations";
 import { letGo } from "./repeat";
 import { refreshLibrary } from "./library";
 import { refreshOwnTags } from "./ownTags";
+import { hasDaily } from "./HomeTabs";
 import { SearchPage } from "./pages/search";
 import { startLook } from "./look";
 import { LookPage } from "./LookPanel";
@@ -38,12 +43,17 @@ import { go, Link, path } from "./router";
 import { me, refreshMe } from "./state";
 import { Empty, Icon, Loading, Logo } from "./ui";
 
-/** Each page's address, who may open it, and what it shows. */
-const PAGES: [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JSX.Element][] = [
+/** A page's address, who may open it, and what it shows. */
+type PageEntry = [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JSX.Element];
+const PAGES: PageEntry[] = [
   [/^\/$/, "anyone", () => <Home />],
   [/^\/show\/([\w-]+)$/, "anyone", (id) => <ShowPage key={id} id={id} />],
   [/^\/episode\/([\w-]+)$/, "anyone", (id) => <EpisodePage key={id} id={id} />],
   [/^\/invocations$/, "anyone", () => <InvocationsPage />],
+  ...(hasDaily ? [[/^\/daily$/, "anyone", () => <DailyPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.tasbih ? [[/^\/daily\/tasbih$/, "anyone", () => <TasbihPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.prayerTimes ? [[/^\/daily\/prayer$/, "anyone", () => <PrayerPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.qibla ? [[/^\/daily\/qibla$/, "anyone", () => <QiblaPage />]] satisfies PageEntry[] : []),
   [/^\/search$/, "anyone", () => <SearchPage />],
   [/^\/look$/, "anyone", () => <LookPage />],
   [/^\/privacy$/, "anyone", () => <Privacy />],
@@ -109,7 +119,7 @@ function App() {
   const here = path.use();
   const who = me.use();
   const tab = (to: string, icon: Parameters<typeof Icon>[0]["name"], label: string, count = 0) => (
-    <Link to={to} aria-current={(to === "/" ? here === "/" || here === "/invocations" || here === "/reflections" : here.startsWith(to)) ? "page" : undefined}><Icon name={icon} /><span>{label}{count > 0 && <span class="count" aria-label={`, ${count} new`}>{count > 99 ? "99+" : count}</span>}</span></Link>
+    <Link to={to} aria-current={(to === "/" ? here === "/" || /^\/(invocations|reflections|daily)\b/.test(here) : here.startsWith(to)) ? "page" : undefined}><Icon name={icon} /><span>{label}{count > 0 && <span class="count" aria-label={`, ${count} new`}>{count > 99 ? "99+" : count}</span>}</span></Link>
   );
   return (
     <>

@@ -193,7 +193,7 @@ try {
     await listener.getByRole("heading", { name: "Keep listening" }).waitFor();
     await listener.getByText("Assalamu Alaykoum, Ada").waitFor();
     await shot(listener, "home-listener");
-    assert.equal(await listener.getByRole("navigation", { name: "Main page" }).count(), 0); // Nor any tab for them.
+    assert.deepEqual(await listener.getByRole("navigation", { name: "Main page" }).getByRole("link").allTextContents(), ["For you", "Daily"]); // Nor any tab for reflections.
     await listener.getByRole("button", { name: "Play Starting with gratitude" }).first().click();
     await listener.getByRole("button", { name: /^Open player/ }).click();
     await listener.waitForTimeout(1500);
@@ -605,6 +605,57 @@ try {
     await main.getByRole("heading", { name: "Episodes" }).waitFor();
     assert.equal(await main.getByRole("heading", { name: "Last listened" }).count(), 0);
     await shot(listener, "library-tag");
+  });
+
+  await step("the Daily tab counts beads, and gives prayer times and the qibla", async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: "America/Edmonton", permissions: ["geolocation", "accelerometer", "gyroscope", "magnetometer"], geolocation: { latitude: 53.5461, longitude: -113.4938 } });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => problems.push(`daily: ${error.message}`));
+    page.on("console", (message) => message.type() === "error" && problems.push(`daily: ${message.text()}`));
+    const sent = [];
+    page.on("request", (request) => sent.push(request.url() + (request.postData() ?? "")));
+    await page.goto(server.url);
+    await page.getByRole("link", { name: "Daily", exact: true }).click();
+    await page.getByRole("link", { name: "Tasbih" }).click();
+    await page.getByLabel("Your own number").fill("5");
+    await page.getByRole("button", { name: "Set", exact: true }).click();
+    const beads = page.getByRole("button", { name: "Count SubhanAllah" });
+    for (let i = 0; i < 3; i++) await beads.click();
+    await page.getByText("3 of 5").waitFor();
+    await page.waitForTimeout(400);
+    await page.evaluate(() => scrollTo(0, 0));
+    await shot(page, "tasbih");
+    for (let i = 0; i < 2; i++) await beads.click();
+    await page.getByText("1 round complete").waitFor();
+    await page.getByRole("button", { name: "Undo one" }).click();
+    await page.reload();
+    await page.getByText("4 of 5").waitFor();
+
+    await page.goto(`${server.url}/daily/prayer`);
+    await page.getByLabel(/nearest large city/).fill("ibad");
+    await page.getByRole("button", { name: "Ibadan, Nigeria" }).click();
+    await page.getByRole("button", { name: "Change place" }).click();
+    await page.getByRole("button", { name: "Use my location" }).click();
+    await page.getByText("Your location").waitFor();
+    await page.getByText("Fajr").first().waitFor();
+    await page.evaluate(() => scrollTo(0, 0));
+    await shot(page, "prayer");
+
+    await page.goto(`${server.url}/daily/qibla`);
+    await page.getByText("from north, towards the north-east").waitFor();
+    await page.getByRole("button", { name: "Use the compass" }).click();
+    // A real compass reports many times a second.
+    const face = (degrees) => page.evaluate((alpha) => {
+      clearInterval(window.turning);
+      window.turning = setInterval(() => window.dispatchEvent(Object.assign(new Event("deviceorientationabsolute"), { absolute: true, alpha })), 50);
+    }, 360 - degrees);
+    await face(300);
+    await page.getByText("Turn right").waitFor();
+    await face(12); // Edmonton's qibla is about 26 degrees from true north, and its compasses read about 14 too few.
+    await page.getByText("You are facing the qibla").waitFor();
+    await shot(page, "qibla");
+    assert.deepEqual(sent.filter((what) => /53\.5|113\.4/.test(what)), [], "The place must never leave the device");
+    await context.close();
   });
 
   await step("the listener deletes their account", async () => {

@@ -251,3 +251,30 @@ button:not(:disabled):active, .primary:active, .quiet:active { filter: brightnes
   *, ::before, ::after { animation-duration: 0.01ms !important; }
   :is(button, a, .name, summary):is(:hover, :focus-visible), .shows a:hover .name { transform: none !important; }
 }
+
+/* The Daily tab. Set after the hover rules, so the whole counting area doesn't grow under a mouse. */
+.tasbih { width: 100%; margin: 16px 0 0; padding: 20px 16px; display: grid; justify-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--raised); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.tasbih:not(:disabled):is(:hover, :focus-visible) { transform: none; }
+.tasbih .phrase { font-size: 1.8rem; line-height: 1.6; color: var(--accent); }
+.tasbih .meta { font-weight: 400; }
+.beads { width: 100%; max-width: 360px; }
+.beads circle { fill: var(--accent); stroke: var(--raised); stroke-width: 1.5; transition: transform 0.35s cubic-bezier(0.3, 0, 0.3, 1); }
+.beads :is(path, line) { fill: none; stroke: var(--soft); stroke-width: 3; stroke-linecap: round; }
+.beads .passing { animation: passing 0.35s cubic-bezier(0.3, 0, 0.3, 1) both; }
+@keyframes passing { from { transform: translate(78px, 120px); } 50% { transform: translate(160px, 60px); } to { transform: translate(242px, 165px); opacity: 0; } }
+.ring { position: relative; width: 112px; display: grid; place-items: center; }
+.ring svg { width: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke: var(--line); stroke-width: 6; }
+.ring .part { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 0.2s; }
+.ring strong { position: absolute; font: 700 1.9rem var(--display); font-variant-numeric: tabular-nums; }
+.tally { text-align: center; color: var(--soft); }
+.prayers div[aria-current] { color: var(--accent); font-weight: 700; }
+.prayers div[aria-current] dt { color: inherit; }
+.prayers dd { font-variant-numeric: tabular-nums; }
+.next-prayer { font-size: 1.25rem; }
+.dial { display: block; width: min(100%, 320px); margin: 20px auto; }
+.dial circle { fill: var(--raised); stroke: var(--line); stroke-width: 3; }
+.dial text { fill: var(--soft); font: 600 15px var(--body); }
+.dial path { fill: var(--accent); }
+.dial .top { fill: var(--soft); }
+.dial.there circle { stroke: var(--accent); stroke-width: 6; }

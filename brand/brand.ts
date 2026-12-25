@@ -42,6 +42,10 @@ export const brand = {
     /** The past week's most played episodes. Hidden until enough people are listening. */
     trending: true,
     reminders: true,
+    /** Three tools in the Daily tab. Their words are in daily.ts. With all three off, the tab goes. */
+    tasbih: true,
+    prayerTimes: true,
+    qibla: true,
     feedback: true,
     /** Lets listeners ask you questions privately, and get your reply in the app. */
     questions: true,

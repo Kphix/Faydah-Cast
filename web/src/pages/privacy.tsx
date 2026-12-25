@@ -39,7 +39,14 @@ export function Privacy() {
       <h2>Cookies</h2>
       <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed, your choice of light or dark, and how you first found us.</p>
       <h2>Greetings</h2>
-      <p>The greeting on the home page uses the time and time zone your device already shows. We never ask for your location. Your time zone is sent to us only if you turn on notifications.</p>
+      <p>The greeting on the home page uses the time and time zone your device already shows. It never asks for your location. Your time zone is sent to us only if you turn on notifications.</p>
+      {(features.prayerTimes || features.qibla) && (
+        <>
+          <h2>Prayer times and qibla</h2>
+          <p>These need to know roughly where you are. You can allow your location or choose a city instead. Either way it stays on your device, where the times and direction are worked out. It is never sent to us.</p>
+        </>
+      )}
+      {features.tasbih && <><h2>Tasbih</h2><p>Your counts stay on your device. We never see them.</p></>}
       <h2>How long we keep it</h2>
       <p>We keep your information while you have an account. Deleting your account on the Account page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, tags, messages, voice messages sent only to you, feedback, notification records and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay.</p>
       <h2>Your rights</h2>

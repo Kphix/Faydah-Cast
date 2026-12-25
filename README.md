@@ -22,6 +22,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 |---|---|
 | Name, business name, contact address, welcome line, optional features | `brand/brand.ts` |
 | Greetings and compliments | `brand/greetings.ts` |
+| The Daily tab: tasbih phrases and targets, prayer time methods | `brand/daily.ts` |
 | Words in the upgrade invitation | `brand/upgrade.ts` |
 | Font pairings members can choose | `brand/fonts.ts` |
 | What the app says when it offers day, night or reading mode | `brand/looks.ts` |
@@ -85,4 +86,4 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 
 ## Licences
 
-Voice messages are turned into MP3 by `@breezystack/lamejs`, under the LGPL-3.0 licence. The fonts are under the SIL Open Font Licence.
+Voice messages are turned into MP3 by `@breezystack/lamejs`, under the LGPL-3.0 licence. The fonts are under the SIL Open Font Licence. The city list for prayer times comes from GeoNames, under CC BY 4.0.
