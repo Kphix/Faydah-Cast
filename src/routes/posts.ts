@@ -15,7 +15,7 @@ const MAX_PDF_BYTES = 50 * 1024 * 1024;
 const LONGEST = 20_000;
 /** Longer than these and phones cut a notification off. */
 const [NOTICE_TITLE, NOTICE_MESSAGE] = [45, 140];
-const KINDS = ["news", "note", "pdf"] as const;
+const KINDS = ["news", "note", "answer", "pdf"] as const;
 
 async function findPost(c: AppContext): Promise<PostRow> {
   const row = await c.env.MAIN_DB.prepare("SELECT * FROM posts WHERE id = ?").bind(c.req.param("id")).first<PostRow>();
@@ -72,7 +72,7 @@ export const posts = new Hono<AppEnv>()
     const kind = KINDS.find((one) => one === body.kind) ?? fail(400, "Choose what to share.");
     const id = crypto.randomUUID();
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("INSERT INTO posts (id, kind, title, created_at) VALUES (?, ?, ?, ?)").bind(id, kind, text(body.title, "Title", 200), Date.now()),
+      c.env.MAIN_DB.prepare("INSERT INTO posts (id, kind, title, body, created_at) VALUES (?, ?, ?, ?, ?)").bind(id, kind, text(body.title, "Title", 200), text(body.body, "Message", LONGEST, false), Date.now()),
       logged(c, `Created ${kind}`, id),
     ]);
     return c.json({ id }, 201);

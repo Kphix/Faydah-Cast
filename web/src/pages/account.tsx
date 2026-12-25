@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import { EMAIL_CONSENT, LISTENING_NOTICE, NOTICE_VERSION, TARGETING_CONSENT } from "../../../brand/wording";
 import type { Topic } from "../../../shared/types";
+import { float, setFloat } from "../Goal";
 import { api } from "../api";
 import { refreshLibrary } from "../library";
 import { refreshOwnTags } from "../ownTags";
@@ -157,6 +158,7 @@ export function Account() {
   useTitle("Account");
   const who = me.use()!;
   const beads = tasbih.use();
+  const goal = float.use();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -205,6 +207,7 @@ export function Account() {
       <label class="check"><input type="checkbox" checked={who.muted} onChange={(event) => mute(event.currentTarget.checked)} />Mute all notifications</label>
       <p class="meta">Nothing pops up on any of your devices until you turn this off. Reminders you set on episodes, and replies to your questions, come by email instead.</p>
       {brand.features.tasbih && "vibrate" in navigator && <label class="check"><input type="checkbox" checked={beads.vibrate} onChange={(event) => chooseTasbih({ vibrate: event.currentTarget.checked })} />Vibrate when I count</label>}
+      {brand.features.goal && <label class="check"><input type="checkbox" checked={!goal.off} onChange={(event) => setFloat({ off: !event.currentTarget.checked })} />Keep my goals floating on every page</label>}
       <h2>Notifications</h2>
       <p>Choose what we tell you about on this device.</p>
       <p><Link to="/notifications" class="quiet">Notifications</Link></p>
@@ -219,7 +222,7 @@ export function Account() {
       {signOut.error && <Problem message={signOut.error} />}
       {deleting && (
         <div class="problem">
-          <p>This deletes your account, favourites, saved episodes, reminders, reflections, messages, feedback and listening history for good.</p>
+          <p>This deletes your account, favourites, saved episodes, reminders, reflections, notes, goals, messages, feedback and listening history for good.</p>
           <div class="actions">
             <button class="primary danger" disabled={remove.busy} onClick={() => remove.submit()}>Delete my account</button>
             <button class="quiet" onClick={() => setDeleting(false)}>Keep it</button>

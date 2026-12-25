@@ -1,5 +1,6 @@
 import type { Episode, Progress } from "../../shared/types";
 import { api } from "./api";
+import { cheer } from "./cheer";
 import { audioUrl, holdForRepeats, letGo, type Repeat } from "./repeat";
 import { goSignIn } from "./router";
 import { me, Store } from "./state";
@@ -237,6 +238,7 @@ audio.addEventListener("pause", () => {
 audio.addEventListener("ended", () => {
   listen = null;
   startAt = 0;
+  if (player.get().repeat || player.get().episode?.isInvocation) cheer();
   // Ready to do the same again if they tap play.
   update({ rounds: 0, spent: 0, ended: true });
   audio.loop = goesRoundAgain();

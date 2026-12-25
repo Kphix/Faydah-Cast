@@ -6,7 +6,7 @@ import { Link } from "../router";
 import { refreshMe, useApi } from "../state";
 import { Empty, Loading, Problem, useTitle } from "../ui";
 
-export const KINDS: Record<Update["kind"], string> = { episode: "Episode", news: "News", note: "Note", pdf: "PDF" };
+export const KINDS: Record<Update["kind"], string> = { episode: "Episode", news: "News", note: "Note", answer: "Question and answer", pdf: "PDF" };
 
 export function UpdatesPage() {
   useTitle("What's new");

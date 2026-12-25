@@ -458,6 +458,7 @@ try {
     await listener.goto(server.url);
     await listener.getByRole("link", { name: "Ask a question" }).click();
     await listener.getByLabel("Your question").fill("When is the next episode?");
+    await listener.getByLabel(/^My question can help others/).check();
     await listener.getByRole("button", { name: "Send" }).click();
     await listener.getByText("When is the next episode?").waitFor();
     await owner.goto(`${server.url}/admin`);
@@ -730,6 +731,84 @@ try {
     assert.ok(await listener.getByLabel("Mute all notifications").isChecked());
     await listener.getByLabel("Mute all notifications").scrollIntoViewIfNeeded();
     await shot(listener, "settings");
+  });
+
+  await step("owner answers a question for everyone, without naming who asked", async () => {
+    await owner.goto(`${server.url}/admin/messages`);
+    await owner.locator(".episode .name").first().click();
+    await owner.getByText("Answer it for everyone").click();
+    await owner.getByLabel("The question, in your own words").fill("How do I begin a daily habit?");
+    await owner.getByRole("button", { name: "Next" }).click();
+    await owner.getByRole("textbox", { name: "Your answer", exact: true }).fill("Begin small, and keep to it.");
+    await shot(owner, "share-answer");
+    await owner.getByRole("checkbox", { name: /Send a notification/ }).uncheck();
+    await owner.getByRole("button", { name: "Publish" }).click();
+    await owner.getByText("Published.").waitFor();
+    await listener.goto(`${server.url}/library/answers`);
+    await listener.getByRole("link", { name: "How do I begin a daily habit?" }).click();
+    await listener.getByText("Begin small, and keep to it.").waitFor();
+    await shot(listener, "answer");
+  });
+
+  await step("the listener's goal floats, moves, shrinks to a seed and is reached", async () => {
+    await listener.goto(server.url);
+    await listener.getByRole("button", { name: "Set yourself a goal" }).click();
+    await listener.getByLabel("New goal").fill("Listen every morning this week");
+    await listener.getByRole("button", { name: "Save goal" }).click();
+    const goal = listener.getByRole("region", { name: "Your goals" });
+    await goal.getByText("Listen every morning this week").waitFor();
+    await shot(listener, "goal-open");
+    await goal.getByRole("button", { name: "Shrink your goals" }).click();
+    const seed = goal.getByRole("button", { name: /^Open your goal/ });
+    const clear = async () => {
+      const [box, tabs, bar] = [await seed.boundingBox(), await listener.getByRole("navigation", { name: "Main", exact: true }).boundingBox(), await listener.locator(".player-bar").count() ? await listener.locator(".player-bar").boundingBox() : null];
+      assert.ok(box.x >= 0 && box.y >= 0 && box.y + box.height <= Math.min(tabs.y, bar?.y ?? Infinity), "the seed covers the tabs or the player");
+      return box;
+    };
+    const before = await clear();
+    await listener.mouse.move(before.x + 28, before.y + 28);
+    await listener.mouse.down();
+    await listener.mouse.move(120, 200, { steps: 6 });
+    await listener.mouse.up();
+    const after = await clear();
+    assert.ok(Math.abs(after.x + 28 - 120) < 3 && Math.abs(after.y + 28 - 200) < 3, `dragged to ${after.x}, ${after.y}`);
+    // Dropped far below the screen, it stops above the tabs.
+    await listener.mouse.move(120, 200);
+    await listener.mouse.down();
+    await listener.mouse.move(120, 2000, { steps: 6 });
+    await listener.mouse.up();
+    await clear();
+    await seed.focus();
+    const low = await clear();
+    await listener.keyboard.press("ArrowUp");
+    assert.ok((await clear()).y < low.y);
+    await listener.goto(`${server.url}/library`);
+    await seed.waitFor();
+    await listener.waitForTimeout(300);
+    await shot(listener, "goal-seed");
+    // Four days later it opens by itself.
+    await listener.evaluate(() => localStorage.setItem("goal", JSON.stringify({ ...JSON.parse(localStorage.getItem("goal")), seenAt: Date.now() - 4 * 86400000 })));
+    await listener.reload();
+    await goal.getByRole("button", { name: /^I did it/ }).click();
+    // Shown only once the owner has approved the words in brand/encouragement.ts.
+    if (process.env.CHEER) { await listener.locator(".cheer p").first().waitFor(); await listener.waitForTimeout(400); await shot(listener, "cheer"); }
+    await goal.waitFor({ state: "detached" });
+    await listener.goto(server.url);
+    await listener.getByText("Goals reached").waitFor();
+    await listener.getByRole("heading", { name: "Your journey" }).scrollIntoViewIfNeeded();
+    await shot(listener, "journey");
+  });
+
+  await step("the listener writes a note and comments on it", async () => {
+    await listener.goto(`${server.url}/library`);
+    await listener.getByRole("link", { name: "My notes" }).click();
+    await listener.getByLabel("New note").fill("Ask about the second lesson.");
+    await listener.getByRole("button", { name: "Save note" }).click();
+    await listener.getByRole("button", { name: "Comment to yourself" }).click();
+    await listener.getByLabel("A comment to yourself").fill("It was answered on Friday.");
+    await listener.getByRole("button", { name: "Add comment" }).click();
+    await listener.locator(".own-comments").getByText("It was answered on Friday.").waitFor();
+    await shot(listener, "my-notes");
   });
 
   await step("the listener deletes their account", async () => {

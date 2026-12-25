@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { Cheer } from "./Cheer";
 import { clock } from "./format";
 import { MarkButton } from "./library";
 import { BACK_SECONDS, FORWARD_SECONDS, player, seek, setSpeed, skip, SPEEDS, stop, toggle } from "./player";
@@ -38,6 +39,7 @@ export function PlayerBar() {
       </section>
 
       <dialog class="player-sheet" ref={sheet} aria-label="Now playing">
+        <Cheer />
         <header>
           <button class="round" aria-label="Close player" onClick={() => sheet.current?.close()}><Icon name="down" /></button>
           <button class="quiet" onClick={stop}>Stop</button>

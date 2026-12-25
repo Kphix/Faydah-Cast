@@ -15,9 +15,9 @@ const PHONES = 2;
 const KEEP_TRYING_SECONDS = 24 * 3600;
 
 async function readMessages(db: D1Database, userId: string): Promise<Message[]> {
-  const { results } = await db.prepare("SELECT m.id, from_owner, message, voice_id, duration_ms, m.created_at FROM messages m LEFT JOIN voice_notes v ON v.id = m.voice_id WHERE user_id = ? ORDER BY m.id DESC LIMIT 200").bind(userId)
-    .all<{ id: number; from_owner: number; message: string; voice_id: string | null; duration_ms: number | null; created_at: number }>();
-  return results.reverse().map((row) => ({ id: row.id, fromOwner: row.from_owner === 1, message: row.message, voice: toVoice(row.voice_id, row.duration_ms), createdAt: row.created_at }));
+  const { results } = await db.prepare("SELECT m.id, from_owner, may_share, message, voice_id, duration_ms, m.created_at FROM messages m LEFT JOIN voice_notes v ON v.id = m.voice_id WHERE user_id = ? ORDER BY m.id DESC LIMIT 200").bind(userId)
+    .all<{ id: number; from_owner: number; may_share: number; message: string; voice_id: string | null; duration_ms: number | null; created_at: number }>();
+  return results.reverse().map((row) => ({ id: row.id, fromOwner: row.from_owner === 1, mayShare: row.may_share === 1, message: row.message, voice: toVoice(row.voice_id, row.duration_ms), createdAt: row.created_at }));
 }
 
 interface Row { user_id: string; email: string; name: string | null; waiting_since: number | null; blocked_at: number | null; updated_at: number | null }
@@ -45,7 +45,8 @@ export const messages = new Hono<AppEnv>()
   })
   .post("/messages", async (c) => {
     const { id } = readyListener(c);
-    const message = text((await readJson(c)).message, "Your message", LONGEST);
+    const body = await readJson(c);
+    const message = text(body.message, "Your message", LONGEST);
     const now = Date.now();
     const row = await c.env.MAIN_DB.prepare(
       "SELECT (SELECT blocked_at FROM conversations WHERE user_id = ?1) AS blocked_at, (SELECT COUNT(*) FROM messages WHERE user_id = ?1 AND from_owner = 0 AND created_at > ?2) AS today",
@@ -57,7 +58,7 @@ export const messages = new Hono<AppEnv>()
         `INSERT INTO conversations (user_id, waiting_since, updated_at) VALUES (?1, ?2, ?2)
          ON CONFLICT (user_id) DO UPDATE SET waiting_since = COALESCE(waiting_since, ?2), updated_at = ?2`,
       ).bind(id, now),
-      c.env.MAIN_DB.prepare("INSERT INTO messages (user_id, from_owner, message, created_at) VALUES (?, 0, ?, ?)").bind(id, message, now),
+      c.env.MAIN_DB.prepare("INSERT INTO messages (user_id, from_owner, message, may_share, created_at) VALUES (?, 0, ?, ?, ?)").bind(id, message, body.mayShare === true ? 1 : 0, now),
     ]);
     return c.json({ ok: true }, 201);
   })

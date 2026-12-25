@@ -39,6 +39,8 @@ export const brand = {
     one: (title: string) => `${title}. Tap to see it.`,
     more: (title: string, others: number) => `${title}, and ${others} more. Tap to see them.`,
   },
+  /** The listener's floating goal opens by itself for someone who has been away this many days. */
+  goalOpensAfterDays: 3,
   features: {
     /** Asks new listeners whether their listening may shape the offers they get. */
     targeting: true,
@@ -55,6 +57,12 @@ export const brand = {
     qibla: true,
     /** Morning adhkar, evening adhkar and salawat reminders, in the Daily tab. */
     dailyReminders: true,
+    /** A goal listeners type for themselves. It floats above every page, and shrinks to an olive seed. */
+    goal: true,
+    /** What each listener has done so far, on their home page. */
+    achievements: true,
+    /** Private notes in the Library, with comments underneath. */
+    ownNotes: true,
     feedback: true,
     /** Lets listeners ask you questions privately, and get your reply in the app. */
     questions: true,

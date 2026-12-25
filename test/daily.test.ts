@@ -12,7 +12,7 @@ const LAGOS = { name: "Lagos", latitude: 6.45, longitude: 3.39 };
 const usual: Choice = { method: "MuslimWorldLeague", laterAsr: false };
 
 describe("tasbih", () => {
-  const start: Tasbih = { phrase: "a", target: 3, count: 0, rounds: 0, vibrate: false, days: {} };
+  const start: Tasbih = { phrase: "a", target: 3, count: 0, rounds: 0, total: 0, vibrate: false, days: {} };
   const noon = new Date(2026, 11, 25, 12);
   const tap = (state: Tasbih, times: number, now = noon) => Array.from({ length: times }).reduce<Tasbih>((one) => counted(one, now), state);
 

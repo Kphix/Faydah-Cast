@@ -8,7 +8,7 @@ import { useApi } from "../state";
 import { Cover, Empty, Loading, Problem, useTitle } from "../ui";
 import { NewItem } from "./admin";
 
-const ABOUT = { news: "News: a short announcement, shown in What's new", note: "Note: something to read, kept in the Library too", pdf: "PDF: a book or handout to read or download" };
+const ABOUT = { news: "News: a short announcement, shown in What's new", note: "Note: something to read, kept in the Library too", answer: "Question and answer: a question you were asked, answered for everyone and kept in the Library", pdf: "PDF: a book or handout to read or download" };
 
 export function AdminPostsPage() {
   useTitle("Share something");
@@ -21,7 +21,7 @@ export function AdminPostsPage() {
         <legend>What is it?</legend>
         {(Object.keys(ABOUT) as AdminPost["kind"][]).map((one) => <label class="check" key={one}><input type="radio" name="kind" checked={kind === one} onChange={() => setKind(one)} />{ABOUT[one]}</label>)}
       </fieldset>
-      <NewItem label="Title" button="Next" create={async (title) => {
+      <NewItem label={kind === "answer" ? "The question, in your own words" : "Title"} button="Next" create={async (title) => {
         const { id } = await api<{ id: string }>("/admin/posts", { method: "POST", body: { kind, title } });
         go(`/admin/post/${id}`);
       }} />
@@ -41,7 +41,7 @@ export function AdminPostPage({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
-  useEffect(() => { if (data) setPost(data); }, [data]);
+  useEffect(() => { if (data) { setPost(data); setNotify(data.kind === "answer"); } }, [data]);
   useTitle(data?.title);
   if (error) return <Problem message={error} retry={reload} />;
   if (!post) return <Loading />;
@@ -80,13 +80,14 @@ export function AdminPostPage({ id }: { id: string }) {
     }
   });
   const isPdf = post.kind === "pdf";
+  const isAnswer = post.kind === "answer";
   const draft = post.publishedAt === null;
   return (
     <>
       <p><Link to="/admin/posts">Share something</Link></p>
       <form class="stack" onSubmit={(event) => { event.preventDefault(); void save(true); }}>
         <h1>{KINDS[post.kind]}</h1>
-        <label>Title<input required maxLength={200} dir="auto" value={post.title} onInput={(event) => setPost({ ...post, title: event.currentTarget.value })} /></label>
+        <label>{isAnswer ? "The question, in your own words" : "Title"}<input required maxLength={200} dir="auto" value={post.title} onInput={(event) => setPost({ ...post, title: event.currentTarget.value })} />{isAnswer && <span class="meta">Leave out names, and anything that could show who asked. Check your answer for the same.</span>}</label>
         {isPdf && (
           <>
             <label>PDF file<input type="file" accept="application/pdf" disabled={busy} onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void addPdf(file); }} /><span class="meta">{post.bytes === null ? "Up to 50 MB." : `${megabytes(post.bytes)} uploaded. Choose another to replace it.`}</span></label>
@@ -96,7 +97,7 @@ export function AdminPostPage({ id }: { id: string }) {
             </div>
           </>
         )}
-        <label>{isPdf ? "About it" : "Message"}<textarea rows={isPdf ? 4 : 10} required={!isPdf} maxLength={20000} dir="auto" value={post.body} onInput={(event) => setPost({ ...post, body: event.currentTarget.value })} /></label>
+        <label>{isPdf ? "About it" : isAnswer ? "Your answer" : "Message"}<textarea rows={isPdf ? 4 : 10} required={!isPdf} maxLength={20000} dir="auto" value={post.body} onInput={(event) => setPost({ ...post, body: event.currentTarget.value })} /></label>
         <fieldset>
           <legend>Who can open it?</legend>
           <label class="check"><input type="radio" name="who" checked={post.isFree} onChange={() => setPost({ ...post, isFree: true })} />Everyone who signs in</label>

@@ -1,24 +1,27 @@
 import { useState } from "preact/hooks";
+import { brand } from "../../../brand/brand";
 import type { Episode, Post, Show, Shelves } from "../../../shared/types";
 import { date } from "../format";
 import { Link } from "../router";
 import { useApi } from "../state";
 import { Cover, Empty, EpisodeRow, Loading, Problem, useTitle } from "../ui";
 
-const PARTS = { shows: "Shows", audiobooks: "Audiobooks", books: "Books", notes: "Notes" };
+const PARTS = { shows: "Shows", audiobooks: "Audiobooks", books: "Books", notes: "Notes", answers: "Questions" };
 type Part = keyof typeof PARTS;
+const POSTS = { books: "pdf", notes: "note", answers: "answer" } as const;
 
 const inPart = ({ shows, posts }: Shelves, part: Part): (Show | Post)[] =>
-  part === "shows" ? shows.filter((show) => !show.isAudiobook) : part === "audiobooks" ? shows.filter((show) => show.isAudiobook) : posts.filter(({ kind }) => kind === (part === "books" ? "pdf" : "note"));
+  part === "shows" ? shows.filter((show) => !show.isAudiobook) : part === "audiobooks" ? shows.filter((show) => show.isAudiobook) : posts.filter(({ kind }) => kind === POSTS[part]);
 
 /** The parts of the Library. One with nothing in it has no tab. */
-export function LibraryTabs({ here }: { here: "mine" | Part }) {
+export function LibraryTabs({ here }: { here: "mine" | "my-notes" | Part }) {
   const { data } = useApi<Shelves>("/browse");
   const parts = (Object.keys(PARTS) as Part[]).filter((part) => part === here || (data && inPart(data, part).length > 0));
-  if (parts.length === 0) return null;
+  if (parts.length === 0 && !brand.features.ownNotes) return null;
   return (
     <div class="chips" role="navigation" aria-label="Library">
       <Link to="/library" class="chip" aria-current={here === "mine" ? "page" : undefined}>Yours</Link>
+      {brand.features.ownNotes && <Link to="/library/my-notes" class="chip" aria-current={here === "my-notes" ? "page" : undefined}>My notes</Link>}
       {parts.map((part) => <Link key={part} to={`/library/${part}`} class="chip" aria-current={part === here ? "page" : undefined}>{PARTS[part]}</Link>)}
     </div>
   );
@@ -49,7 +52,7 @@ export function BrowsePage({ part }: { part: Part }) {
       <LibraryTabs here={part} />
       {things.length === 0 ? <Empty title="Nothing here yet">Look again soon.</Empty>
         : part === "books" ? <ul class="shows books">{(things as Post[]).map((book) => <li key={book.id}><Link to={`/post/${book.id}`}><Cover src={book.coverUrl} title={book.title} class="page" /><span class="name">{book.title}</span></Link>{!book.isFree && <p class="meta">Members</p>}</li>)}</ul>
-        : part === "notes" ? <ul class="episodes">{(things as Post[]).map((note) => <li class="episode" key={note.id}><div class="about"><Link to={`/post/${note.id}`} class="name">{note.title}</Link><p class="meta">{date(note.publishedAt!)}{!note.isFree && " · Members"}</p></div></li>)}</ul>
+        : part === "notes" || part === "answers" ? <ul class="episodes">{(things as Post[]).map((note) => <li class="episode" key={note.id}><div class="about"><Link to={`/post/${note.id}`} class="name">{note.title}</Link><p class="meta">{date(note.publishedAt!)}{!note.isFree && " · Members"}</p></div></li>)}</ul>
         : (things as Show[]).map((show) => <Drawer key={show.id} show={show} />)}
     </>
   );

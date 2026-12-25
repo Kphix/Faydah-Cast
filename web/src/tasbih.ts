@@ -1,4 +1,5 @@
 import { daily } from "../../brand/daily";
+import { cheer } from "./cheer";
 import { Store } from "./state";
 
 export const MAX_TARGET = 10_000;
@@ -11,13 +12,15 @@ export interface Tasbih {
   /** How far into the current round. */
   count: number;
   rounds: number;
+  /** Every bead ever counted here. The days below only go back so far. */
+  total: number;
   vibrate: boolean;
   /** What was counted each day, by phrase, newest day last. */
   days: Record<string, Record<string, number>>;
 }
 
 const KEY = "tasbih";
-const FRESH: Tasbih = { phrase: daily.tasbih.phrases[0]!.id, target: daily.tasbih.targets[0]!, count: 0, rounds: 0, vibrate: true, days: {} };
+const FRESH: Tasbih = { phrase: daily.tasbih.phrases[0]!.id, target: daily.tasbih.targets[0]!, count: 0, rounds: 0, total: 0, vibrate: true, days: {} };
 
 function read(): Tasbih {
   const kept = localStorage.getItem(KEY);
@@ -40,7 +43,7 @@ export function counted(state: Tasbih, now: Date): Tasbih {
   const day = localDay(now);
   const today = { ...state.days[day], [state.phrase]: (state.days[day]?.[state.phrase] ?? 0) + 1 };
   const days = Object.fromEntries(Object.entries({ ...state.days, [day]: today }).sort(([a], [b]) => a.localeCompare(b)).slice(-KEEP_DAYS));
-  return { ...state, count, rounds: state.rounds + (count === state.target ? 1 : 0), days };
+  return { ...state, count, rounds: state.rounds + (count === state.target ? 1 : 0), total: state.total + 1, days };
 }
 
 /** Takes back the last tap, for when a finger slips. */
@@ -49,12 +52,13 @@ export function undone(state: Tasbih, now: Date): Tasbih {
   const day = localDay(now);
   const before = state.days[day]?.[state.phrase] ?? 0;
   const days = before > 0 ? { ...state.days, [day]: { ...state.days[day], [state.phrase]: before - 1 } } : state.days;
-  return { ...state, count: state.count - 1, rounds: state.rounds - (state.count === state.target ? 1 : 0), days };
+  return { ...state, count: state.count - 1, rounds: state.rounds - (state.count === state.target ? 1 : 0), total: Math.max(0, state.total - 1), days };
 }
 
 export function count() {
   const state = counted(tasbih.get(), new Date());
   save(state);
+  if (state.count === state.target) cheer();
   // Android only. iPhones don't let web apps vibrate.
   if (state.vibrate) navigator.vibrate?.(state.count === state.target ? [60, 60, 60] : 15);
 }

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { brand } from "../../../brand/brand";
 import type { PostPage as Post } from "../../../shared/types";
 import { date } from "../format";
 import type { Pdf } from "../pdf";
 import { goSignIn, Link } from "../router";
-import { useApi } from "../state";
+import { PostComments } from "../OwnComments";
+import { me, useApi } from "../state";
 import { Cover, Loading, Problem, useTitle } from "../ui";
 
 /** Reads a PDF inside the app, because phones can't show one in a page by themselves. */
@@ -45,6 +47,7 @@ function Reader({ url, title }: { url: string; title: string }) {
 
 export function PostPage({ id }: { id: string }) {
   const { data: post, error, reload } = useApi<Post>(`/posts/${id}`);
+  const who = me.use();
   const [reading, setReading] = useState(false);
   useTitle(post?.title);
   if (error) return <Problem message={error} retry={reload} />;
@@ -68,6 +71,7 @@ export function PostPage({ id }: { id: string }) {
           {reading && <Reader url={file} title={post.title} />}
         </>
       )}
+      {who?.ready && !post.locked && post.publishedAt !== null && brand.features.ownNotes && <PostComments id={id} />}
       <p><Link to="/updates">What's new</Link></p>
     </article>
   );

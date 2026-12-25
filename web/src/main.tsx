@@ -29,6 +29,7 @@ import { MessagesPage } from "./pages/messages";
 import { NotificationsPage } from "./pages/notifications";
 import { countOpening, refreshPhone } from "./notify";
 import { BrowsePage } from "./pages/browse";
+import { OwnNotesPage } from "./pages/ownNotes";
 import { PostPage } from "./pages/post";
 import { UpdatesPage } from "./pages/updates";
 import { Privacy } from "./pages/privacy";
@@ -37,6 +38,8 @@ import { refreshInvocations } from "./invocations";
 import { letGo } from "./repeat";
 import { refreshLibrary } from "./library";
 import { refreshOwnTags } from "./ownTags";
+import { Cheer } from "./Cheer";
+import { cameBack, FloatingGoal } from "./Goal";
 import { hasDaily } from "./HomeTabs";
 import { SearchPage } from "./pages/search";
 import { startLook } from "./look";
@@ -63,7 +66,8 @@ const PAGES: PageEntry[] = [
   [/^\/privacy$/, "anyone", () => <Privacy />],
   [/^\/sign-in$/, "anyone", () => <SignIn />],
   [/^\/library$/, "listener", () => <LibraryPage />],
-  [/^\/library\/(shows|audiobooks|books|notes)$/, "listener", (part) => <BrowsePage key={part} part={part as Parameters<typeof BrowsePage>[0]["part"]} />],
+  [/^\/library\/(shows|audiobooks|books|notes|answers)$/, "listener", (part) => <BrowsePage key={part} part={part as Parameters<typeof BrowsePage>[0]["part"]} />],
+  ...(brand.features.ownNotes ? [[/^\/library\/my-notes$/, "listener", () => <OwnNotesPage />]] satisfies PageEntry[] : []),
   [/^\/updates$/, "listener", () => <UpdatesPage />],
   [/^\/post\/([\w-]+)$/, "anyone", (id) => <PostPage key={id} id={id} />],
   [/^\/account$/, "listener", () => <Account />],
@@ -141,11 +145,14 @@ function App() {
       </nav>
       <main><Page /></main>
       <PlayerBar />
+      <FloatingGoal />
+      <Cheer />
     </>
   );
 }
 
 startLook();
+cameBack();
 if (new URLSearchParams(location.search).has("n")) history.replaceState(null, "", countOpening(location.href));
 rememberSource();
 render(<App />, document.getElementById("app")!);
@@ -156,6 +163,7 @@ refreshInvocations().catch((error) => console.warn("Invocations not loaded:", er
 void letGo(); // A track held for repeating last time, if the app was closed part-way.
 document.addEventListener("visibilitychange", () => {
   // Another device may have moved on since this one was last looked at.
+  if (document.visibilityState === "visible") cameBack();
   if (document.visibilityState === "visible" && me.get()) Promise.all([refreshProgress(), refreshMe()]).catch((error) => console.warn("Not refreshed:", error));
 });
 if ("serviceWorker" in navigator && import.meta.env.PROD) {

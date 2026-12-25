@@ -7,6 +7,7 @@ import { Recorder } from "./recorder";
 import { Thread } from "../pages/messages";
 import { go, Link } from "../router";
 import { me, refreshMe, useApi } from "../state";
+import { NewItem } from "./admin";
 import { Empty, Loading, Problem, useTitle } from "../ui";
 
 export function AdminMessagesPage() {
@@ -58,6 +59,8 @@ export function AdminConversationPage({ id }: { id: string }) {
     event.preventDefault();
     void run(async () => { await api(`/admin/messages/${id}`, { method: "POST", body: { message: reply } }); setReply(""); });
   };
+  const answer = data.messages.findLast((item) => item.fromOwner && item.message)?.message ?? "";
+  const mayShare = data.messages.some((item) => item.mayShare);
   return (
     <div class="narrow">
       <p><Link to="/admin/messages">All messages</Link></p>
@@ -74,6 +77,16 @@ export function AdminConversationPage({ id }: { id: string }) {
         </div>
       </form>
       <details class="reply-voice"><summary>Reply with your voice</summary><Recorder sendLabel="Send" onSend={async (voiceId) => { await api(`/admin/messages/${id}`, { method: "POST", body: { message: "", voiceId } }); reload(); await refreshMe(); }} /></details>
+      {mayShare && (
+        <details>
+          <summary>Answer it for everyone</summary>
+          <p>They agreed to this, without their name. Write the question again in your own words. You can change your answer before anyone sees it, and it keeps no link to who asked.</p>
+          <NewItem label="The question, in your own words" button="Next" create={async (title) => {
+            const { id: post } = await api<{ id: string }>("/admin/posts", { method: "POST", body: { kind: "answer", title, body: answer } });
+            go(`/admin/post/${post}`);
+          }} />
+        </details>
+      )}
       <p class="meta">{data.blocked ? "They're blocked, so they can't send you messages. They can still listen." : "They'll be told when you reply. Blocking stops their messages, but they can still listen."}</p>
       {problem && <Problem message={problem} />}
     </div>

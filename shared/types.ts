@@ -23,6 +23,8 @@ export interface Me {
   updates: number;
   /** They have turned every notification off for now. */
   muted: boolean;
+  /** What they are working towards, in their own words. Only they ever see these. */
+  goals: Goal[];
   /** The owner has answered their question and they haven't opened it. */
   hasReply: boolean;
   /** For the owner only: how many new listeners and unanswered questions there are. Always 0 for anyone else. */
@@ -80,7 +82,7 @@ export interface Show {
 export interface Post {
   id: string;
   /** "news" only shows in What's new. The others also stay in the Library. */
-  kind: "news" | "note" | "pdf";
+  kind: "news" | "note" | "answer" | "pdf";
   title: string;
   isFree: boolean;
   coverUrl: string | null;
@@ -94,6 +96,13 @@ export interface Shelves { shows: Show[]; posts: Post[] }
 
 /** A line in What's new. detail is the show's name, for an episode. */
 export interface Update { kind: Post["kind"] | "episode"; id: string; title: string; detail: string; isFree: boolean; at: number; unread: boolean }
+
+/** What a listener has done so far, for their own eyes. */
+export interface Achievements { seconds: number; finished: number; goals: number }
+
+export interface Goal { id: string; message: string }
+export interface OwnComment { id: string; message: string; createdAt: number }
+export interface OwnNote extends OwnComment { comments: OwnComment[] }
 
 /** One a listener switched on. minute is counted from midnight where they are. */
 export interface DailyReminder { kind: string; minute: number }
@@ -293,7 +302,8 @@ export interface Dashboard { accounts: number; newThisWeek: number; withAccess: 
 
 /** A recording from the owner. */
 export interface Voice { id: string; durationMs: number }
-export interface Message { id: number; fromOwner: boolean; message: string; voice: Voice | null; createdAt: number }
+/** mayShare: whoever asked agreed to an answer for everyone, without their name. */
+export interface Message { id: number; fromOwner: boolean; mayShare: boolean; message: string; voice: Voice | null; createdAt: number }
 export interface MyMessages {
   messages: Message[];
   blocked: boolean;

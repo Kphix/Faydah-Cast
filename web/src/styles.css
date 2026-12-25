@@ -301,3 +301,30 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 [aria-label="Library"].chips { margin: 12px 0 16px; }
 /* Four tabs and three buttons don't fit side by side on a phone. */
 @media (max-width: 640px) { .hometop { flex-wrap: wrap; } .hometop .tabs { order: 1; flex-basis: 100%; } }
+
+/* The floating goal, encouragement and a listener's own notes */
+.goal { position: fixed; z-index: 1; }
+.goal.open { width: min(320px, 100vw - 16px); padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); }
+.goal header { display: flex; align-items: center; justify-content: space-between; }
+.goal li { display: flex; align-items: center; gap: 4px; margin: 0 -8px; }
+.goal .tick { width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 50%; }
+.goal li .round:last-child { color: var(--soft); }
+.goal > .actions, .goal form .actions { justify-content: flex-start; }
+.goal .actions { margin: 12px 0 4px; }
+.goal label { margin: 0; }
+.seed { width: 56px; height: 56px; padding: 0; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.seed svg { width: 52px; height: 52px; transform: rotate(28deg); filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.3)); pointer-events: none; }
+.seed path { fill: var(--accent); }
+.seed .line { fill: none; stroke: var(--on-accent); stroke-width: 1.6; stroke-linecap: round; opacity: 0.6; }
+.cheer { position: fixed; z-index: 3; inset: calc(12px + env(safe-area-inset-top)) 16px auto; margin: 0 auto; max-width: 460px; }
+.cheer:not(:empty) { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px 10px 18px; border-radius: 16px; background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 24px rgb(0 0 0 / 0.2); animation: arrive 0.3s ease-out; }
+.cheer p { margin: 0; font-weight: 600; }
+.cheer .opens { font-size: 1.2rem; text-align: left; }
+.cheer .closes { font-weight: 400; font-size: 0.875rem; }
+.cheer .round { color: inherit; }
+@keyframes arrive { from { transform: translateY(-20px); opacity: 0; } }
+@media (min-width: 720px) { .cheer { top: calc(var(--nav) + 12px); } }
+.own-note { border-bottom: 1px solid var(--line); padding: 16px 0; }
+.own-comments ul { margin: 8px 0; padding-inline-start: 16px; border-inline-start: 3px solid var(--line); }
+.own-comments li { padding: 6px 0; }
+.own-comments li .actions { margin: 0; align-items: center; }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import type { Episode, Home as HomeData, Show } from "../../../shared/types";
 import { date, length } from "../format";
+import { Journey } from "../Goal";
 import { Greeting } from "../Greeting";
 import { library, MarkButton, refreshLibrary } from "../library";
 import { LibraryTabs } from "./browse";
@@ -51,6 +52,7 @@ export function Home() {
       <Row title="Opened for you" episodes={mine.opened} />
       <Row title="Recommended for you" episodes={mine.recommended} />
       <Row title="Trending this week" episodes={data.trending} />
+      {who?.ready && <Journey />}
       {data.latest.length === 0
         ? <Empty title="No episodes yet">New episodes will appear here as soon as they're published.</Empty>
         : <Row title="Latest" episodes={data.latest} />}

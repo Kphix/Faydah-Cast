@@ -1,9 +1,9 @@
--- What the owner shares besides episodes. "news" only shows in What's new. Notes and PDFs also stay in the Library.
+-- What the owner shares besides episodes. "news" only shows in What's new. Notes, answers and PDFs also stay in the Library.
 CREATE TABLE posts (
   id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('news', 'note', 'pdf')),
+  kind TEXT NOT NULL CHECK (kind IN ('news', 'note', 'answer', 'pdf')),
   title TEXT NOT NULL,
-  -- The words of a note, or a few lines about a PDF.
+  -- The words of a note, the answer to the question in the title, or a few lines about a PDF.
   body TEXT NOT NULL DEFAULT '',
   is_free INTEGER NOT NULL DEFAULT 1 CHECK (is_free IN (0, 1)),
   file_key TEXT,

@@ -13,7 +13,7 @@ export function Thread({ messages, mine, them }: { messages: Message[]; mine: "o
     <ol class="thread">
       {messages.map((item) => {
         const own = item.fromOwner === (mine === "owner");
-        return <li key={item.id} class={own ? "own-message" : undefined}>{item.voice && <VoicePlayer voice={item.voice} label={`Voice message, ${dayAndTime(item.createdAt)}`} />}{item.message && <p class="prose">{item.message}</p>}<p class="meta">{own ? "You" : them} · {dayAndTime(item.createdAt)}</p></li>;
+        return <li key={item.id} class={own ? "own-message" : undefined}>{item.voice && <VoicePlayer voice={item.voice} label={`Voice message, ${dayAndTime(item.createdAt)}`} />}{item.message && <p class="prose">{item.message}</p>}<p class="meta">{own ? "You" : them} · {dayAndTime(item.createdAt)}{item.mayShare && " · May be answered for everyone, without the name"}</p></li>;
       })}
     </ol>
   );
@@ -22,6 +22,7 @@ export function Thread({ messages, mine, them }: { messages: Message[]; mine: "o
 export function MessagesPage() {
   const { data, error, reload } = useApi<MyMessages>("/messages");
   const [message, setMessage] = useState("");
+  const [mayShare, setMayShare] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const begun = (data?.messages.length ?? 0) > 0;
@@ -41,8 +42,9 @@ export function MessagesPage() {
     setBusy(true);
     setProblem(null);
     try {
-      await api("/messages", { method: "POST", body: { message } });
+      await api("/messages", { method: "POST", body: { message, mayShare } });
       setMessage("");
+      setMayShare(false);
       reload();
     } catch (failure) {
       setProblem((failure as Error).message);
@@ -64,6 +66,7 @@ export function MessagesPage() {
       {data.blocked ? <p>You can't send messages here any more.</p> : (
         <form onSubmit={send}>
           <label>{begun ? "Write another message" : "Your question"}<textarea rows={4} required maxLength={1000} value={message} onInput={(event) => setMessage(event.currentTarget.value)} /></label>
+          <label class="check"><input type="checkbox" checked={mayShare} onChange={(event) => setMayShare(event.currentTarget.checked)} />My question can help others. The publisher may answer it for everyone, without my name.</label>
           <button class="primary" disabled={busy}>{busy ? "Sending" : "Send"}</button>
         </form>
       )}
