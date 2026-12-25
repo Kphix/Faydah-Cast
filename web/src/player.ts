@@ -238,7 +238,7 @@ audio.addEventListener("pause", () => {
 audio.addEventListener("ended", () => {
   listen = null;
   startAt = 0;
-  if (player.get().repeat || player.get().episode?.isInvocation) cheer();
+  cheer(player.get().episode?.isInvocation ? "dhikr" : "done");
   // Ready to do the same again if they tap play.
   update({ rounds: 0, spent: 0, ended: true });
   audio.loop = goesRoundAgain();

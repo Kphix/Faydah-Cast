@@ -126,7 +126,7 @@ export function FloatingGoal() {
           <ul>
             {goals.map(({ id, message }) => (
               <li key={id}>
-                <button class="round" aria-label={`I did it: ${message}`} title="I did it" onClick={() => change(api(`/me/goals/${id}/reached`, { method: "POST", body: {} }), cheer)}><span class="tick" /></button>
+                <button class="round" aria-label={`I did it: ${message}`} title="I did it" onClick={() => change(api(`/me/goals/${id}/reached`, { method: "POST", body: {} }), () => cheer("done"))}><span class="tick" /></button>
                 <span class="about" dir="auto">{message}</span>
                 <button class="round" aria-label={`Remove goal: ${message}`} title="Remove" onClick={() => change(api(`/me/goals/${id}`, { method: "DELETE" }))}><Icon name="close" size={18} /></button>
               </li>

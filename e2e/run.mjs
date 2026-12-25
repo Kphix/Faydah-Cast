@@ -790,8 +790,9 @@ try {
     await listener.evaluate(() => localStorage.setItem("goal", JSON.stringify({ ...JSON.parse(localStorage.getItem("goal")), seenAt: Date.now() - 4 * 86400000 })));
     await listener.reload();
     await goal.getByRole("button", { name: /^I did it/ }).click();
-    // Shown only once the owner has approved the words in brand/encouragement.ts.
-    if (process.env.CHEER) { await listener.locator(".cheer p").first().waitFor(); await listener.waitForTimeout(400); await shot(listener, "cheer"); }
+    await listener.locator(".cheer").last().getByText("One more good thing in your day.").or(listener.locator(".cheer").last().getByText(/You did it again|Small and steady/)).waitFor();
+    await listener.waitForTimeout(400);
+    await shot(listener, "cheer");
     await goal.waitFor({ state: "detached" });
     await listener.goto(server.url);
     await listener.getByText("Goals reached").waitFor();

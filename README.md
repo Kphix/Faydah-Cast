@@ -24,7 +24,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Greetings and compliments | `brand/greetings.ts` |
 | The Daily tab: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
 | The reminder for someone who has been away | `away` in `brand/brand.ts` |
-| Encouraging words after a count or a goal, off until you approve them | `brand/encouragement.ts` |
+| Encouraging words after a count, a dhikr session, an episode or a goal | `brand/encouragement.ts` |
 | Words in the upgrade invitation | `brand/upgrade.ts` |
 | Font pairings members can choose | `brand/fonts.ts` |
 | What the app says when it offers day, night or reading mode | `brand/looks.ts` |

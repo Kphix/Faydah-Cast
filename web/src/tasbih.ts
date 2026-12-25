@@ -58,7 +58,7 @@ export function undone(state: Tasbih, now: Date): Tasbih {
 export function count() {
   const state = counted(tasbih.get(), new Date());
   save(state);
-  if (state.count === state.target) cheer();
+  if (state.count === state.target) cheer("dhikr");
   // Android only. iPhones don't let web apps vibrate.
   if (state.vibrate) navigator.vibrate?.(state.count === state.target ? [60, 60, 60] : 15);
 }
