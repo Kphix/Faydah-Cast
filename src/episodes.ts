@@ -1,0 +1,51 @@
+import type { Episode } from "../shared/types";
+import type { Bindings } from "./env";
+
+export interface EpisodeRow {
+  id: string;
+  show_id: string;
+  show_title: string;
+  cover_key: string | null;
+  title: string;
+  number: number | null;
+  description: string;
+  publish_at: number;
+  is_free: number;
+  duration_ms: number;
+}
+
+export const EPISODE_COLUMNS = `e.id, e.show_id, s.title AS show_title, s.cover_key, e.title, e.number,
+  e.description, e.publish_at, e.is_free, a.duration_ms`;
+
+export const EPISODE_TABLES = `episodes e
+  JOIN shows s ON s.id = e.show_id
+  JOIN audio_files a ON a.id = e.audio_file_id`;
+
+/** What listeners can see. Takes the current time as its one value. */
+export const IS_LIVE = "s.published = 1 AND e.status = 'published' AND e.publish_at <= ?";
+
+export function toEpisode(row: EpisodeRow): Episode {
+  return {
+    id: row.id,
+    showId: row.show_id,
+    showTitle: row.show_title,
+    coverUrl: coverUrl(row.show_id, row.cover_key),
+    title: row.title,
+    number: row.number,
+    description: row.description,
+    publishAt: row.publish_at,
+    isFree: row.is_free === 1,
+    durationMs: row.duration_ms,
+  };
+}
+
+/** The version in the address changes with the image, so a new cover is never hidden by an old copy. */
+export function coverUrl(showId: string, coverKey: string | null): string | null {
+  return coverKey ? `/api/covers/${showId}?v=${coverKey.slice(-8)}` : null;
+}
+
+export async function liveEpisode(env: Bindings, id: string): Promise<Episode | null> {
+  const row = await env.MAIN_DB.prepare(`SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.id = ?`)
+    .bind(Date.now(), id).first<EpisodeRow>();
+  return row && toEpisode(row);
+}

@@ -1,0 +1,31 @@
+{
+  "name": "listening-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build && npm run db:local && wrangler dev",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json && tsc -p web/tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "node e2e/run.mjs",
+    "test:stress": "node e2e/stress.mjs",
+    "db:local": "wrangler d1 migrations apply MAIN_DB --local && wrangler d1 migrations apply LISTENING_DB --local",
+    "db:remote": "wrangler d1 migrations apply MAIN_DB --remote && wrangler d1 migrations apply LISTENING_DB --remote",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.32",
+    "hono": "^5.0.5",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

@@ -1,0 +1,74 @@
+import { Hono } from "hono";
+import { EMAIL_CONSENT, NOTICE_VERSION, TARGETING_CONSENT } from "../../shared/policy";
+import type { Me } from "../../shared/types";
+import { signedIn } from "../auth";
+import type { AppContext, AppEnv } from "../env";
+import { fail, readJson, text } from "../util";
+
+type Purpose = "email" | "targeting";
+const WORDING: Record<Purpose, string> = { email: EMAIL_CONSENT, targeting: TARGETING_CONSENT };
+
+async function consents(c: AppContext, userId: string): Promise<Record<Purpose, boolean>> {
+  const { results } = await c.env.MAIN_DB.prepare(
+    `SELECT purpose, given FROM marketing_consents
+     WHERE id IN (SELECT MAX(id) FROM marketing_consents WHERE user_id = ? GROUP BY purpose)`,
+  ).bind(userId).all<{ purpose: Purpose; given: number }>();
+  const given = (purpose: Purpose) => results.some((row) => row.purpose === purpose && row.given === 1);
+  return { email: given("email"), targeting: given("targeting") };
+}
+
+function recordConsent(c: AppContext, userId: string, purpose: Purpose, given: boolean) {
+  return c.env.MAIN_DB.prepare("INSERT INTO marketing_consents (user_id, purpose, given, wording, created_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(userId, purpose, given ? 1 : 0, WORDING[purpose], Date.now());
+}
+
+function yesOrNo(value: unknown): boolean {
+  if (typeof value !== "boolean") fail(400, "That request was not understood.");
+  return value;
+}
+
+export const account = new Hono<AppEnv>()
+  .get("/me", async (c) => {
+    const listener = c.get("listener");
+    if (!listener) return c.json(null);
+    const choice = await consents(c, listener.id);
+    const me: Me = {
+      email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready,
+      emailConsent: choice.email, targetingConsent: choice.targeting,
+    };
+    return c.json(me);
+  })
+  .post("/me/finish", async (c) => {
+    const listener = signedIn(c);
+    if (listener.ready) fail(409, "You have already finished signing up.");
+    const body = await readJson(c);
+    if (body.noticeVersion !== NOTICE_VERSION) fail(409, "This page is out of date. Reload it and try again.");
+    const email = yesOrNo(body.emailConsent);
+    const targeting = yesOrNo(body.targetingConsent);
+    const now = Date.now();
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare(
+        "INSERT INTO profiles (user_id, signup_source, notice_version, notice_accepted_at, created_at) VALUES (?, ?, ?, ?, ?)",
+      ).bind(listener.id, text(body.source, "Source", 200, false) || null, NOTICE_VERSION, now, now),
+      recordConsent(c, listener.id, "email", email),
+      recordConsent(c, listener.id, "targeting", targeting),
+    ]);
+    return c.json({ ok: true });
+  })
+  .put("/me/consents", async (c) => {
+    const listener = signedIn(c);
+    const body = await readJson(c);
+    if (body.purpose !== "email" && body.purpose !== "targeting") fail(400, "That request was not understood.");
+    await recordConsent(c, listener.id, body.purpose, yesOrNo(body.given)).run();
+    return c.json({ ok: true });
+  })
+  .delete("/me", async (c) => {
+    const listener = signedIn(c);
+    // Listening history goes first: if anything fails, the account still exists and they can try again.
+    await c.env.LISTENING_DB.batch(
+      ["play_events", "playback_progress", "listener_stats"].map((table) =>
+        c.env.LISTENING_DB.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(listener.id)),
+    );
+    await c.env.MAIN_DB.prepare('DELETE FROM "user" WHERE id = ?').bind(listener.id).run();
+    return c.json({ ok: true });
+  });

@@ -1,0 +1,211 @@
+import { Hono } from "hono";
+import type { AdminEpisode, AdminShow } from "../../shared/types";
+import { adminOnly, signedIn } from "../auth";
+import type { AppContext, AppEnv } from "../env";
+import { coverUrl } from "../episodes";
+import { readStats } from "../stats";
+import { fail, readJson, text, whole } from "../util";
+
+/** Every part except the last must be this size. Small enough for any connection to retry quickly. */
+export const PART_BYTES = 10 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 2 * 1024 * 1024 * 1024;
+const MAX_COVER_BYTES = 5 * 1024 * 1024;
+
+interface ShowRow { id: string; title: string; description: string; cover_key: string | null; published: number }
+interface EpisodeRow {
+  id: string; show_id: string; title: string; number: number | null; description: string;
+  status: "draft" | "published"; publish_at: number | null;
+  bytes: number | null; duration_ms: number | null; content_type: string | null;
+}
+
+const toShow = (row: ShowRow): AdminShow => ({
+  id: row.id, title: row.title, description: row.description, published: row.published === 1, coverUrl: coverUrl(row.id, row.cover_key),
+});
+
+const toEpisode = (row: EpisodeRow): AdminEpisode => ({
+  id: row.id, showId: row.show_id, title: row.title, number: row.number, description: row.description,
+  status: row.status, publishAt: row.publish_at,
+  audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type! },
+});
+
+const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at, a.bytes, a.duration_ms, a.content_type
+  FROM episodes e LEFT JOIN audio_files a ON a.id = e.audio_file_id`;
+
+async function findShow(c: AppContext, id: string): Promise<ShowRow> {
+  const row = await c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key, published FROM shows WHERE id = ?").bind(id).first<ShowRow>();
+  return row ?? fail(404, "That show isn't here.");
+}
+
+async function findEpisode(c: AppContext, id: string): Promise<EpisodeRow> {
+  const row = await c.env.MAIN_DB.prepare(`${EPISODES} WHERE e.id = ?`).bind(id).first<EpisodeRow>();
+  return row ?? fail(404, "That episode isn't here.");
+}
+
+function logged(c: AppContext, action: string, target: string) {
+  return c.env.MAIN_DB.prepare("INSERT INTO admin_log (admin_email, action, target, created_at) VALUES (?, ?, ?, ?)")
+    .bind(signedIn(c).email, action, target, Date.now());
+}
+
+const startsWith = (bytes: Uint8Array, text: string, at = 0) => [...text].every((char, i) => bytes[at + i] === char.charCodeAt(0));
+
+/** Names the kind of file from its first bytes, because a file's name and claimed type can be wrong. */
+export function audioType(head: Uint8Array): string | null {
+  if (startsWith(head, "ID3") || (head[0] === 0xff && [0xfb, 0xf3, 0xf2, 0xfa].includes(head[1] ?? 0))) return "audio/mpeg";
+  if (startsWith(head, "ftyp", 4)) return "audio/mp4";
+  return null;
+}
+
+function imageType(head: Uint8Array): string | null {
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "image/jpeg";
+  if (startsWith(head, "PNG", 1)) return "image/png";
+  if (startsWith(head, "RIFF") && startsWith(head, "WEBP", 8)) return "image/webp";
+  return null;
+}
+
+interface UploadRow { id: string; storage_key: string; upload_id: string; bytes: number }
+
+async function findUpload(c: AppContext): Promise<UploadRow> {
+  const row = await c.env.MAIN_DB.prepare("SELECT id, storage_key, upload_id, bytes FROM audio_files WHERE id = ? AND episode_id = ? AND status = 'uploading'")
+    .bind(c.req.param("uploadId"), c.req.param("id")).first<UploadRow>();
+  return row ?? fail(404, "That upload has ended. Start it again.");
+}
+
+export const admin = new Hono<AppEnv>()
+  .use(adminOnly)
+  .get("/shows", async (c) => {
+    const { results } = await c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key, published FROM shows ORDER BY created_at DESC").all<ShowRow>();
+    return c.json(results.map(toShow));
+  })
+  .post("/shows", async (c) => {
+    const body = await readJson(c);
+    const id = crypto.randomUUID();
+    const now = Date.now();
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("INSERT INTO shows (id, title, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(id, text(body.title, "Title", 200), text(body.description, "Description", 5000, false), now, now),
+      logged(c, "Created show", id),
+    ]);
+    return c.json(toShow(await findShow(c, id)), 201);
+  })
+  .get("/shows/:id", async (c) => {
+    const show = await findShow(c, c.req.param("id"));
+    const { results } = await c.env.MAIN_DB.prepare(`${EPISODES} WHERE e.show_id = ? ORDER BY e.created_at DESC`).bind(show.id).all<EpisodeRow>();
+    return c.json({ show: toShow(show), episodes: results.map(toEpisode) });
+  })
+  .put("/shows/:id", async (c) => {
+    const show = await findShow(c, c.req.param("id"));
+    const body = await readJson(c);
+    if (typeof body.published !== "boolean") fail(400, "That request was not understood.");
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("UPDATE shows SET title = ?, description = ?, published = ?, updated_at = ? WHERE id = ?")
+        .bind(text(body.title, "Title", 200), text(body.description, "Description", 5000, false), body.published ? 1 : 0, Date.now(), show.id),
+      logged(c, body.published ? "Saved show (visible)" : "Saved show (hidden)", show.id),
+    ]);
+    return c.json(toShow(await findShow(c, show.id)));
+  })
+  .put("/shows/:id/cover", async (c) => {
+    const show = await findShow(c, c.req.param("id"));
+    if (Number(c.req.header("content-length") ?? 0) > MAX_COVER_BYTES) fail(413, "Use an image smaller than 5 MB.");
+    const image = await c.req.arrayBuffer();
+    if (image.byteLength > MAX_COVER_BYTES) fail(413, "Use an image smaller than 5 MB.");
+    const type = imageType(new Uint8Array(image, 0, Math.min(12, image.byteLength)));
+    if (!type) fail(415, "Use a JPG, PNG or WebP image.");
+    const key = `covers/${show.id}/${crypto.randomUUID()}`;
+    await c.env.MEDIA.put(key, image, { httpMetadata: { contentType: type } });
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("UPDATE shows SET cover_key = ?, updated_at = ? WHERE id = ?").bind(key, Date.now(), show.id),
+      logged(c, "Changed cover", show.id),
+    ]);
+    if (show.cover_key) await c.env.MEDIA.delete(show.cover_key);
+    return c.json(toShow(await findShow(c, show.id)));
+  })
+  .post("/shows/:id/episodes", async (c) => {
+    const show = await findShow(c, c.req.param("id"));
+    const body = await readJson(c);
+    const id = crypto.randomUUID();
+    const now = Date.now();
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("INSERT INTO episodes (id, show_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(id, show.id, text(body.title, "Title", 200), now, now),
+      logged(c, "Created episode", id),
+    ]);
+    return c.json(toEpisode(await findEpisode(c, id)), 201);
+  })
+  .get("/episodes/:id", async (c) => c.json(toEpisode(await findEpisode(c, c.req.param("id")))))
+  .put("/episodes/:id", async (c) => {
+    const episode = await findEpisode(c, c.req.param("id"));
+    const body = await readJson(c);
+    if (body.status !== "draft" && body.status !== "published") fail(400, "That request was not understood.");
+    if (body.status === "published" && episode.bytes === null) fail(409, "Upload the audio before publishing.");
+    const publishAt = body.publishAt === null || body.publishAt === undefined
+      ? body.status === "published" ? episode.publish_at ?? Date.now() : null
+      : whole(body.publishAt, "Publish date", 0, 32_503_680_000_000);
+    const number = body.number === null || body.number === undefined ? null : whole(body.number, "Episode number", 0, 100_000);
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, number = ?, description = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
+        .bind(text(body.title, "Title", 200), number, text(body.description, "Description", 20_000, false), body.status, publishAt, Date.now(), episode.id),
+      logged(c, `Saved episode (${body.status})`, episode.id),
+    ]);
+    return c.json(toEpisode(await findEpisode(c, episode.id)));
+  })
+
+  // Audio arrives in parts, so a long file survives a dropped connection and never has to fit in memory.
+  .post("/episodes/:id/uploads", async (c) => {
+    const episode = await findEpisode(c, c.req.param("id"));
+    const body = await readJson(c);
+    const bytes = whole(body.bytes, "File size", 1, MAX_AUDIO_BYTES);
+    const durationMs = whole(body.durationMs, "Length", 1000, 24 * 3_600_000);
+    const id = crypto.randomUUID();
+    const key = `audio/${episode.id}/${id}`;
+    const upload = await c.env.MEDIA.createMultipartUpload(key);
+    await c.env.MAIN_DB.prepare(
+      "INSERT INTO audio_files (id, episode_id, storage_key, upload_id, status, content_type, bytes, duration_ms, created_at) VALUES (?, ?, ?, ?, 'uploading', '', ?, ?, ?)",
+    ).bind(id, episode.id, key, upload.uploadId, bytes, durationMs, Date.now()).run();
+    return c.json({ uploadId: id, partBytes: PART_BYTES }, 201);
+  })
+  .put("/episodes/:id/uploads/:uploadId/:part", async (c) => {
+    const upload = await findUpload(c);
+    const parts = Math.ceil(upload.bytes / PART_BYTES);
+    const part = whole(Number(c.req.param("part")), "Part", 1, parts);
+    const expected = part < parts ? PART_BYTES : upload.bytes - PART_BYTES * (parts - 1);
+    if (Number(c.req.header("content-length")) !== expected) fail(400, "Part of the file is missing. Try again.");
+    const data = await c.req.arrayBuffer();
+    if (data.byteLength !== expected) fail(400, "Part of the file is missing. Try again.");
+    if (part === 1) {
+      const type = audioType(new Uint8Array(data, 0, Math.min(12, data.byteLength)));
+      if (!type) fail(415, "Use an MP3 or M4A file.");
+      await c.env.MAIN_DB.prepare("UPDATE audio_files SET content_type = ? WHERE id = ?").bind(type, upload.id).run();
+    }
+    const { etag } = await c.env.MEDIA.resumeMultipartUpload(upload.storage_key, upload.upload_id).uploadPart(part, data);
+    return c.json({ partNumber: part, etag });
+  })
+  .post("/episodes/:id/uploads/:uploadId/finish", async (c) => {
+    const upload = await findUpload(c);
+    const body = await readJson(c);
+    const parts = Math.ceil(upload.bytes / PART_BYTES);
+    if (!Array.isArray(body.parts) || body.parts.length !== parts) fail(400, "Part of the file is missing. Try again.");
+    const uploaded = body.parts.map((part: { partNumber?: unknown; etag?: unknown }) => ({
+      partNumber: whole(part?.partNumber, "Part", 1, parts), etag: text(part?.etag, "Part", 200),
+    }));
+    const object = await c.env.MEDIA.resumeMultipartUpload(upload.storage_key, upload.upload_id).complete(uploaded);
+    if (object.size !== upload.bytes) {
+      await c.env.MEDIA.delete(upload.storage_key);
+      fail(400, "The file did not arrive whole. Upload it again.");
+    }
+
+    const episodeId = c.req.param("id");
+    const old = await c.env.MAIN_DB.prepare("SELECT id, storage_key FROM audio_files WHERE episode_id = ? AND status = 'ready'")
+      .bind(episodeId).all<{ id: string; storage_key: string }>();
+    await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("UPDATE audio_files SET status = 'ready', upload_id = NULL WHERE id = ?").bind(upload.id),
+      c.env.MAIN_DB.prepare("UPDATE episodes SET audio_file_id = ?, updated_at = ? WHERE id = ?").bind(upload.id, Date.now(), episodeId),
+      ...old.results.map((file) => c.env.MAIN_DB.prepare("DELETE FROM audio_files WHERE id = ?").bind(file.id)),
+      logged(c, old.results.length ? "Replaced audio" : "Added audio", episodeId),
+    ]);
+    if (old.results.length) await c.env.MEDIA.delete(old.results.map((file) => file.storage_key));
+    return c.json(toEpisode(await findEpisode(c, episodeId)));
+  })
+  .get("/stats", async (c) => {
+    const days = whole(Number(c.req.query("days") ?? 30), "Days", 1, 366);
+    return c.json(await readStats(c.env, days));
+  });

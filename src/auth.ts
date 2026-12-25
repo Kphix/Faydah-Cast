@@ -1,0 +1,128 @@
+import { betterAuth } from "better-auth";
+import { emailOTP } from "better-auth/plugins";
+import type { MiddlewareHandler } from "hono";
+import { sendCode } from "./email";
+import type { AppContext, AppEnv, Bindings } from "./env";
+import { DAY_MS, fail, keyedHash } from "./util";
+
+const DAY_SECONDS = DAY_MS / 1000;
+const CODES_PER_EMAIL_PER_HOUR = 5;
+const CODES_PER_ADDRESS_PER_HOUR = 30;
+
+function createAuth(env: Bindings, waitUntil: (work: Promise<unknown>) => void) {
+  return betterAuth({
+    appName: env.APP_NAME,
+    baseURL: env.BASE_URL,
+    basePath: "/api/auth",
+    secret: env.BETTER_AUTH_SECRET,
+    database: env.MAIN_DB,
+    trustedOrigins: [env.BASE_URL],
+    session: { expiresIn: 90 * DAY_SECONDS, updateAge: DAY_SECONDS },
+    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      // Generous per address, because a family or office can share one. Codes are also limited per email below.
+      customRules: {
+        "/email-otp/send-verification-otp": { window: 60, max: 10 },
+        "/sign-in/email-otp": { window: 60, max: 20 },
+      },
+    },
+    telemetry: { enabled: false },
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: 300,
+        allowedAttempts: 3,
+        storeOTP: "hashed",
+        // Sent in the background so the reply takes the same time for every address.
+        async sendVerificationOTP({ email, otp }) {
+          waitUntil(sendCode(env, email, otp));
+        },
+      }),
+    ],
+  });
+}
+
+function authFor(c: AppContext) {
+  return createAuth(c.env, (work) => c.executionCtx.waitUntil(work));
+}
+
+/** Passes a request to the sign-in library. Only the routes mounted in index.ts reach it. */
+export function handleAuth(c: AppContext): Promise<Response> {
+  return authFor(c).handler(c.req.raw);
+}
+
+/** Stops anyone from flooding an inbox, guessing codes at scale, or using up the daily email allowance. */
+export const limitCodes: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const body = (await c.req.raw.clone().json().catch(() => null)) as { email?: unknown; type?: unknown } | null;
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) fail(400, "Enter a full email address.");
+  if (body?.type !== "sign-in") fail(400, "That request was not understood.");
+
+  const secret = c.env.BETTER_AUTH_SECRET;
+  const emailHash = await keyedHash(secret, email);
+  const ipHash = await keyedHash(secret, c.req.header("cf-connecting-ip") ?? "unknown");
+  const now = Date.now();
+  const hourAgo = now - DAY_MS / 24;
+
+  const counts = await c.env.MAIN_DB.prepare(
+    `SELECT
+       (SELECT COUNT(*) FROM code_requests WHERE email_hash = ?1 AND created_at > ?3) AS for_email,
+       (SELECT COUNT(*) FROM code_requests WHERE ip_hash = ?2 AND created_at > ?3) AS for_ip,
+       (SELECT COUNT(*) FROM code_requests WHERE created_at > ?4) AS today`,
+  ).bind(emailHash, ipHash, hourAgo, now - DAY_MS).first<{ for_email: number; for_ip: number; today: number }>();
+  if (!counts) throw new Error("Could not count code requests.");
+
+  if (counts.for_email >= CODES_PER_EMAIL_PER_HOUR || counts.for_ip >= CODES_PER_ADDRESS_PER_HOUR) {
+    fail(429, "You have asked for several codes. Wait an hour, then try again.");
+  }
+  if (counts.today >= Number(c.env.DAILY_CODE_LIMIT)) {
+    console.error("The daily sign-in code limit was reached. Raise DAILY_CODE_LIMIT if the email plan allows it.");
+    fail(503, "We can't send more codes today. Please try again tomorrow.");
+  }
+  await c.env.MAIN_DB.prepare("INSERT INTO code_requests (email_hash, ip_hash, created_at) VALUES (?, ?, ?)")
+    .bind(emailHash, ipHash, now).run();
+  await next();
+};
+
+/** Works out who is asking, and passes on a renewed sign-in cookie when there is one. */
+export const loadListener: MiddlewareHandler<AppEnv> = async (c, next) => {
+  c.set("listener", null);
+  let renewed: string[] = [];
+  if (c.req.header("cookie")) {
+    const { headers, response } = await authFor(c).api.getSession({ headers: c.req.raw.headers, returnHeaders: true });
+    renewed = headers.getSetCookie();
+    if (response) {
+      const profile = await c.env.MAIN_DB.prepare("SELECT 1 FROM profiles WHERE user_id = ?").bind(response.user.id).first();
+      c.set("listener", {
+        id: response.user.id,
+        email: response.user.email,
+        isAdmin: response.user.emailVerified && adminEmails(c.env).includes(response.user.email.toLowerCase()),
+        ready: profile !== null,
+      });
+    }
+  }
+  await next();
+  for (const cookie of renewed) c.header("set-cookie", cookie, { append: true });
+};
+
+function adminEmails(env: Bindings): string[] {
+  return (env.ADMIN_EMAILS ?? "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
+}
+
+export function signedIn(c: AppContext) {
+  return c.get("listener") ?? fail(401, "Sign in to continue.");
+}
+
+/** A signed-in listener who has seen the listening notice. Nothing is played or recorded before that. */
+export function readyListener(c: AppContext) {
+  const listener = signedIn(c);
+  if (!listener.ready) fail(403, "Finish signing up to continue.");
+  return listener;
+}
+
+export const adminOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
+  if (!signedIn(c).isAdmin) fail(403, "This page is for the owner.");
+  await next();
+};

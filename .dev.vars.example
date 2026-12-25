@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local use. On Cloudflare, set each one with `wrangler secret put NAME`.
+BETTER_AUTH_SECRET=change-me-to-a-long-random-string
+ADMIN_EMAILS=you@example.com
+# Leave RESEND_API_KEY empty locally: sign-in codes are then printed in the terminal.
+RESEND_API_KEY=

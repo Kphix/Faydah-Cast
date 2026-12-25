@@ -1,0 +1,16 @@
+import { applyD1Migrations } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { beforeEach } from "vitest";
+import type { TestEnv } from "./helpers";
+
+const test = env as unknown as TestEnv;
+await applyD1Migrations(test.MAIN_DB, test.MAIN_MIGRATIONS);
+await applyD1Migrations(test.LISTENING_DB, test.LISTENING_MIGRATIONS);
+
+const MAIN = ["admin_log", "saved_episodes", "marketing_consents", "profiles", "audio_files", "episodes", "shows", "code_requests", '"session"', '"account"', '"verification"', '"rateLimit"', '"user"'];
+const LISTENING = ["play_events", "playback_progress", "episode_daily_stats", "episode_totals", "listener_stats"];
+
+beforeEach(async () => {
+  await test.MAIN_DB.batch(MAIN.map((table) => test.MAIN_DB.prepare(`DELETE FROM ${table}`)));
+  await test.LISTENING_DB.batch(LISTENING.map((table) => test.LISTENING_DB.prepare(`DELETE FROM ${table}`)));
+});

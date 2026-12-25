@@ -1,0 +1,54 @@
+import { Hono } from "hono";
+import type { Show } from "../../shared/types";
+import type { AppEnv } from "../env";
+import { coverUrl, EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
+import { fail } from "../util";
+
+interface ShowRow { id: string; title: string; description: string; cover_key: string | null }
+
+const toShow = (row: ShowRow): Show => ({
+  id: row.id, title: row.title, description: row.description, coverUrl: coverUrl(row.id, row.cover_key),
+});
+
+/** Open to everyone: titles and descriptions, never audio. */
+export const catalogue = new Hono<AppEnv>()
+  .get("/home", async (c) => {
+    const [shows, latest] = await c.env.MAIN_DB.batch([
+      c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key FROM shows WHERE published = 1 ORDER BY created_at DESC LIMIT 100"),
+      c.env.MAIN_DB.prepare(`SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} ORDER BY e.publish_at DESC LIMIT 20`).bind(Date.now()),
+    ]);
+    return c.json({
+      shows: (shows!.results as ShowRow[]).map(toShow),
+      latest: (latest!.results as EpisodeRow[]).map(toEpisode),
+    });
+  })
+  .get("/shows/:id", async (c) => {
+    const id = c.req.param("id");
+    const show = await c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key FROM shows WHERE published = 1 AND id = ?")
+      .bind(id).first<ShowRow>();
+    if (!show) fail(404, "That show isn't here.");
+    const { results } = await c.env.MAIN_DB.prepare(
+      `SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.show_id = ? ORDER BY e.publish_at DESC LIMIT 1000`,
+    ).bind(Date.now(), id).all<EpisodeRow>();
+    return c.json({ show: toShow(show), episodes: results.map(toEpisode) });
+  })
+  .get("/episodes/:id", async (c) => {
+    const episode = await liveEpisode(c.env, c.req.param("id"));
+    if (!episode) fail(404, "That episode isn't here.");
+    return c.json(episode);
+  })
+  .get("/covers/:showId", async (c) => {
+    const listener = c.get("listener");
+    const show = await c.env.MAIN_DB.prepare("SELECT cover_key, published FROM shows WHERE id = ?")
+      .bind(c.req.param("showId")).first<{ cover_key: string | null; published: number }>();
+    if (!show?.cover_key || (!show.published && !listener?.isAdmin)) fail(404, "That image isn't here.");
+    const image = await c.env.MEDIA.get(show.cover_key);
+    if (!image) fail(404, "That image isn't here.");
+    return new Response(image.body, {
+      headers: {
+        "content-type": image.httpMetadata?.contentType ?? "application/octet-stream",
+        "cache-control": show.published ? "public, max-age=31536000, immutable" : "private, no-store",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  });

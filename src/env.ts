@@ -1,0 +1,21 @@
+import type { Context } from "hono";
+
+export interface Secrets {
+  BETTER_AUTH_SECRET: string;
+  /** Comma-separated emails that can open the admin page. */
+  ADMIN_EMAILS: string;
+  RESEND_API_KEY?: string;
+}
+
+export type Bindings = Omit<Env, keyof Secrets> & Secrets;
+
+export interface Listener {
+  id: string;
+  email: string;
+  isAdmin: boolean;
+  /** True once they have seen the listening notice and finished signing up. */
+  ready: boolean;
+}
+
+export type AppEnv = { Bindings: Bindings; Variables: { listener: Listener | null } };
+export type AppContext = Context<AppEnv>;

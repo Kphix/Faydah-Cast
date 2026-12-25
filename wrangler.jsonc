@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "listening-app",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Replace the two database ids after running `wrangler d1 create`.
+  "d1_databases": [
+    { "binding": "MAIN_DB", "database_name": "listening-app-main", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "migrations/main" },
+    { "binding": "LISTENING_DB", "database_name": "listening-app-listening", "database_id": "00000000-0000-0000-0000-000000000002", "migrations_dir": "migrations/listening" }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "listening-app-media" }],
+  "triggers": { "crons": ["10 8 * * *"] },
+  "vars": {
+    "APP_NAME": "Listen",
+    "BUSINESS_NAME": "",
+    "CONTACT_EMAIL": "",
+    "BASE_URL": "http://localhost:8787",
+    "EMAIL_FROM": "",
+    "DAILY_CODE_LIMIT": "90"
+  }
+}

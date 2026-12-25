@@ -1,0 +1,109 @@
+import { Hono } from "hono";
+import type { LibraryItem, Progress } from "../../shared/types";
+import { readyListener } from "../auth";
+import type { AppContext, AppEnv } from "../env";
+import { EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
+import { fail, readJson, uuid, whole } from "../util";
+
+/** The fastest speed the player offers, used to spot impossible listening times. */
+const MAX_SPEED = 2;
+/** An episode counts as finished this close to its end, so nobody has to sit through the outro. */
+const END_FRACTION = 0.95;
+const MAX_EPISODE_MS = 24 * 3_600_000;
+
+interface ProgressRow { episode_id: string; position_ms: number; finished: number }
+const toProgress = (row: ProgressRow): Progress => ({ positionMs: row.position_ms, finished: row.finished === 1 });
+
+/** Adds each listener's own place to a list of episodes, keeping the order of the ids given. */
+async function withProgress(c: AppContext, userId: string, ids: string[], known?: ProgressRow[]): Promise<LibraryItem[]> {
+  if (ids.length === 0) return [];
+  const marks = ids.map(() => "?").join(", ");
+  const [episodes, progress] = await Promise.all([
+    c.env.MAIN_DB.prepare(`SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.id IN (${marks})`)
+      .bind(Date.now(), ...ids).all<EpisodeRow>(),
+    known ?? c.env.LISTENING_DB.prepare(`SELECT episode_id, position_ms, finished FROM playback_progress WHERE user_id = ? AND episode_id IN (${marks})`)
+      .bind(userId, ...ids).all<ProgressRow>().then((r) => r.results),
+  ]);
+  return ids.flatMap((id) => {
+    const row = episodes.results.find((episode) => episode.id === id);
+    const place = progress.find((p) => p.episode_id === id);
+    return row ? [{ ...toEpisode(row), progress: place ? toProgress(place) : null }] : [];
+  });
+}
+
+export const listening = new Hono<AppEnv>()
+  /**
+   * Called when playback starts, about once a minute, and on pause. Each call carries the running
+   * total for that listen, so a repeated or late call never counts the same minute twice.
+   */
+  .post("/listens", async (c) => {
+    const listener = readyListener(c);
+    const body = await readJson(c);
+    const listenId = uuid(body.listenId, "Listen");
+    const episodeId = uuid(body.episodeId, "Episode");
+    const startMs = whole(body.startMs, "Start", 0, MAX_EPISODE_MS);
+    const positionMs = whole(body.positionMs, "Position", 0, MAX_EPISODE_MS);
+    const claimed = whole(body.secondsListened, "Seconds", 0, MAX_EPISODE_MS / 1000);
+
+    const episode = await liveEpisode(c.env, episodeId);
+    if (!episode) fail(404, "That episode isn't here.");
+    if (!episode.isFree) fail(402, "This episode isn't free.");
+
+    const now = Date.now();
+    const position = Math.min(positionMs, episode.durationMs);
+    const reachedEnd = position >= episode.durationMs * END_FRACTION ? 1 : 0;
+    const db = c.env.LISTENING_DB;
+    // The time heard can never pass the real time gone by at top speed, whatever the app claims.
+    await db.batch([
+      db.prepare(
+        `INSERT INTO play_events (listen_id, user_id, episode_id, access, started_at, updated_at, start_ms, end_ms, duration_ms, seconds_listened, reached_end, is_replay)
+         VALUES (?1, ?2, ?3, 'free', ?4, ?4, ?5, ?6, ?7, 0, ?8,
+           EXISTS (SELECT 1 FROM playback_progress WHERE user_id = ?2 AND episode_id = ?3 AND finished = 1))
+         ON CONFLICT (listen_id) DO UPDATE SET
+           updated_at = ?4,
+           end_ms = ?6,
+           seconds_listened = MAX(seconds_listened, MIN(?9, (?4 - started_at) * ${MAX_SPEED} / 1000)),
+           reached_end = MAX(reached_end, ?8)
+         WHERE user_id = ?2 AND episode_id = ?3`,
+      ).bind(listenId, listener.id, episodeId, now, Math.min(startMs, episode.durationMs), position, episode.durationMs, reachedEnd, claimed),
+      db.prepare(
+        `INSERT INTO playback_progress (user_id, episode_id, position_ms, finished, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT (user_id, episode_id) DO UPDATE SET position_ms = ?3, finished = MAX(finished, ?4), updated_at = ?5`,
+      ).bind(listener.id, episodeId, position, reachedEnd, now),
+    ]);
+    return c.json({ ok: true });
+  })
+  .get("/progress/:episodeId", async (c) => {
+    const listener = readyListener(c);
+    const row = await c.env.LISTENING_DB.prepare("SELECT episode_id, position_ms, finished FROM playback_progress WHERE user_id = ? AND episode_id = ?")
+      .bind(listener.id, c.req.param("episodeId")).first<ProgressRow>();
+    return c.json(row && toProgress(row));
+  })
+  .get("/library", async (c) => {
+    const listener = readyListener(c);
+    const [recent, saved] = await Promise.all([
+      c.env.LISTENING_DB.prepare("SELECT episode_id, position_ms, finished FROM playback_progress WHERE user_id = ? ORDER BY updated_at DESC LIMIT 50")
+        .bind(listener.id).all<ProgressRow>(),
+      c.env.MAIN_DB.prepare("SELECT episode_id FROM saved_episodes WHERE user_id = ? ORDER BY created_at DESC LIMIT 90")
+        .bind(listener.id).all<{ episode_id: string }>(),
+    ]);
+    const [history, savedItems] = await Promise.all([
+      withProgress(c, listener.id, recent.results.map((row) => row.episode_id), recent.results),
+      withProgress(c, listener.id, saved.results.map((row) => row.episode_id)),
+    ]);
+    return c.json({ history, saved: savedItems });
+  })
+  .put("/saved/:episodeId", async (c) => {
+    const listener = readyListener(c);
+    const id = c.req.param("episodeId");
+    if (!(await liveEpisode(c.env, id))) fail(404, "That episode isn't here.");
+    await c.env.MAIN_DB.prepare("INSERT INTO saved_episodes (user_id, episode_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
+      .bind(listener.id, id, Date.now()).run();
+    return c.json({ ok: true });
+  })
+  .delete("/saved/:episodeId", async (c) => {
+    const listener = readyListener(c);
+    await c.env.MAIN_DB.prepare("DELETE FROM saved_episodes WHERE user_id = ? AND episode_id = ?")
+      .bind(listener.id, c.req.param("episodeId")).run();
+    return c.json({ ok: true });
+  });
