@@ -230,6 +230,8 @@ export interface AdminEpisode {
   isFree: boolean;
   usualTimes: number | null;
   audio: { bytes: number; durationMs: number; contentType: string; version: string } | null;
+  /** Its transcript has come back and hasn't been approved yet. */
+  wordsReady: boolean;
 }
 
 export interface EpisodeStats {

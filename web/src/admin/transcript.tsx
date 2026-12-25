@@ -25,12 +25,12 @@ function useTranscript(id: string) {
 function where(state: TranscriptState): string {
   if (state.status === "working") return "Soniox is writing down the words. A one-hour recording usually takes a few minutes. You can leave this page.";
   if (state.isLive) return state.hasChanges ? "Listeners see the words you approved before. Your newer copy waits for you." : "Listeners can see the captions.";
-  if (state.status === "done") return "The words are ready for you to check. Listeners can't see them yet.";
+  if (state.status === "done") return "The words are ready for you to check. Nobody else can see this, and captions start once you approve them.";
   if (!state.canStart) return "To make captions, save your Soniox key in Cloudflare as SONIOX_API_KEY.";
   return "This recording has no captions yet.";
 }
 
-/** Goes on the episode's page in Manage. The key changes with the audio, so a new recording is asked about afresh. */
+/** Goes on the episode's page in Manage, and on its listening page for the owner alone until the words are approved. The key changes with the audio, so a new recording is asked about afresh. */
 export function TranscriptCard({ id }: { id: string }) {
   const { state, setState, error, reload } = useTranscript(id);
   const [problem, setProblem] = useState<string | null>(null);

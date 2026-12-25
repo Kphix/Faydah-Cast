@@ -170,7 +170,7 @@ export function AdminShowPage({ id }: { id: string }) {
       <h2>Episodes</h2>
       <ul class="episodes">
         {data.episodes.map((episode) => (
-          <li class="episode" key={episode.id}><div class="about"><Link to={`/admin/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{status(episode)}</p></div></li>
+          <li class="episode" key={episode.id}><div class="about"><Link to={`/admin/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{status(episode)}</p></div>{episode.wordsReady && <Link to={`/admin/transcript/${episode.id}`} class="quiet">Check the words</Link>}</li>
         ))}
       </ul>
       <NewItem label="New episode title" button="Create episode" create={async (episodeTitle) => {

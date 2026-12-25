@@ -153,6 +153,15 @@ try {
     assert.equal(soniox.seen.deleted, 1);
     await owner.reload();
     await owner.getByText(/ready for you to check/).waitFor();
+    // The owner finds them from the listening page too.
+    await owner.goto(episodeUrl);
+    await owner.getByText(/ready for you to check/).waitFor();
+    await shot(owner, "words-ready");
+    // And from the show's list in Manage.
+    await owner.goto(`${server.url}/admin/shows`);
+    await owner.getByRole("main").getByRole("link", { name: "Morning reflections" }).click();
+    await owner.getByRole("listitem").getByRole("link", { name: "Check the words" }).waitFor();
+    await shot(owner, "words-ready-list");
     await owner.getByRole("link", { name: "Check the words" }).click();
     const first = owner.getByLabel("Words at 0:00");
     assert.equal(await first.inputValue(), "This is line 1 about gratitude every morning.");
@@ -172,7 +181,7 @@ try {
     assert.equal(await owner.getByRole("textbox").count(), 179);
     await owner.getByRole("button", { name: "Approve and show" }).click();
     await owner.getByText("Listeners can now see these words.").waitFor();
-    await owner.getByRole("link", { name: "Back" }).click();
+    await owner.goto(episodeUrl.replace("/episode/", "/admin/episode/"));
     await owner.getByText("Listeners can see the captions.").waitFor();
   });
 

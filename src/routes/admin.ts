@@ -20,7 +20,7 @@ interface EpisodeRow {
   id: string; show_id: string; title: string; number: number | null; description: string;
   status: "draft" | "published"; publish_at: number | null;
   topic_ids: string; picture_key: string | null; is_free: number; usual_times: number | null;
-  bytes: number | null; duration_ms: number | null; content_type: string | null; audio_file_id: string | null;
+  bytes: number | null; duration_ms: number | null; content_type: string | null; audio_file_id: string | null; words_ready: number;
 }
 
 const toShow = (row: ShowRow): AdminShow => ({
@@ -31,10 +31,12 @@ const toEpisode = (row: EpisodeRow): AdminEpisode => ({
   id: row.id, showId: row.show_id, pictureUrl: pictureUrl(row.id, row.picture_key), title: row.title, number: row.number, description: row.description,
   status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], isFree: row.is_free === 1, usualTimes: row.usual_times,
   audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type!, version: row.audio_file_id!.slice(-8) },
+  wordsReady: row.words_ready === 1,
 });
 
 const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at, e.picture_key, e.is_free, e.usual_times,
-  (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids, a.bytes, a.duration_ms, a.content_type, e.audio_file_id
+  (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids, a.bytes, a.duration_ms, a.content_type, e.audio_file_id,
+  EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.status = 'done' AND t.live_key IS NULL) AS words_ready
   FROM episodes e LEFT JOIN audio_files a ON a.id = e.audio_file_id`;
 
 async function findShow(c: AppContext, id: string): Promise<ShowRow> {
