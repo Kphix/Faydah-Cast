@@ -3,11 +3,12 @@ import { clock } from "./format";
 import { MarkButton } from "./library";
 import { BACK_SECONDS, FORWARD_SECONDS, player, seek, setSpeed, skip, SPEEDS, stop, toggle } from "./player";
 import { PlayerReflections } from "./reflections";
+import { RepeatPanel } from "./RepeatPanel";
 import { Link } from "./router";
 import { Cover, Icon } from "./ui";
 
 export function PlayerBar() {
-  const { episode, playing, waiting, position, duration, speed, error } = player.use();
+  const { episode, playing, waiting, position, duration, speed, error, ended } = player.use();
   const sheet = useRef<HTMLDialogElement>(null);
   const [dragging, setDragging] = useState<number | null>(null);
 
@@ -19,8 +20,8 @@ export function PlayerBar() {
 
   const at = dragging ?? position;
   const mainButton = (size: number) => (
-    <button class={`round solid ${waiting ? "waiting" : ""}`} aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
-      <Icon name={playing ? "pause" : "play"} size={size} />
+    <button class={`round solid ${waiting ? "waiting" : ""}`} aria-label={playing ? "Pause" : ended ? "Play again" : "Play"} onClick={toggle}>
+      <Icon name={playing ? "pause" : ended ? "repeat" : "play"} size={size} />
     </button>
   );
   const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
@@ -58,6 +59,7 @@ export function PlayerBar() {
           <button class="skip" aria-label={`Forward ${FORWARD_SECONDS} seconds`} onClick={() => skip(FORWARD_SECONDS)}>+{FORWARD_SECONDS}</button>
           <MarkButton list="favourites" episode={episode} iconOnly />
         </div>
+        <RepeatPanel />
         <PlayerReflections key={episode.id} episode={episode} />
         {error && <p class="problem" role="alert">{error}</p>}
       </dialog>

@@ -77,7 +77,7 @@ describe("lists and suggestions", () => {
 
   it("shows trending only once enough people listen", async () => {
     const ids = [await addEpisode(), await addEpisode(), await addEpisode()];
-    const play = (id: string, people: number, from = 0) => env.LISTENING_DB.batch(Array.from({ length: people }, (_, i) => env.LISTENING_DB.prepare("INSERT INTO play_events VALUES (?, ?, ?, 'free', ?, ?, 0, 1, ?, 1, 0, 0)")
+    const play = (id: string, people: number, from = 0) => env.LISTENING_DB.batch(Array.from({ length: people }, (_, i) => env.LISTENING_DB.prepare("INSERT INTO play_events (listen_id, user_id, episode_id, access, started_at, updated_at, start_ms, end_ms, duration_ms, seconds_listened, reached_end, is_replay) VALUES (?, ?, ?, 'free', ?, ?, 0, 1, ?, 1, 0, 0)")
       .bind(crypto.randomUUID(), `user${from + i}`, id, Date.now() - DAY, Date.now() - DAY, DURATION_MS)));
     await play(ids[0]!, 5); await play(ids[1]!, 7); await play(ids[2]!, 4);
     await nightly(env, Date.now());

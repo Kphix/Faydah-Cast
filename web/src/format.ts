@@ -6,6 +6,7 @@ export function clock(seconds: number): string {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function length(ms: number): string {
+  if (ms < 59_500) return `${Math.max(1, Math.round(ms / 1000))} sec`;
   const minutes = Math.max(1, Math.round(ms / 60_000));
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} hr ${minutes % 60 ? `${minutes % 60} min` : ""}`.trim();
 }

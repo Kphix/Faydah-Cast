@@ -2,7 +2,7 @@
 
 A listening app for one publisher's own audio. It runs on Cloudflare: Workers for the app, D1 for the data and R2 for the audio.
 
-Phase 1 is built: email sign-in, free episodes, a player that remembers your place, uploads, and listening stats. So are the personal features: greetings, favourites, saved for later, reminders, topics, suggestions, private reflections and feedback.
+Phase 1 is built: email sign-in, free episodes, a player that remembers your place, uploads, and listening stats. So are the personal features: greetings, favourites, saved for later, reminders, topics, suggestions, private reflections, feedback, and repeating any track by count or time.
 
 ## Run it on your computer
 
@@ -23,6 +23,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Name, business name, contact address, welcome line, optional features | `brand/brand.ts` |
 | Greetings and compliments | `brand/greetings.ts` |
 | Words in the weekly upgrade invitation | `brand/upgrade.ts` |
+| The Dhikr tab's name, and the repeat choices | `brand/brand.ts` |
+| Which shows are in that tab, and each track's usual count | The Manage page in the app |
 | Colours and fonts | `brand/theme.css` |
 | Logo | `brand/logo.svg`, with its colours in `brand/brand.ts` |
 | App icon | `brand/icon.svg`, then `npm run icons` |

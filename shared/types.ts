@@ -29,6 +29,12 @@ export interface Episode {
   publishAt: number;
   isFree: boolean;
   durationMs: number;
+  /** Changes when the recording is replaced. */
+  audioVersion: string;
+  /** From a show of invocations, which people repeat rather than follow from where they stopped. */
+  isInvocation: boolean;
+  /** How many times it is usually repeated, or null. */
+  usualTimes: number | null;
 }
 
 export interface Progress {
@@ -95,6 +101,7 @@ export interface Feedback {
 
 export interface AdminShow extends Show {
   published: boolean;
+  isInvocations: boolean;
 }
 
 export interface AdminEpisode {
@@ -106,6 +113,7 @@ export interface AdminEpisode {
   status: "draft" | "published";
   publishAt: number | null;
   topicIds: string[];
+  usualTimes: number | null;
   audio: { bytes: number; durationMs: number; contentType: string } | null;
 }
 
@@ -118,6 +126,8 @@ export interface EpisodeStats {
   plays: number;
   minutes: number;
   replays: number;
+  /** Extra times round while repeating. Not included in plays or minutes. */
+  repeats: number;
   favourites: number;
   /** The minute bookmarked by the most listeners, once at least three have. Never what they wrote. */
   topMoment: { minute: number; listeners: number } | null;

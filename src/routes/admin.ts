@@ -12,30 +12,30 @@ export const PART_BYTES = 10 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024 * 1024;
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
-interface ShowRow { id: string; title: string; description: string; cover_key: string | null; published: number }
+interface ShowRow { id: string; title: string; description: string; cover_key: string | null; published: number; is_invocations: number }
 interface EpisodeRow {
   id: string; show_id: string; title: string; number: number | null; description: string;
   status: "draft" | "published"; publish_at: number | null;
-  topic_ids: string;
+  topic_ids: string; usual_times: number | null;
   bytes: number | null; duration_ms: number | null; content_type: string | null;
 }
 
 const toShow = (row: ShowRow): AdminShow => ({
-  id: row.id, title: row.title, description: row.description, published: row.published === 1, coverUrl: coverUrl(row.id, row.cover_key),
+  id: row.id, title: row.title, description: row.description, published: row.published === 1, isInvocations: row.is_invocations === 1, coverUrl: coverUrl(row.id, row.cover_key),
 });
 
 const toEpisode = (row: EpisodeRow): AdminEpisode => ({
   id: row.id, showId: row.show_id, title: row.title, number: row.number, description: row.description,
-  status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[],
+  status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], usualTimes: row.usual_times,
   audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type! },
 });
 
-const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at,
+const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at, e.usual_times,
   (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids, a.bytes, a.duration_ms, a.content_type
   FROM episodes e LEFT JOIN audio_files a ON a.id = e.audio_file_id`;
 
 async function findShow(c: AppContext, id: string): Promise<ShowRow> {
-  const row = await c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key, published FROM shows WHERE id = ?").bind(id).first<ShowRow>();
+  const row = await c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key, published, is_invocations FROM shows WHERE id = ?").bind(id).first<ShowRow>();
   return row ?? fail(404, "That show isn't here.");
 }
 
@@ -76,7 +76,7 @@ async function findUpload(c: AppContext): Promise<UploadRow> {
 export const admin = new Hono<AppEnv>()
   .use(adminOnly)
   .get("/shows", async (c) => {
-    const { results } = await c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key, published FROM shows ORDER BY created_at DESC").all<ShowRow>();
+    const { results } = await c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key, published, is_invocations FROM shows ORDER BY created_at DESC").all<ShowRow>();
     return c.json(results.map(toShow));
   })
   .post("/shows", async (c) => {
@@ -98,10 +98,10 @@ export const admin = new Hono<AppEnv>()
   .put("/shows/:id", async (c) => {
     const show = await findShow(c, c.req.param("id"));
     const body = await readJson(c);
-    if (typeof body.published !== "boolean") fail(400, "That request was not understood.");
+    if (typeof body.published !== "boolean" || typeof body.isInvocations !== "boolean") fail(400, "That request was not understood.");
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("UPDATE shows SET title = ?, description = ?, published = ?, updated_at = ? WHERE id = ?")
-        .bind(text(body.title, "Title", 200), text(body.description, "Description", 5000, false), body.published ? 1 : 0, Date.now(), show.id),
+      c.env.MAIN_DB.prepare("UPDATE shows SET title = ?, description = ?, published = ?, is_invocations = ?, updated_at = ? WHERE id = ?")
+        .bind(text(body.title, "Title", 200), text(body.description, "Description", 5000, false), body.published ? 1 : 0, body.isInvocations ? 1 : 0, Date.now(), show.id),
       logged(c, body.published ? "Saved show (visible)" : "Saved show (hidden)", show.id),
     ]);
     return c.json(toShow(await findShow(c, show.id)));
@@ -144,9 +144,10 @@ export const admin = new Hono<AppEnv>()
       ? body.status === "published" ? episode.publish_at ?? Date.now() : null
       : whole(body.publishAt, "Publish date", 0, 32_503_680_000_000);
     const number = body.number === null || body.number === undefined ? null : whole(body.number, "Episode number", 0, 100_000);
+    const usualTimes = body.usualTimes === null || body.usualTimes === undefined ? null : whole(body.usualTimes, "Usual count", 1, 9999);
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, number = ?, description = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
-        .bind(text(body.title, "Title", 200), number, text(body.description, "Description", 20_000, false), body.status, publishAt, Date.now(), episode.id),
+      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, usual_times = ?, number = ?, description = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
+        .bind(text(body.title, "Title", 200), usualTimes, number, text(body.description, "Description", 20_000, false), body.status, publishAt, Date.now(), episode.id),
       ...(body.topicIds === undefined ? [] : setTopics(c, "episode", episode.id, topicIds(body.topicIds))),
       logged(c, `Saved episode (${body.status})`, episode.id),
     ]);

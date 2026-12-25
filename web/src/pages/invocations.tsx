@@ -1,0 +1,40 @@
+import { useEffect, useState } from "preact/hooks";
+import { brand } from "../../../brand/brand";
+import type { Episode } from "../../../shared/types";
+import { HomeTabs } from "../HomeTabs";
+import { invocations, refreshInvocations } from "../invocations";
+import { RepeatChoices } from "../RepeatPanel";
+import { type Repeat, usual } from "../repeat";
+import { Empty, EpisodeRow, Loading, Problem, useTitle } from "../ui";
+
+/** Every track people repeat, grouped by show. */
+export function InvocationsPage() {
+  useTitle(brand.invocations.title);
+  const all = invocations.use();
+  const [error, setError] = useState<string | null>(null);
+  const [repeat, setRepeat] = useState<Repeat | null | undefined>(undefined);
+  const load = () => void refreshInvocations().then(() => setError(null), (problem: Error) => setError(problem.message));
+  useEffect(load, []);
+  if (error && !all) return <Problem message={error} retry={load} />;
+  if (!all) return <Loading />;
+  const shows = new Map<string, Episode[]>();
+  for (const episode of all) shows.set(episode.showId, [...(shows.get(episode.showId) ?? []), episode]);
+  return (
+    <>
+      <HomeTabs here="/invocations" />
+      <h1>{brand.invocations.title}</h1>
+      {all.length === 0 ? <Empty title="Nothing here yet">New ones will appear here as soon as they're published.</Empty> : (
+        <>
+          <p>{brand.invocations.hint}</p>
+          <RepeatChoices value={repeat} onChange={setRepeat} offerUsual />
+          {[...shows.values()].map((episodes) => (
+            <section key={episodes[0]!.showId}>
+              <h2>{episodes[0]!.showTitle}</h2>
+              <ul class="episodes">{episodes.map((episode) => <EpisodeRow key={episode.id} episode={episode} showName={false} repeat={repeat === undefined ? usual(episode) : repeat} />)}</ul>
+            </section>
+          ))}
+        </>
+      )}
+    </>
+  );
+}

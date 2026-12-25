@@ -1,3 +1,4 @@
+import type { Repeat } from "./repeat";
 import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
 import logo from "../../brand/logo.svg";
@@ -19,6 +20,7 @@ const ICONS = {
   heart: "M12 20.6 10.6 19.3C5.6 14.8 2.5 12 2.5 8.5 2.5 5.7 4.7 3.5 7.5 3.5c1.6 0 3.2.8 4.5 2.2 1.3-1.4 2.9-2.2 4.5-2.2 2.8 0 5 2.2 5 5 0 3.5-3.1 6.3-8.1 10.8z",
   bookmark: "M6 3.5h12v17l-6-4.5-6 4.5z",
   bell: "M12 2.5a6 6 0 0 0-6 6v4.8L4 16v1.5h16V16l-2-2.7V8.5a6 6 0 0 0-6-6zM9.8 19a2.2 2.2 0 0 0 4.4 0z",
+  repeat: "M7 6.5h9.2l-2-2L15.6 3 20 7.5 15.6 12l-1.4-1.5 2-2H7a1 1 0 0 0-1 1V12H4V9.5a3 3 0 0 1 3-3zM17 17.5H7.8l2 2L8.4 21 4 16.5 8.4 12l1.4 1.5-2 2H17a1 1 0 0 0 1-1V12h2v2.5a3 3 0 0 1-3 3z",
   check: "M9.5 17.6 4 12.1l1.5-1.5 4 4 9-9L20 7.1z",
 };
 
@@ -34,7 +36,7 @@ export function useTitle(title?: string) {
 export function Cover({ src, title, class: extra = "" }: { src: string | null; title: string; class?: string }) {
   if (src) return <img class={`cover ${extra}`} src={src} alt="" loading="lazy" />;
   const hue = [...title].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7);
-  return <div class={`cover blank ${extra}`} style={{ "--hue": hue }} aria-hidden="true">{title.trim()[0]?.toUpperCase()}</div>;
+  return <div class={`cover blank ${extra}`} style={{ "--hue": hue }} aria-hidden="true"><span>{title.trim()[0]?.toUpperCase()}</span></div>;
 }
 
 export function Problem({ message, retry }: { message: string; retry?: () => void }) {
@@ -52,13 +54,13 @@ export function Empty({ title, children }: { title: string; children: ComponentC
   return <div class="empty"><h2>{title}</h2><p>{children}</p></div>;
 }
 
-export function PlayButton({ episode, large = false }: { episode: Episode; large?: boolean }) {
+export function PlayButton({ episode, large = false, repeat }: { episode: Episode; large?: boolean; repeat?: Repeat | null }) {
   const state = player.use();
   const current = state.episode?.id === episode.id;
   const playing = current && state.playing;
   const label = playing ? "Pause" : "Play";
   return (
-    <button class={large ? "primary" : "round"} aria-label={large ? undefined : `${label} ${episode.title}`} onClick={() => (current ? toggle() : void play(episode))}>
+    <button class={large ? "primary" : "round"} aria-label={large ? undefined : `${label} ${episode.title}`} onClick={() => (current && (playing || repeat === undefined) ? toggle() : void play(episode, { repeat }))}>
       <Icon name={playing ? "pause" : "play"} />
       {large && label}
     </button>
@@ -66,23 +68,24 @@ export function PlayButton({ episode, large = false }: { episode: Episode; large
 }
 
 function place(episode: Episode, at: Progress | undefined): string {
+  if (episode.isInvocation) return length(episode.durationMs) + (episode.usualTimes ? ` · ${episode.usualTimes} times` : "");
   if (at?.finished) return "Played";
   if (at && at.positionMs > 5000) return `${length(episode.durationMs - at.positionMs)} left`;
   return length(episode.durationMs);
 }
 
-export function EpisodeRow({ episode, showName = true }: { episode: Episode; showName?: boolean }) {
+export function EpisodeRow({ episode, showName = true, repeat }: { episode: Episode; showName?: boolean; repeat?: Repeat | null }) {
   const at = progress.use()[episode.id];
-  const part = at && !at.finished ? at.positionMs / episode.durationMs : 0;
+  const part = at && !at.finished && !episode.isInvocation ? at.positionMs / episode.durationMs : 0;
   return (
     <li class="episode">
       {showName && <Cover src={episode.coverUrl} title={episode.showTitle} />}
       <div class="about">
         <Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link>
-        <p class="meta">{showName ? episode.showTitle : date(episode.publishAt)} · {place(episode, at)}</p>
+        <p class="meta">{showName ? `${episode.showTitle} · ` : episode.isInvocation ? "" : `${date(episode.publishAt)} · `}{place(episode, at)}</p>
         {part > 0.01 && <div class="bar"><span style={{ width: `${part * 100}%` }} /></div>}
       </div>
-      <PlayButton episode={episode} />
+      <PlayButton episode={episode} repeat={repeat} />
     </li>
   );
 }

@@ -1,5 +1,6 @@
 import type { Episode, Progress } from "../../shared/types";
 import { api } from "./api";
+import { audioUrl, holdForRepeats, letGo, type Repeat } from "./repeat";
 import { goSignIn } from "./router";
 import { me, Store } from "./state";
 
@@ -18,6 +19,11 @@ export interface PlayerState {
   duration: number;
   speed: number;
   error: string | null;
+  /** How long to keep going round, how many rounds are done, and the seconds spent so far. */
+  repeat: Repeat | null;
+  rounds: number;
+  spent: number;
+  ended: boolean;
 }
 
 /** Where the listener is up to, by episode id. Loaded early so that play can start from the tap. */
@@ -32,6 +38,7 @@ audio.preload = "metadata";
 
 export const player = new Store<PlayerState>({
   episode: null, playing: false, waiting: false, position: 0, duration: 0, speed: savedSpeed(), error: null,
+  repeat: null, rounds: 0, spent: 0, ended: false,
 });
 const update = (change: Partial<PlayerState>) => player.set({ ...player.get(), ...change });
 
@@ -40,42 +47,48 @@ function savedSpeed(): number {
   return SPEEDS.includes(speed) ? speed : 1;
 }
 
-interface Listen { id: string; startMs: number; heard: number; reportedAt: number }
+interface Listen { id: string; startMs: number; heard: number; reportedAt: number; repeats: number }
 let listen: Listen | null = null;
 let lastTime = 0;
 let pausedAt = 0;
 let startAt = 0;
+/** Set while this code moves the audio, so that the only other move, going round again, can be recognised. */
+let moving = false;
+/** When a chosen time runs out this close to the end of an ordinary episode, it is allowed to finish. */
+const LET_FINISH_SECONDS = 60;
 
-function report(final = false) {
+function report(final = false, position = audio.currentTime) {
   const { episode } = player.get();
   if (!episode || !listen) return;
   listen.reportedAt = listen.heard;
-  const positionMs = Math.round(audio.currentTime * 1000);
+  const positionMs = Math.round(position * 1000);
   const finished = progress.get()[episode.id]?.finished || positionMs >= episode.durationMs * 0.95;
   progress.set({ ...progress.get(), [episode.id]: { positionMs, finished } });
   const body = {
     listenId: listen.id, episodeId: episode.id, startMs: listen.startMs,
-    positionMs, secondsListened: Math.round(listen.heard),
+    positionMs, secondsListened: Math.round(listen.heard), repeats: listen.repeats,
   };
   // A missed report is made up by the next one, because each carries the running total.
   api("/listens", { method: "POST", body, keepalive: final }).catch((error) => console.warn("Listening report failed:", error));
 }
 
-export async function play(episode: Episode, from?: number): Promise<void> {
+export async function play(episode: Episode, { from, repeat }: { from?: number; repeat?: Repeat | null } = {}): Promise<void> {
   const who = me.get();
   if (!who?.ready) return goSignIn();
   if (player.get().episode?.id === episode.id) {
+    if (repeat !== undefined) setRepeat(repeat);
     if (from !== undefined) seek(from);
     return resume();
   }
 
   if (!audio.paused) report();
   listen = null;
-  update({ episode, playing: false, waiting: true, position: 0, duration: episode.durationMs / 1000, error: null });
+  update({ episode, playing: false, waiting: true, position: 0, duration: episode.durationMs / 1000, error: null, ended: false });
+  setRepeat(repeat ?? null);
   showOnLockScreen(episode);
   const place = progress.get()[episode.id];
-  startAt = from ?? (place && !place.finished && place.positionMs > 5000 ? place.positionMs / 1000 : 0);
-  audio.src = `/api/audio/${episode.id}`;
+  startAt = from ?? (place && !episode.isInvocation && !place.finished && place.positionMs > 5000 ? place.positionMs / 1000 : 0);
+  audio.src = audioUrl(episode);
   if (startAt) seekWhenReady(startAt);
   // iPhones only allow sound that starts from the tap itself, so nothing may be awaited before this.
   await start();
@@ -113,9 +126,10 @@ export function toggle() {
 
 export function seek(seconds: number) {
   const { duration } = player.get();
+  moving = true;
   audio.currentTime = Math.max(0, Math.min(seconds, duration || seconds));
   lastTime = audio.currentTime;
-  update({ position: audio.currentTime });
+  update({ position: audio.currentTime, ended: false });
 }
 
 export const skip = (seconds: number) => seek(audio.currentTime + seconds);
@@ -126,22 +140,45 @@ export function setSpeed(speed: number) {
   update({ speed });
 }
 
+/** The round being heard counts as the first. The browser does the looping, because iPhones allow that with the screen locked. */
+export function setRepeat(repeat: Repeat | null) {
+  update({ repeat, rounds: 0, spent: 0 });
+  audio.loop = goesRoundAgain();
+  const { episode } = player.get();
+  if (episode) (repeat ? holdForRepeats(episode) : letGo()).catch((error) => console.warn("Repeating from the network:", error));
+}
+
+function goesRoundAgain(): boolean {
+  const { repeat, rounds, spent } = player.get();
+  if (!repeat) return false;
+  if (repeat.kind === "times") return rounds + 1 < repeat.times;
+  return repeat.kind === "always" || spent < repeat.minutes * 60;
+}
+
+export function startAgain() {
+  setRepeat(player.get().repeat);
+  seek(0);
+  void resume();
+}
+
 export function stop() {
   if (!audio.paused) report();
   listen = null;
+  audio.loop = false;
+  void letGo();
   audio.removeAttribute("src");
   audio.load();
   if ("mediaSession" in navigator) navigator.mediaSession.metadata = null;
-  update({ episode: null, playing: false, waiting: false, error: null });
+  update({ episode: null, playing: false, waiting: false, error: null, repeat: null, ended: false });
 }
 
 audio.addEventListener("playing", () => {
   lastTime = audio.currentTime;
   if (!listen) {
-    listen = { id: crypto.randomUUID(), startMs: Math.round((startAt || audio.currentTime) * 1000), heard: 0, reportedAt: 0 };
+    listen = { id: crypto.randomUUID(), startMs: Math.round((startAt || audio.currentTime) * 1000), heard: 0, reportedAt: 0, repeats: 0 };
     report();
   }
-  update({ playing: true, waiting: false, error: null });
+  update({ playing: true, waiting: false, error: null, ended: false });
 });
 audio.addEventListener("timeupdate", () => {
   const step = audio.currentTime - lastTime;
@@ -152,7 +189,37 @@ audio.addEventListener("timeupdate", () => {
     if (listen.heard - listen.reportedAt >= REPORT_EVERY_SECONDS * audio.playbackRate) report();
   }
   update({ position: audio.currentTime });
+  if (step > 0 && step < 5 * audio.playbackRate) spend(step / audio.playbackRate);
   tellLockScreen();
+});
+/** A round of dhikr always finishes. A long episode stops at the chosen time, unless it is nearly over. */
+function spend(seconds: number) {
+  const { episode, repeat, spent, duration } = player.get();
+  if (repeat?.kind !== "minutes") return;
+  update({ spent: spent + seconds });
+  if (goesRoundAgain()) return;
+  audio.loop = false;
+  if (!episode?.isInvocation && (duration - audio.currentTime) / audio.playbackRate > LET_FINISH_SECONDS) {
+    audio.pause();
+    update({ spent: 0 });
+    audio.loop = true;
+  }
+}
+audio.addEventListener("seeking", () => {
+  const wentRound = audio.loop && !moving;
+  moving = false;
+  if (!wentRound) return;
+  // The last moments before the end never reach timeupdate. Over a hundred short rounds they add up.
+  const tail = Math.min(1, Math.max(0, player.get().duration - lastTime));
+  spend(tail / audio.playbackRate);
+  if (listen) listen.heard += tail;
+  update({ rounds: player.get().rounds + 1 });
+  if (listen) {
+    report(false, player.get().duration);
+    listen.repeats += 1;
+  }
+  lastTime = 0;
+  audio.loop = goesRoundAgain();
 });
 audio.addEventListener("durationchange", () => {
   if (Number.isFinite(audio.duration)) update({ duration: audio.duration });
@@ -166,6 +233,9 @@ audio.addEventListener("pause", () => {
 audio.addEventListener("ended", () => {
   listen = null;
   startAt = 0;
+  // Ready to do the same again if they tap play.
+  update({ rounds: 0, spent: 0, ended: true });
+  audio.loop = goesRoundAgain();
 });
 audio.addEventListener("error", () => {
   if (!audio.getAttribute("src")) return;

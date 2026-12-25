@@ -8,8 +8,10 @@ const HEARD_FRACTION = 0.5;
 const RECOUNTED_DAYS = 3;
 
 const MIN_BOOKMARKERS = 3;
+/** Leaves out the extra rounds of a repeated track, so an hour of one short dhikr can't outweigh every episode. */
+const FAIR_SECONDS = "CASE WHEN repeats > 0 THEN MIN(seconds_listened, duration_ms / 1000) ELSE seconds_listened END";
 
-interface DailyRow { episode_id: string; access: string; listeners: number; plays: number; seconds: number; replays: number }
+interface DailyRow { episode_id: string; access: string; listeners: number; plays: number; seconds: number; replays: number; repeats: number }
 interface StopRow { episode_id: string; access: string; tenth: number; stops: number }
 
 /** Adds up one UTC day of listening. Safe to run again: it replaces that day's figures. */
@@ -19,7 +21,7 @@ export async function summariseDay(env: Bindings, day: string): Promise<void> {
   const [totals, stopped] = await db.batch([
     db.prepare(
       `SELECT episode_id, access, COUNT(DISTINCT user_id) AS listeners, COUNT(*) AS plays,
-         SUM(seconds_listened) AS seconds, SUM(is_replay) AS replays
+         SUM(${FAIR_SECONDS}) AS seconds, SUM(is_replay) AS replays, SUM(repeats) AS repeats
        FROM play_events WHERE started_at >= ? AND started_at < ? GROUP BY episode_id, access`,
     ).bind(from, from + DAY_MS),
     db.prepare(
@@ -33,8 +35,8 @@ export async function summariseDay(env: Bindings, day: string): Promise<void> {
     for (const stop of stopped!.results as StopRow[]) {
       if (stop.episode_id === row.episode_id && stop.access === row.access) stops[stop.tenth] = stop.stops;
     }
-    return db.prepare("INSERT INTO episode_daily_stats (episode_id, day, access, listeners, plays, seconds, replays, stops) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(row.episode_id, day, row.access, row.listeners, row.plays, row.seconds, row.replays, JSON.stringify(stops));
+    return db.prepare("INSERT INTO episode_daily_stats (episode_id, day, access, listeners, plays, seconds, replays, repeats, stops) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(row.episode_id, day, row.access, row.listeners, row.plays, row.seconds, row.replays, row.repeats, JSON.stringify(stops));
   });
   await db.batch([db.prepare("DELETE FROM episode_daily_stats WHERE day = ?").bind(day), ...inserts]);
 }
@@ -87,7 +89,7 @@ export async function readStats(env: Bindings, days: number): Promise<Stats> {
   const today = Date.parse(`${utcDay(now)}T00:00:00Z`);
   const db = env.LISTENING_DB;
   const [perDay, live, active, totals] = await db.batch([
-    db.prepare("SELECT episode_id, day, plays, seconds, replays, stops FROM episode_daily_stats WHERE day >= ? ORDER BY day").bind(since),
+    db.prepare("SELECT episode_id, day, plays, seconds, replays, repeats, stops FROM episode_daily_stats WHERE day >= ? ORDER BY day").bind(since),
     db.prepare("SELECT COUNT(*) AS plays FROM play_events WHERE started_at >= ?").bind(today),
     db.prepare("SELECT COUNT(*) AS listeners FROM listener_stats WHERE last_active_at >= ?").bind(now - days * DAY_MS),
     db.prepare("SELECT episode_id, listeners, finishers FROM episode_totals"),
@@ -115,7 +117,7 @@ export async function readStats(env: Bindings, days: number): Promise<Stats> {
   for (const row of episodes!.results as { id: string; title: string; show_title: string }[]) {
     stats.set(row.id, {
       episodeId: row.id, title: row.title, showTitle: row.show_title,
-      listeners: 0, finishRate: null, plays: 0, minutes: 0, replays: 0, favourites: 0, topMoment: null, stops: new Array<number>(10).fill(0),
+      listeners: 0, finishRate: null, plays: 0, minutes: 0, replays: 0, repeats: 0, favourites: 0, topMoment: null, stops: new Array<number>(10).fill(0),
     });
   }
   for (const row of totals!.results as { episode_id: string; listeners: number; finishers: number }[]) {
@@ -132,7 +134,7 @@ export async function readStats(env: Bindings, days: number): Promise<Stats> {
   }
   const daily = new Map<string, { plays: number; seconds: number }>();
   let seconds = 0;
-  for (const row of perDay!.results as { episode_id: string; day: string; plays: number; seconds: number; replays: number; stops: string }[]) {
+  for (const row of perDay!.results as { episode_id: string; day: string; plays: number; seconds: number; replays: number; repeats: number; stops: string }[]) {
     const day = daily.get(row.day) ?? { plays: 0, seconds: 0 };
     daily.set(row.day, { plays: day.plays + row.plays, seconds: day.seconds + row.seconds });
     seconds += row.seconds;
@@ -141,6 +143,7 @@ export async function readStats(env: Bindings, days: number): Promise<Stats> {
     episode.plays += row.plays;
     episode.minutes += row.seconds / 60;
     episode.replays += row.replays;
+    episode.repeats += row.repeats;
     (JSON.parse(row.stops) as number[]).forEach((count, tenth) => { episode.stops[tenth]! += count; });
   }
 

@@ -10,8 +10,11 @@ import { StatsPage } from "./admin/stats";
 import { Account, rememberSource, SignIn, Welcome } from "./pages/account";
 import { EpisodePage, Home, LibraryPage, ShowPage } from "./pages/listen";
 import { FeedbackPage } from "./pages/feedback";
+import { InvocationsPage } from "./pages/invocations";
 import { Privacy } from "./pages/privacy";
 import { refreshProgress } from "./player";
+import { refreshInvocations } from "./invocations";
+import { letGo } from "./repeat";
 import { refreshLibrary } from "./library";
 import { applyLook } from "./look";
 import { PlayerBar } from "./PlayerBar";
@@ -25,6 +28,7 @@ const PAGES: [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JS
   [/^\/$/, "anyone", () => <Home />],
   [/^\/show\/([\w-]+)$/, "anyone", (id) => <ShowPage key={id} id={id} />],
   [/^\/episode\/([\w-]+)$/, "anyone", (id) => <EpisodePage key={id} id={id} />],
+  [/^\/invocations$/, "anyone", () => <InvocationsPage />],
   [/^\/privacy$/, "anyone", () => <Privacy />],
   [/^\/sign-in$/, "anyone", () => <SignIn />],
   [/^\/library$/, "listener", () => <LibraryPage />],
@@ -69,7 +73,7 @@ function App() {
   const here = path.use();
   const who = me.use();
   const tab = (to: string, icon: Parameters<typeof Icon>[0]["name"], label: string) => (
-    <Link to={to} aria-current={(to === "/" ? here === "/" || here === "/reflections" : here.startsWith(to)) ? "page" : undefined}><Icon name={icon} />{label}</Link>
+    <Link to={to} aria-current={(to === "/" ? here === "/" || here === "/invocations" || here === "/reflections" : here.startsWith(to)) ? "page" : undefined}><Icon name={icon} />{label}</Link>
   );
   return (
     <>
@@ -92,6 +96,8 @@ render(<App />, document.getElementById("app")!);
 
 // If this fails they are most likely offline. Show the public pages, which explain that themselves.
 refreshMe().then(() => Promise.all([refreshProgress(), refreshLibrary(), refreshReflections()])).catch(() => me.get() === undefined && me.set(null));
+refreshInvocations().catch((error) => console.warn("Invocations not loaded:", error));
+void letGo(); // A track held for repeating last time, if the app was closed part-way.
 document.addEventListener("visibilitychange", () => {
   // Another device may have moved on since this one was last looked at.
   if (document.visibilityState === "visible") refreshProgress().catch((error) => console.warn("Places not refreshed:", error));

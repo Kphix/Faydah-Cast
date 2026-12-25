@@ -7,6 +7,10 @@ export const brand = {
   language: "en",
   /** The logo's colour on light and dark backgrounds. Its shape is logo.svg, which has no background of its own. */
   logo: { light: "#16b2ff", dark: "#cdb166" },
+  /** The section for audio people repeat. In Manage, tick a show to put it here. A copy could call it "Drills" or "Meditations". */
+  invocations: { title: "Dhikr", hint: "Tap one to play it its usual number of times, or choose how long to repeat." },
+  /** The choices offered for repeating. Listeners can also type their own number. */
+  repeat: { times: [3, 7, 33, 100], minutes: [5, 10, 15, 30, 60] },
   /** Shown to visitors who haven't signed in. */
   welcome: "Every episode here is free. Sign in with your email to listen.",
   /** The legal name and contact address in the privacy notice. Both are needed before launch. */

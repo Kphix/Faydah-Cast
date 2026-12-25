@@ -12,10 +12,13 @@ export interface EpisodeRow {
   publish_at: number;
   is_free: number;
   duration_ms: number;
+  audio_file_id: string;
+  is_invocations: number;
+  usual_times: number | null;
 }
 
 export const EPISODE_COLUMNS = `e.id, e.show_id, s.title AS show_title, s.cover_key, e.title, e.number,
-  e.description, e.publish_at, e.is_free, a.duration_ms`;
+  e.description, e.publish_at, e.is_free, a.duration_ms, e.audio_file_id, s.is_invocations, e.usual_times`;
 
 export const EPISODE_TABLES = `episodes e
   JOIN shows s ON s.id = e.show_id
@@ -36,6 +39,9 @@ export function toEpisode(row: EpisodeRow): Episode {
     publishAt: row.publish_at,
     isFree: row.is_free === 1,
     durationMs: row.duration_ms,
+    audioVersion: row.audio_file_id.slice(-8),
+    isInvocation: row.is_invocations === 1,
+    usualTimes: row.usual_times,
   };
 }
 

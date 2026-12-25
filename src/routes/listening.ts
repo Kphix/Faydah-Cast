@@ -49,6 +49,7 @@ export const listening = new Hono<AppEnv>()
     const episodeId = uuid(body.episodeId, "Episode");
     const startMs = whole(body.startMs, "Start", 0, MAX_EPISODE_MS);
     const positionMs = whole(body.positionMs, "Position", 0, MAX_EPISODE_MS);
+    const repeats = whole(body.repeats ?? 0, "Repeats", 0, 100_000);
     const claimed = whole(body.secondsListened, "Seconds", 0, MAX_EPISODE_MS / 1000);
 
     const episode = await liveEpisode(c.env, episodeId);
@@ -69,9 +70,10 @@ export const listening = new Hono<AppEnv>()
            updated_at = ?4,
            end_ms = ?6,
            seconds_listened = MAX(seconds_listened, MIN(?9, (?4 - started_at) * ${MAX_SPEED} / 1000)),
-           reached_end = MAX(reached_end, ?8)
+           reached_end = MAX(reached_end, ?8),
+           repeats = MAX(repeats, MIN(?10, (?4 - started_at) * ${MAX_SPEED} / duration_ms))
          WHERE user_id = ?2 AND episode_id = ?3`,
-      ).bind(listenId, listener.id, episodeId, now, Math.min(startMs, episode.durationMs), position, episode.durationMs, reachedEnd, claimed),
+      ).bind(listenId, listener.id, episodeId, now, Math.min(startMs, episode.durationMs), position, episode.durationMs, reachedEnd, claimed, repeats),
       db.prepare(
         `INSERT INTO playback_progress (user_id, episode_id, position_ms, finished, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
          ON CONFLICT (user_id, episode_id) DO UPDATE SET position_ms = ?3, finished = MAX(finished, ?4), updated_at = ?5`,

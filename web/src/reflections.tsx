@@ -4,6 +4,7 @@ import { upgrade } from "../../brand/upgrade";
 import type { Episode, Reflection, Reflections } from "../../shared/types";
 import { api } from "./api";
 import { clock, date } from "./format";
+import { HomeTabs } from "./HomeTabs";
 import { play, player, seek } from "./player";
 import { Link } from "./router";
 import { me, Store } from "./state";
@@ -18,13 +19,6 @@ export async function refreshReflections(): Promise<void> {
 
 /** Hidden from people who can't write reflections yet and have none to read. */
 export const showsReflections = (mine: Reflections | null): mine is Reflections => mine !== null && (mine.limit !== 0 || mine.items.length > 0);
-
-/** The two halves of the main page. */
-export function HomeTabs({ here }: { here: "/" | "/reflections" }) {
-  if (!showsReflections(reflections.use())) return null;
-  const tab = (to: string, label: string) => <Link to={to} aria-current={to === here ? "page" : undefined}>{label}</Link>;
-  return <div class="tabs" role="navigation" aria-label="Main page">{tab("/", "For you")}{tab("/reflections", "Reflections")}</div>;
-}
 
 /** One reflection: tap its time to hear that moment, or change the words. */
 function Note({ item, about, onPlay, onDone, startOpen = false }: { item: Reflection; about?: string; onPlay: () => void; onDone?: () => void; startOpen?: boolean }) {
@@ -116,7 +110,7 @@ export function ReflectionsPage() {
   const episodes = new Map<string, Reflection[]>();
   for (const item of found) episodes.set(item.episodeId, [...(episodes.get(item.episodeId) ?? []), item]);
   for (const items of episodes.values()) items.sort((a, b) => a.positionMs - b.positionMs);
-  const open = (item: Reflection) => api<Episode>(`/episodes/${item.episodeId}`).then((episode) => play(episode, item.positionMs / 1000)).then(() => setError(null), (problem: Error) => setError(problem.message));
+  const open = (item: Reflection) => api<Episode>(`/episodes/${item.episodeId}`).then((episode) => play(episode, { from: item.positionMs / 1000 })).then(() => setError(null), (problem: Error) => setError(problem.message));
   return (
     <>
       <HomeTabs here="/reflections" />

@@ -17,7 +17,7 @@ export const catalogue = new Hono<AppEnv>()
   .get("/home", async (c) => {
     const [[shows, latest], popular] = await Promise.all([c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key FROM shows WHERE published = 1 ORDER BY created_at DESC LIMIT 100"),
-      c.env.MAIN_DB.prepare(`SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} ORDER BY e.publish_at DESC LIMIT 20`).bind(Date.now()),
+      c.env.MAIN_DB.prepare(`SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND s.is_invocations = 0 ORDER BY e.publish_at DESC LIMIT 20`).bind(Date.now()),
     ]), brand.features.trending ? trending(c.env) : []]);
     const home: Home = {
       shows: (shows!.results as ShowRow[]).map(toShow),
@@ -25,6 +25,12 @@ export const catalogue = new Hono<AppEnv>()
       trending: popular,
     };
     return c.json(home);
+  })
+  .get("/invocations", async (c) => {
+    const { results } = await c.env.MAIN_DB.prepare(
+      `SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND s.is_invocations = 1 ORDER BY s.title, e.number, e.publish_at LIMIT 1000`,
+    ).bind(Date.now()).all<EpisodeRow>();
+    return c.json(results.map(toEpisode));
   })
   .get("/shows/:id", async (c) => {
     const id = c.req.param("id");

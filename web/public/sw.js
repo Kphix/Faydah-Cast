@@ -1,5 +1,7 @@
-// Lets the app open quickly and show itself when offline. Audio and account data are never stored.
+// Lets the app open quickly and show itself when offline. Account data is never stored.
 const SHELL = "shell-v1";
+// The one free track being repeated, put here by web/src/repeat.ts so each round uses no data, and removed afterwards.
+const REPEATS = "repeats-v1";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((cache) => cache.add("/")).then(() => self.skipWaiting()));
@@ -8,7 +10,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((names) => Promise.all(names.filter((name) => name !== SHELL).map((name) => caches.delete(name))))
+      .then((names) => Promise.all(names.filter((name) => ![SHELL, REPEATS].includes(name)).map((name) => caches.delete(name))))
       .then(() => self.clients.claim()),
   );
 });
@@ -16,7 +18,9 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  if (request.method !== "GET" || url.origin !== location.origin) return;
+  if (url.pathname.startsWith("/api/audio/")) return event.respondWith(audio(request));
+  if (url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
@@ -40,6 +44,21 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+/** Players ask for audio a piece at a time, and iPhones insist on getting exactly that piece. */
+async function audio(request) {
+  const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get("range") ?? "");
+  const kept = range && await caches.open(REPEATS).then((cache) => cache.match(request.url));
+  if (!kept) return fetch(request);
+  const file = await kept.blob();
+  const start = Number(range[1]);
+  const end = Math.min(range[2] ? Number(range[2]) : Infinity, file.size - 1);
+  if (start > end) return new Response(null, { status: 416, headers: { "content-range": `bytes */${file.size}` } });
+  return new Response(file.slice(start, end + 1), {
+    status: 206,
+    headers: { "content-type": kept.headers.get("content-type"), "content-length": String(end - start + 1), "content-range": `bytes ${start}-${end}/${file.size}`, "accept-ranges": "bytes" },
+  });
+}
 
 // The push itself is empty, so ask the app what to show. Something must always be shown, or iPhones withdraw permission.
 self.addEventListener("push", (event) => {

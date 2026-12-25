@@ -1,3 +1,4 @@
+import { brand } from "../../../brand/brand";
 import { useEffect, useState } from "preact/hooks";
 import type { AdminEpisode, AdminShow, Topic } from "../../../shared/types";
 import { api } from "../api";
@@ -75,13 +76,13 @@ export function AdminShowPage({ id }: { id: string }) {
       setMessage({ text: (problem as Error).message, bad: true });
     }
   };
-  const { title, description, published } = form;
+  const { title, description, published, isInvocations } = form;
   return (
     <>
       <p><Link to="/admin">All shows</Link></p>
       <form class="stack" onSubmit={(event) => {
         event.preventDefault();
-        void run(() => api(`/admin/shows/${id}`, { method: "PUT", body: { title, description, published } }), "Saved.");
+        void run(() => api(`/admin/shows/${id}`, { method: "PUT", body: { title, description, published, isInvocations } }), "Saved.");
       }}>
         <h1>Edit show</h1>
         <div class="cover-field">
@@ -94,6 +95,7 @@ export function AdminShowPage({ id }: { id: string }) {
         <label>Title<input required maxLength={200} value={title} onInput={(event) => setForm({ ...form, title: event.currentTarget.value })} /></label>
         <label>Description<textarea rows={4} maxLength={5000} value={description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
         <label class="check"><input type="checkbox" checked={published} onChange={(event) => setForm({ ...form, published: event.currentTarget.checked })} />Listeners can see this show</label>
+        <label class="check"><input type="checkbox" checked={isInvocations} onChange={(event) => setForm({ ...form, isInvocations: event.currentTarget.checked })} />Put this show in the {brand.invocations.title} tab, for audio people repeat</label>
         <button class="primary">Save show</button>
         {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
       </form>
@@ -137,8 +139,8 @@ export function AdminEpisodePage({ id }: { id: string }) {
   const save = async (state: AdminEpisode["status"]) => {
     setMessage(null);
     try {
-      const { title, number, description, publishAt, topicIds } = form;
-      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, publishAt, topicIds, status: state } });
+      const { title, number, description, publishAt, topicIds, usualTimes } = form;
+      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, publishAt, topicIds, usualTimes, status: state } });
       setForm(saved);
       setMessage({ text: state === "draft" ? "Saved as a draft." : `Saved. ${status(saved)}.`, bad: false });
     } catch (problem) {
@@ -177,6 +179,7 @@ export function AdminEpisodePage({ id }: { id: string }) {
         {uploaded !== null && <><progress max={1} value={uploaded}>{Math.round(uploaded * 100)}%</progress><p class="meta" role="status">Uploading. Keep this page open.</p></>}
         <label>Title<input required maxLength={200} value={form.title} onInput={(event) => setForm({ ...form, title: event.currentTarget.value })} /></label>
         <label>Episode number<input type="number" min={0} value={form.number ?? ""} onInput={(event) => setForm({ ...form, number: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /></label>
+        <label>Usual count<input type="number" min={1} max={9999} value={form.usualTimes ?? ""} onInput={(event) => setForm({ ...form, usualTimes: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /><span class="meta">For audio people repeat, such as 33. Leave empty for once.</span></label>
         <label>Description<textarea rows={6} maxLength={20000} value={form.description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
         {topics && topics.length > 0 && <fieldset><legend>Topics</legend><TopicPicker topics={topics} chosen={form.topicIds} onChange={(topicIds) => setForm({ ...form, topicIds })} /></fieldset>}
         <label>Publish date<input type="datetime-local" value={localInput(form.publishAt)} onInput={(event) => setForm({ ...form, publishAt: event.currentTarget.value ? new Date(event.currentTarget.value).getTime() : null })} /><span class="meta">Leave empty to go live as soon as you publish.</span></label>

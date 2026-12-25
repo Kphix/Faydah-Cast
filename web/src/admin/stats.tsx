@@ -40,13 +40,13 @@ function EpisodeTable({ episodes }: { episodes: EpisodeStats[] }) {
   return (
     <div class="scroll">
       <table>
-        <thead><tr><th>Episode</th><th>Finished</th><th>Listeners</th><th>Minutes</th><th>Plays</th><th>Replays</th><th>Favourites</th><th>Most bookmarked</th><th>Where people stop</th></tr></thead>
+        <thead><tr><th>Episode</th><th>Finished</th><th>Listeners</th><th>Minutes</th><th>Plays</th><th>Replays</th><th>Repeats</th><th>Favourites</th><th>Most bookmarked</th><th>Where people stop</th></tr></thead>
         <tbody>
           {episodes.map((episode) => (
             <tr key={episode.episodeId}>
               <th scope="row"><Link to={`/admin/episode/${episode.episodeId}`}>{episode.title}</Link><span class="meta">{episode.showTitle}</span></th>
               <td>{percent(episode.finishRate)}</td><td>{episode.listeners.toLocaleString()}</td><td>{episode.minutes.toLocaleString()}</td>
-              <td>{episode.plays.toLocaleString()}</td><td>{episode.replays.toLocaleString()}</td><td>{episode.favourites.toLocaleString()}</td><td>{episode.topMoment ? `Minute ${episode.topMoment.minute + 1} (${episode.topMoment.listeners})` : "None yet"}</td><td><Stops stops={episode.stops} /></td>
+              <td>{episode.plays.toLocaleString()}</td><td>{episode.replays.toLocaleString()}</td><td>{episode.repeats.toLocaleString()}</td><td>{episode.favourites.toLocaleString()}</td><td>{episode.topMoment ? `Minute ${episode.topMoment.minute + 1} (${episode.topMoment.listeners})` : "None yet"}</td><td><Stops stops={episode.stops} /></td>
             </tr>
           ))}
         </tbody>

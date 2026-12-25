@@ -38,7 +38,7 @@ describe("admin", () => {
     expect((await upload(cookie, episode.id, MP3)).status).toBe(200);
     expect((await publish()).status).toBe(200);
     expect((await call(`/api/episodes/${episode.id}`)).status).toBe(404); // The show is still hidden.
-    await call(`/api/admin/shows/${show.id}`, { method: "PUT", cookie, body: { title: "My show", description: "", published: true } });
+    await call(`/api/admin/shows/${show.id}`, { method: "PUT", cookie, body: { title: "My show", description: "", published: true, isInvocations: false } });
     expect(await (await call(`/api/episodes/${episode.id}`)).json()).toMatchObject({ title: "One", durationMs: 60_000 });
 
     const listener = await signIn("ada@example.com");

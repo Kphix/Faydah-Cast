@@ -4,8 +4,9 @@ import type { Episode, Home as HomeData, Show } from "../../../shared/types";
 import { date, length } from "../format";
 import { Greeting } from "../Greeting";
 import { library, MarkButton, refreshLibrary } from "../library";
-import { HomeTabs } from "../reflections";
+import { HomeTabs } from "../HomeTabs";
 import { ReminderRow, RemindMe } from "../reminders";
+import { usual } from "../repeat";
 import { Link } from "../router";
 import { me, useApi } from "../state";
 import { UpgradeInvite } from "../UpgradeInvite";
@@ -23,7 +24,7 @@ export function Home() {
   if (error) return <Problem message={error} retry={reload} />;
   if (!data) return <Loading />;
   const due = mine.reminders.filter((item) => item.remindAt <= Date.now());
-  const unfinished = mine.history.filter((item) => !item.progress?.finished).slice(0, 3);
+  const unfinished = mine.history.filter((item) => !item.progress?.finished && !item.isInvocation).slice(0, 3);
 
   return (
     <>
@@ -87,11 +88,11 @@ export function EpisodePage({ id }: { id: string }) {
         <div>
           <Link to={`/show/${episode.showId}`} class="show-link">{episode.showTitle}</Link>
           <h1>{episode.title}</h1>
-          <p class="meta">{episode.number !== null && `Episode ${episode.number} · `}{date(episode.publishAt)} · {length(episode.durationMs)}</p>
+          <p class="meta">{episode.number !== null && `Episode ${episode.number} · `}{!episode.isInvocation && `${date(episode.publishAt)} · `}{length(episode.durationMs)}{episode.usualTimes && ` · usually ${episode.usualTimes} times`}</p>
         </div>
       </header>
       <div class="actions">
-        <PlayButton episode={episode} large />
+        <PlayButton episode={episode} large repeat={episode.isInvocation ? usual(episode) : undefined} />
         <MarkButton list="favourites" episode={episode} onProblem={setProblem} />
         <MarkButton list="saved" episode={episode} onProblem={setProblem} />
         {brand.features.reminders && <RemindMe episode={episode} />}

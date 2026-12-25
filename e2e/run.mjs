@@ -10,6 +10,8 @@ mkdirSync(shots, { recursive: true });
 const recording = `${shots}episode.mp3`;
 // Fifteen minutes at 128 kbps is over 10 MB, so the upload has to travel in two parts.
 execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=330:duration=900", "-b:a", "128k", recording]);
+const short = new URL(".tmp/short.mp3", import.meta.url).pathname;
+execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=220:duration=3", "-b:a", "128k", short]);
 
 const server = await startServer(8791);
 const browser = await launch();
@@ -75,7 +77,7 @@ try {
     assert.ok(await owner.getByRole("button", { name: "Publish" }).isDisabled());
     await owner.getByLabel("Description").fill("Three small habits.\nNone take more than a minute.");
     await owner.getByRole("button", { name: "Gratitude" }).click();
-    await owner.getByLabel("Audio").setInputFiles(recording);
+    await owner.locator("input[type=file]").setInputFiles(recording);
     await owner.getByText("Audio uploaded.").waitFor();
     await owner.getByText("15 min, 14.4 MB").waitFor();
     await shot(owner, "admin-episode");
@@ -220,6 +222,49 @@ try {
     await listener.context().setOffline(false);
   });
 
+  await step("the owner adds a dhikr, and the listener repeats it its usual number of times", async () => {
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByLabel("New show title").fill("Daily adhkar");
+    await owner.getByRole("button", { name: "Create show" }).click();
+    await owner.getByLabel("Listeners can see this show").check();
+    await owner.getByLabel(/Put this show in the Dhikr tab/).check();
+    await owner.getByRole("button", { name: "Save show" }).click();
+    await owner.getByText("Saved.", { exact: true }).waitFor();
+    await owner.getByLabel("New episode title").fill("Subhan Allah");
+    await owner.getByRole("button", { name: "Create episode" }).click();
+    await owner.getByLabel("Usual count").fill("4");
+    await owner.locator("input[type=file]").setInputFiles(short);
+    await owner.getByText("Audio uploaded.").waitFor();
+    await owner.getByRole("button", { name: "Publish" }).click();
+    await owner.getByText(/^Saved\. Live since/).waitFor();
+
+    await listener.goto(server.url);
+    await listener.getByRole("navigation", { name: "Main page" }).getByRole("link", { name: "Dhikr" }).click();
+    await listener.getByRole("heading", { name: "Daily adhkar" }).waitFor();
+    await shot(listener, "dhikr");
+    let fetched = 0;
+    listener.context().on("request", (request) => { if (request.serviceWorker() && request.url().includes("/api/audio/")) fetched += 1; });
+    await listener.getByRole("button", { name: "Play Subhan Allah" }).click();
+    await listener.getByRole("button", { name: /^Open player/ }).click();
+    const sheet = listener.getByRole("dialog", { name: "Now playing" });
+    await sheet.getByRole("button", { name: "Repeat: 2 of 4" }).waitFor();
+    const before = fetched;
+    await sheet.getByRole("button", { name: "Repeat: 4 of 4" }).waitFor();
+    await shot(listener, "repeating");
+    await sheet.getByRole("button", { name: "Play again" }).waitFor();
+    assert.equal(fetched, before, "each round after the first should come from the phone");
+    console.log(`  audio requests in all: ${fetched}`);
+    await sheet.getByRole("button", { name: /^Repeat/ }).click();
+    await shot(listener, "repeat-choices");
+    await sheet.getByLabel("Your own number").fill("2");
+    await sheet.getByRole("button", { name: "Set" }).click();
+    await sheet.getByRole("button", { name: "Play again" }).click();
+    await sheet.getByRole("button", { name: "Repeat: 2 of 2" }).waitFor();
+    await sheet.getByRole("button", { name: "Play again" }).waitFor();
+    await sheet.getByRole("button", { name: "Stop" }).click();
+    assert.equal(await listener.evaluate(() => caches.has("repeats-v1")), false);
+  });
+
   await step("the owner sees the listen, live and after the nightly job", async () => {
     await owner.getByRole("link", { name: "Manage" }).click();
     await owner.getByRole("link", { name: "Read feedback" }).click();
@@ -230,7 +275,7 @@ try {
     await owner.getByRole("button", { name: "Not now" }).click();
     await owner.getByRole("link", { name: "See listening stats" }).click();
     await owner.getByText("Plays today", { exact: true }).waitFor();
-    assert.equal(await owner.locator(".figures dd").first().textContent(), "3");
+    assert.equal(await owner.locator(".figures dd").first().textContent(), "5");
     // Run the nightly job as if it were tomorrow, so today's listening is included.
     const tomorrow = Date.now() + 86_400_000;
     const ran = await fetch(`${server.url}/cdn-cgi/handler/scheduled?cron=10+8+*+*+*&time=${tomorrow}`);

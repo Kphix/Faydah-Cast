@@ -45,7 +45,7 @@ nav .brand { display: none; }
 
 .cover { display: block; width: 56px; aspect-ratio: 1; flex: none; border-radius: 8px; object-fit: cover; }
 .cover.blank { display: grid; place-items: center; container-type: inline-size; background: oklch(0.42 0.08 var(--hue)); color: oklch(0.95 0.03 var(--hue)); font-family: var(--display); font-weight: 700; }
-.cover.blank::first-letter { font-size: 50cqw; }
+.cover.blank span { font-size: 50cqw; }
 .welcome { padding: 20px 0 8px; }
 .welcome h1 { font-size: 2.6rem; }
 .welcome .primary { margin-top: 8px; }
@@ -75,6 +75,13 @@ nav .brand { display: none; }
 .reflected { margin-top: 28px; }
 .reflected header { display: flex; align-items: center; gap: 12px; }
 .reflected h2 { margin: 0; font-size: 1.05rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 22px; font-weight: 600; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.repeat-choices { margin: 16px 0; text-align: left; }
+.own { display: flex; gap: 8px; margin-top: 12px; max-width: 360px; }
+.own input, .own select { min-width: 0; flex: 1; }
+.repeat-panel { margin-top: 20px; }
 .fold { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; font-weight: 600; color: var(--accent); }
 .fold svg { transition: transform 0.15s; }
 .fold[aria-expanded="true"] svg { transform: rotate(180deg); }

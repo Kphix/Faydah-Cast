@@ -78,6 +78,34 @@ describe("listening records", () => {
     vi.useRealTimers();
   });
 
+  it("counts a repeated track as one play, and keeps the extra rounds apart", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const id = await addEpisode();
+    const cookie = await signIn("ada@example.com");
+    const listenId = crypto.randomUUID();
+    const total = (column: string) => count(env.LISTENING_DB, `SELECT ${column} AS n FROM episode_daily_stats`);
+    await beat(cookie, { listenId, episodeId: id, positionMs: 0, secondsListened: 0, repeats: 0 });
+    vi.advanceTimersByTime(4 * DURATION_MS);
+    await beat(cookie, { listenId, episodeId: id, positionMs: DURATION_MS, secondsListened: (4 * DURATION_MS) / 1000, repeats: 5000 });
+    // Four lengths of real time at double speed is eight rounds, whatever the app claims.
+    expect(await count(env.LISTENING_DB, "SELECT repeats AS n FROM play_events")).toBe(8);
+    await nightly(env, Date.now() + 86_400_000);
+    expect([await total("plays"), await total("listeners"), await total("replays"), await total("repeats")]).toEqual([1, 1, 0, 8]);
+    expect(await total("seconds")).toBe(DURATION_MS / 1000);
+    vi.useRealTimers();
+  });
+
+  it("keeps audio for repeating in its own section", async () => {
+    const [talk, dhikr] = [await addEpisode(), await addEpisode()];
+    await env.MAIN_DB.batch([
+      env.MAIN_DB.prepare("UPDATE shows SET is_invocations = 1 WHERE id = (SELECT show_id FROM episodes WHERE id = ?)").bind(dhikr),
+      env.MAIN_DB.prepare("UPDATE episodes SET usual_times = 33 WHERE id = ?").bind(dhikr),
+    ]);
+    const ids = (list: { id: string }[]) => list.map((episode) => episode.id);
+    expect(ids((await (await call("/api/home")).json<{ latest: { id: string }[] }>()).latest)).toEqual([talk]);
+    expect(await (await call("/api/invocations")).json()).toMatchObject([{ id: dhikr, isInvocation: true, usualTimes: 33 }]);
+  });
+
   it("keeps one listener's data away from another", async () => {
     const id = await addEpisode();
     const [ada, grace] = [await signIn("ada@example.com"), await signIn("grace@example.com")];
@@ -117,7 +145,7 @@ describe("nightly summary", () => {
   const noonYesterday = () => Math.floor(Date.now() / DAY) * DAY - DAY / 2;
 
   const play = (user: string, episode: string, values: { at?: number; end: number; seconds: number; replay?: number }) =>
-    env.LISTENING_DB.prepare("INSERT INTO play_events VALUES (?, ?, ?, 'free', ?, ?, 0, ?, ?, ?, ?, ?)")
+    env.LISTENING_DB.prepare("INSERT INTO play_events (listen_id, user_id, episode_id, access, started_at, updated_at, start_ms, end_ms, duration_ms, seconds_listened, reached_end, is_replay) VALUES (?, ?, ?, 'free', ?, ?, 0, ?, ?, ?, ?, ?)")
       .bind(crypto.randomUUID(), user, episode, values.at ?? noonYesterday(), values.at ?? noonYesterday(), values.end, DURATION_MS,
         values.seconds, values.end >= DURATION_MS * 0.95 ? 1 : 0, values.replay ?? 0).run();
 
