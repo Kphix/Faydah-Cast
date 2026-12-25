@@ -10,8 +10,14 @@ export interface Secrets {
   PUSH_KEY?: string;
   /** Turns recordings into words, at soniox.com. Without it, episodes have no captions. */
   SONIOX_API_KEY?: string;
-  /** Only for tests, which use a stand-in for Soniox. */
+  /** Drafts titles, summaries and descriptions, from platform.claude.com. Without it, the owner writes their own. */
+  ANTHROPIC_API_KEY?: string;
+  /** Checks hashtags against YouTube's recent videos. Without it, they come with no numbers. */
+  YOUTUBE_API_KEY?: string;
+  /** Only for tests, which use stand-ins for these services. */
   SONIOX_URL?: string;
+  ANTHROPIC_URL?: string;
+  YOUTUBE_URL?: string;
 }
 
 /** `ASSETS` serves the app's own pages. The test copy keeps them in R2 instead. */

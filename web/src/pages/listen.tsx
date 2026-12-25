@@ -129,6 +129,7 @@ export function EpisodePage({ id }: { id: string }) {
       </div>
       {problem && <Problem message={problem} />}
       {who?.ready && <OwnTags kind="episodes" id={episode.id} />}
+      {episode.summary && <p class="summary">{episode.summary}</p>}
       <p class="prose">{episode.description}</p>
       {episode.hasWords && who?.ready && <ReadWords episode={episode} onPlay={(from) => void play(episode, { from })} />}
       {who?.isAdmin && !episode.hasWords && <TranscriptCard key={episode.audioVersion} id={episode.id} />}

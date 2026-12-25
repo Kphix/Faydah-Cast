@@ -10,6 +10,7 @@ export interface EpisodeRow {
   title: string;
   number: number | null;
   description: string;
+  summary: string;
   publish_at: number;
   is_free: number;
   duration_ms: number;
@@ -20,7 +21,7 @@ export interface EpisodeRow {
 }
 
 export const EPISODE_COLUMNS = `e.id, e.show_id, s.title AS show_title, s.cover_key, e.picture_key, e.title, e.number,
-  e.description, e.publish_at, e.is_free, a.duration_ms, e.audio_file_id, s.is_invocations, e.usual_times,
+  e.description, e.summary, e.publish_at, e.is_free, a.duration_ms, e.audio_file_id, s.is_invocations, e.usual_times,
   EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.live_key IS NOT NULL) AS has_words`;
 
 export const EPISODE_TABLES = `episodes e
@@ -40,6 +41,7 @@ export function toEpisode(row: EpisodeRow): Episode {
     title: row.title,
     number: row.number,
     description: row.description,
+    summary: row.summary,
     publishAt: row.publish_at,
     isFree: row.is_free === 1,
     durationMs: row.duration_ms,

@@ -32,7 +32,7 @@ function parentOf(here: string): string | null {
   const [, first, second, third] = here.split("/");
   if (first === "admin") {
     if (!second || (!third && ["stats", "members", "access"].includes(second))) return null;
-    if (second === "transcript") return `/admin/episode/${third}`;
+    if (second === "transcript" || second === "draft") return `/admin/episode/${third}`;
     if (third) return ({ show: "/admin/shows", episode: "/admin/shows", post: "/admin/posts", episodes: "/admin" } as Record<string, string>)[second] ?? `/admin/${second}`;
     return ({ tags: "/admin/members", segments: "/admin/members", groups: "/admin/access" } as Record<string, string>)[second] ?? "/admin";
   }

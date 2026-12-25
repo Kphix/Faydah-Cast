@@ -1,0 +1,120 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { DraftState, Episode } from "../shared/types";
+import { runDrafts } from "../src/drafts";
+import { cleanTag } from "../src/hashtags";
+import { addEpisode, call, env, OWNER, signIn } from "./helpers";
+
+const DRAFT = { title: "Patience in hardship", summary: "Why patience is a strength.", description: "What does patience look like?", hashtags: ["#Sabr", "Islam", "sabr", "الصبر", "patience talk", "faith", "reminder"] };
+const VIDEOS = [
+  { id: "a", snippet: { title: "Talk #sabr", description: "" }, statistics: { viewCount: "500" } },
+  // Found by the search, but the hashtag isn't really on it.
+  { id: "b", snippet: { title: "Islam in Spain", description: "#Islamic" }, statistics: { viewCount: "9000000" } },
+  { id: "c", snippet: { title: "درس", description: "#الصبر" }, statistics: { viewCount: "7000" } },
+];
+
+let claude: () => Response;
+let youtube = 200;
+let asked: Request[] = [];
+let bodies: any[] = [];
+const reply = (text: string, stop_reason = "end_turn") => Response.json({ id: "m", type: "message", role: "assistant", model: "claude-opus-5-6", stop_reason, content: [{ type: "text", text }], usage: { input_tokens: 1, output_tokens: 1 } });
+const refuse = (status: number, type: string, message = "no") => Response.json({ type: "error", error: { type, message } }, { status, headers: { "x-should-retry": "false" } });
+
+beforeEach(() => {
+  [claude, youtube, asked, bodies] = [() => reply(JSON.stringify(DRAFT)), 200, [], []];
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, options) => {
+    const request = new Request(input as RequestInfo, options as RequestInit);
+    asked.push(request);
+    const url = new URL(request.url);
+    if (url.origin === "https://api.anthropic.com") {
+      bodies.push(await request.json());
+      return claude();
+    }
+    expect(url.origin).toBe("https://www.googleapis.com");
+    if (youtube !== 200) return Response.json({}, { status: youtube });
+    if (url.pathname.endsWith("/videos")) return Response.json({ items: VIDEOS });
+    const found: Record<string, string> = { "#Sabr": "a", "#Islam": "b", "#الصبر": "c" };
+    const id = found[url.searchParams.get("q")!];
+    return Response.json({ items: id ? [{ id: { videoId: id } }] : [] });
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+const path = (id: string) => `/api/admin/episodes/${id}/draft`;
+const ask = (id: string, cookie: string) => call(path(id), { method: "POST", cookie, body: { words: "Patience is light." } });
+const state = async (id: string, cookie: string) => (await call(path(id), { cookie })).json<DraftState>();
+const episode = async (id: string) => (await call(`/api/episodes/${id}`)).json<Episode>();
+
+test("a draft is written once, with its hashtags checked, and nobody sees it until it is used", async () => {
+  const owner = await signIn(OWNER);
+  const id = await addEpisode({ isFree: false });
+  const before = await episode(id);
+  expect((await ask(id, owner)).status).toBe(200);
+  await Promise.all([runDrafts(env, Date.now()), runDrafts(env, Date.now())]);
+
+  expect(bodies).toHaveLength(1);
+  expect(asked[0]!.headers.get("authorization")).toBe("Bearer a-claude-key");
+  expect(bodies[0]).toMatchObject({ model: "claude-opus-5-6", fallbacks: "default" });
+  expect(bodies[0].messages[0].content).toContain("<transcript>\nPatience is light.\n</transcript>");
+  expect(bodies[0].system).toContain("everything you write is public");
+  // Keys never go in an address, where they could end up in a log.
+  expect(asked.every(({ url }) => !url.includes("key="))).toBe(true);
+
+  const { draft, status } = await state(id, owner);
+  expect(status).toBe("done");
+  expect(draft!.hashtags).toEqual([
+    { tag: "Sabr", views: 500, chosen: true }, { tag: "Islam", views: 0, chosen: true }, { tag: "الصبر", views: 7000, chosen: true },
+    { tag: "patiencetalk", views: 0, chosen: true }, { tag: "faith", views: 0, chosen: true }, { tag: "reminder", views: 0, chosen: false },
+  ]);
+  expect(await episode(id)).toEqual(before);
+  expect(await env.MAIN_DB.prepare("SELECT words FROM drafts").first("words")).toBeNull();
+
+  const mine = { ...draft!, title: "Sabr", summary: "My own words." };
+  expect((await call(path(id), { method: "PUT", cookie: owner, body: mine })).status).toBe(200);
+  expect(await episode(id)).toMatchObject({ title: "Sabr", summary: "My own words.", description: DRAFT.description });
+  expect((await state(id, owner)).draft).toEqual(mine);
+});
+
+test("hashtags are marked as unchecked when YouTube can't be asked", async () => {
+  const owner = await signIn(OWNER);
+  const id = await addEpisode();
+  youtube = 403;
+  await ask(id, owner);
+  await runDrafts(env, Date.now());
+  const { hashtags } = (await state(id, owner)).draft!;
+  expect(hashtags.every(({ views }) => views === null)).toBe(true);
+  expect(hashtags.map(({ chosen }) => chosen)).toEqual([true, true, true, true, true, false]);
+  expect(cleanTag("#Du'a & more")).toBe("Duamore");
+});
+
+test("problems are explained, and a busy service is asked again", async () => {
+  const owner = await signIn(OWNER);
+  const id = await addEpisode();
+  const run = async (answer: () => Response) => {
+    claude = answer;
+    await ask(id, owner);
+    await runDrafts(env, Date.now());
+    return state(id, owner);
+  };
+  expect((await run(() => refuse(401, "authentication_error"))).problem).toMatch(/didn't accept the key/);
+  expect((await run(() => refuse(400, "invalid_request_error", "Your credit balance is too low"))).problem).toMatch(/out of credit/);
+  expect((await run(() => reply("", "refusal"))).problem).toMatch(/couldn't write this one/);
+  expect((await run(() => reply('{"title":'))).status).toBe("failed");
+  expect((await run(() => refuse(529, "overloaded_error"))).status).toBe("working");
+  claude = () => reply(JSON.stringify(DRAFT));
+  await runDrafts(env, Date.now());
+  expect((await state(id, owner)).status).toBe("done");
+});
+
+test("only the owner can ask for, read or use a draft", async () => {
+  const listener = await signIn("someone@example.com");
+  const id = await addEpisode();
+  for (const cookie of [undefined, listener]) {
+    for (const method of ["GET", "POST", "PUT"]) {
+      expect((await call(path(id), { method, cookie, body: method === "GET" ? undefined : {} })).status).toBeGreaterThanOrEqual(401);
+    }
+  }
+  const owner = await signIn(OWNER);
+  expect((await call(path(id), { method: "PUT", cookie: owner, body: DRAFT })).status).toBe(409);
+  expect(asked).toHaveLength(0);
+});

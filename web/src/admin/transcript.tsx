@@ -141,6 +141,7 @@ export function TranscriptPage({ id }: { id: string }) {
             </div>
             {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
           </div>
+          {state.isLive && !unsaved && <p><Link to={`/admin/draft/${id}`}>Next: write the title, summary and post</Link></p>}
           <ol class="fix">{rows}</ol>
           <div class="actions">
             {state.isLive && <button class="quiet" onClick={() => ask(api(`/admin/episodes/${id}/transcript/live`, { method: "DELETE" }), "Listeners no longer see the words. Your copy is kept.")}>Hide from listeners</button>}

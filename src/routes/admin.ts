@@ -17,7 +17,7 @@ const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
 interface ShowRow { id: string; title: string; description: string; cover_key: string | null; published: number; is_invocations: number; is_audiobook: number }
 interface EpisodeRow {
-  id: string; show_id: string; title: string; number: number | null; description: string;
+  id: string; show_id: string; title: string; number: number | null; description: string; summary: string;
   status: "draft" | "published"; publish_at: number | null;
   topic_ids: string; picture_key: string | null; is_free: number; usual_times: number | null;
   bytes: number | null; duration_ms: number | null; content_type: string | null; audio_file_id: string | null; words_ready: number;
@@ -28,13 +28,13 @@ const toShow = (row: ShowRow): AdminShow => ({
 });
 
 const toEpisode = (row: EpisodeRow): AdminEpisode => ({
-  id: row.id, showId: row.show_id, pictureUrl: pictureUrl(row.id, row.picture_key), title: row.title, number: row.number, description: row.description,
+  id: row.id, showId: row.show_id, pictureUrl: pictureUrl(row.id, row.picture_key), title: row.title, number: row.number, description: row.description, summary: row.summary,
   status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], isFree: row.is_free === 1, usualTimes: row.usual_times,
   audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type!, version: row.audio_file_id!.slice(-8) },
   wordsReady: row.words_ready === 1,
 });
 
-const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.status, e.publish_at, e.picture_key, e.is_free, e.usual_times,
+const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.summary, e.status, e.publish_at, e.picture_key, e.is_free, e.usual_times,
   (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids, a.bytes, a.duration_ms, a.content_type, e.audio_file_id,
   EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.status = 'done' AND t.live_key IS NULL) AS words_ready
   FROM episodes e LEFT JOIN audio_files a ON a.id = e.audio_file_id`;
@@ -168,9 +168,10 @@ export const admin = new Hono<AppEnv>()
     const usualTimes = body.usualTimes === null || body.usualTimes === undefined ? null : whole(body.usualTimes, "Usual count", 1, 9999);
     const title = text(body.title, "Title", 200);
     const description = text(body.description, "Description", 20_000, false);
+    const summary = body.summary === undefined ? episode.summary : text(body.summary, "Short summary", 200, false);
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, is_free = ?, usual_times = ?, number = ?, description = ?, search_text = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
-        .bind(title, body.isFree === undefined ? episode.is_free : body.isFree === true ? 1 : 0, usualTimes, number, description, fold(`${title} ${description}`), body.status, publishAt, Date.now(), episode.id),
+      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, is_free = ?, usual_times = ?, number = ?, description = ?, summary = ?, search_text = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
+        .bind(title, body.isFree === undefined ? episode.is_free : body.isFree === true ? 1 : 0, usualTimes, number, description, summary, fold(`${title} ${summary} ${description}`), body.status, publishAt, Date.now(), episode.id),
       ...(body.topicIds === undefined ? [] : setTopics(c, "episode", episode.id, topicIds(body.topicIds))),
       logged(c, `Saved episode (${body.status})`, episode.id),
     ]);

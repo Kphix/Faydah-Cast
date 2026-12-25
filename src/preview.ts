@@ -12,7 +12,7 @@ export async function episodePage(request: Request, env: Bindings, id: string): 
   // Asked for plainly, because a page built for one episode can't be matched against a copy kept for another.
   const [page, episode] = await Promise.all([env.ASSETS.fetch(new Request(new URL("/", env.BASE_URL))), liveEpisode(env, id)]);
   if (!episode || !page.ok) return page;
-  const words = episode.description.replace(/\s+/g, " ").trim() || `From ${episode.showTitle}.`;
+  const words = (episode.summary || episode.description).replace(/\s+/g, " ").trim() || `From ${episode.showTitle}.`;
   const facts: [string, string][] = [
     ["og:site_name", brand.name], ["og:type", "website"], ["og:title", episode.title],
     ["og:description", words.length > SHORT ? `${words.slice(0, SHORT - 1).trimEnd()}…` : words],

@@ -116,6 +116,8 @@ export interface Episode {
   hasPicture: boolean;
   title: string;
   number: number | null;
+  /** One or two sentences, shown when it is shared. Can be empty. */
+  summary: string;
   description: string;
   publishAt: number;
   isFree: boolean;
@@ -141,6 +143,23 @@ export interface TranscriptState {
   isLive: boolean;
   /** The owner's copy is different from what listeners see. */
   hasChanges: boolean;
+}
+
+/** `views` is how often YouTube's most-watched recent video with this hashtag was seen, or null when nobody checked. */
+export interface DraftHashtag { tag: string; views: number | null; chosen: boolean }
+
+/** The title, summary and post drafted for an episode, for the owner. */
+export interface DraftState {
+  /** False until the copy of the app has a Claude key. */
+  canStart: boolean;
+  /** There is a transcript to write from. */
+  hasWords: boolean;
+  isFree: boolean;
+  /** The title listeners see today. */
+  titleNow: string;
+  status: "none" | "working" | "done" | "failed";
+  problem: string | null;
+  draft: { title: string; summary: string; description: string; hashtags: DraftHashtag[] } | null;
 }
 
 export interface Progress {
@@ -222,7 +241,7 @@ export interface AdminEpisode {
   pictureUrl: string | null;
   title: string;
   number: number | null;
-  description: string;
+  description: string; summary: string;
   status: "draft" | "published";
   publishAt: number | null;
   topicIds: string[];

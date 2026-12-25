@@ -11,6 +11,7 @@ import { TopicPicker } from "../topics";
 import { Cover, Drawer, Loading, Problem, useTitle } from "../ui";
 import { PictureInput } from "./PictureInput";
 import { TranscriptCard } from "./transcript";
+import { DraftCard } from "./draft";
 import { measure, uploadAudio } from "./upload";
 
 export function NewItem({ label, button, create, maxLength = 200 }: { label: string; button: string; maxLength?: number; create: (title: string) => Promise<void> }) {
@@ -207,8 +208,8 @@ export function AdminEpisodePage({ id }: { id: string }) {
   const save = async (state: AdminEpisode["status"]) => {
     setMessage(null);
     try {
-      const { title, number, description, publishAt, topicIds, usualTimes, isFree } = form;
-      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, publishAt, topicIds, usualTimes, isFree, status: state } });
+      const { title, number, description, summary, publishAt, topicIds, usualTimes, isFree } = form;
+      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, summary, publishAt, topicIds, usualTimes, isFree, status: state } });
       setForm(saved);
       setMessage({ text: state === "draft" ? "Saved as a draft." : `Saved. ${status(saved)}.`, bad: false });
     } catch (problem) {
@@ -261,6 +262,7 @@ export function AdminEpisodePage({ id }: { id: string }) {
         </div>
         {form.pictureUrl && <div class="actions"><button type="button" class="quiet" onClick={() => changePicture(null)}>Remove picture</button></div>}
         <label>Title<input required maxLength={200} value={form.title} onInput={(event) => setForm({ ...form, title: event.currentTarget.value })} /></label>
+        <label>Short summary<textarea rows={2} maxLength={200} value={form.summary} onInput={(event) => setForm({ ...form, summary: event.currentTarget.value })} /><span class="meta">One or two sentences. People see this when the episode is shared on WhatsApp and elsewhere.</span></label>
         <label>Description<textarea rows={6} maxLength={20000} value={form.description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
         <label>Who can play it<select value={form.isFree ? "free" : "members"} onChange={(event) => setForm({ ...form, isFree: event.currentTarget.value === "free" })}><option value="free">Everyone who signs in</option><option value="members">Members, and people you open it for</option></select></label>
         <Drawer title="More options" about="Episode number, topics, usual count and publish date">
@@ -277,6 +279,7 @@ export function AdminEpisodePage({ id }: { id: string }) {
         {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
       </form>
       {form.audio && uploaded === null && <TranscriptCard key={form.audio.version} id={id} />}
+      {form.audio && uploaded === null && <DraftCard key={`draft-${form.audio.version}`} id={id} />}
       {uploaded === null && <Delete busy={false} warning="This deletes the episode, its audio and its picture for good, along with everyone's reflections on it. To hide it instead, use Take down." onDelete={() => api(`/admin/episodes/${id}`, { method: "DELETE" }).then(() => go(`/admin/show/${form.showId}`), (problem: Error) => setMessage({ text: problem.message, bad: true }))} />}
     </>
   );

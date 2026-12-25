@@ -10,7 +10,7 @@ export function ShareButton({ episode, onProblem }: { episode: Episode; onProble
     onProblem(null);
     const url = `${location.origin}/episode/${episode.id}?from=share`;
     try {
-      if (navigator.share) return await navigator.share({ title: episode.title, text: share.message(episode.title), url });
+      if (navigator.share) return await navigator.share({ title: episode.title, text: share.message(episode.title, episode.summary), url });
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 3000);

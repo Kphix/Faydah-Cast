@@ -11,6 +11,7 @@ import { startScene } from "./scene";
 import { startTaps } from "./taps";
 
 import { TranscriptPage } from "./admin/transcript";
+import { DraftPage } from "./admin/draft";
 import { AdminEpisodePage, AdminShowPage, AdminShowsPage, NewEpisodePage } from "./admin/admin";
 import { AdminFeedbackPage } from "./admin/feedback";
 import { AdminVoicePage } from "./admin/voice";
@@ -106,6 +107,7 @@ const PAGES: PageEntry[] = [
   [/^\/admin\/feedback$/, "owner", () => <AdminFeedbackPage />],
   [/^\/admin\/show\/([\w-]+)$/, "owner", (id) => <AdminShowPage key={id} id={id} />],
   [/^\/admin\/episodes\/new$/, "owner", () => <NewEpisodePage />],
+  [/^\/admin\/draft\/([\w-]+)$/, "owner", (id) => <DraftPage key={id} id={id} />],
   [/^\/admin\/transcript\/([\w-]+)$/, "owner", (id) => <TranscriptPage key={id} id={id} />],
   [/^\/admin\/episode\/([\w-]+)$/, "owner", (id) => <AdminEpisodePage key={id} id={id} />],
 ];

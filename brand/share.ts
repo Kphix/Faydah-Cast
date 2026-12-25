@@ -3,7 +3,7 @@ import { brand } from "./brand";
 // The words around sharing an episode. Everything here must be true of the app as it is today.
 export const share = {
   /** Goes with the link when someone shares an episode. */
-  message: (title: string) => `Listen to "${title}" on ${brand.name}.`,
+  message: (title: string, summary: string) => `Listen to "${title}" on ${brand.name}.${summary && `\n\n${summary}`}`,
   /** What people see under a shared episode when they haven't joined yet. */
   welcome: {
     title: `Welcome to ${brand.name}`,

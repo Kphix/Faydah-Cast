@@ -6,6 +6,7 @@ import { launch } from "./browser.mjs";
 import { readable } from "./readable.mjs";
 import { OWNER, startServer } from "./server.mjs";
 import { startSoniox } from "./soniox.mjs";
+import { startWriter } from "./writer.mjs";
 
 const shots = new URL("./.tmp/", import.meta.url).pathname;
 mkdirSync(shots, { recursive: true });
@@ -17,7 +18,8 @@ execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequenc
 
 const pushKey = execFileSync("node", [new URL("../src/make-push-key.mjs", import.meta.url).pathname], { encoding: "utf8" }).trim();
 const soniox = await startSoniox(8795);
-const server = await startServer(8791, { PUSH_KEY: pushKey, SONIOX_API_KEY: "pretend-key", SONIOX_URL: soniox.url });
+const writer = await startWriter(8796);
+const server = await startServer(8791, { PUSH_KEY: pushKey, SONIOX_API_KEY: "pretend-key", SONIOX_URL: soniox.url, ANTHROPIC_API_KEY: "pretend-claude", ANTHROPIC_URL: writer.url, YOUTUBE_API_KEY: "pretend-youtube", YOUTUBE_URL: writer.url });
 const browser = await launch();
 const problems = [];
 
@@ -185,6 +187,35 @@ try {
     await owner.getByText("Listeners can see the captions.").waitFor();
   });
 
+  await step("the owner gets a title, summary and post from the words, corrects them and uses them", async () => {
+    await owner.getByRole("button", { name: "Write a draft" }).click();
+    await owner.getByText(/Claude is reading the words/).waitFor();
+    assert.equal((await fetch(`${server.url}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`)).status, 200);
+    assert.match(writer.seen.asked.messages[0].content, /Bismillah\. This is line 1 about gratitude/);
+    await owner.reload();
+    await owner.getByRole("link", { name: "Open the draft" }).click();
+    await owner.getByRole("button", { name: /#gratitude/ }).waitFor();
+    assert.equal(await owner.getByRole("button", { name: /#/, pressed: true }).count(), 5);
+    await owner.getByText("1.2M views").waitFor();
+    // Nothing changes for listeners until the owner uses it.
+    assert.equal((await (await fetch(episodeUrl.replace("/episode/", "/api/episodes/"))).json()).summary, "");
+    await owner.getByLabel("Title").fill("Starting with gratitude");
+    await owner.getByLabel("Description").fill("Three small habits. None take more than a minute.");
+    await owner.getByRole("button", { name: /#morning/ }).click();
+    await owner.getByText(/You have chosen 6/).waitFor();
+    await owner.getByRole("button", { name: /#morning/ }).click();
+    await shot(owner, "post");
+    await looks(owner, "post");
+    await owner.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await owner.getByRole("button", { name: "Copy the post" }).click();
+    await owner.getByText("Copied").waitFor();
+    const post = await owner.evaluate(() => navigator.clipboard.readText());
+    assert.match(post, /^Starting with gratitude\n\nThree small habits/);
+    assert.ok(post.includes(episodeUrl) && post.includes("#gratitude") && !post.includes("#morning"));
+    await owner.getByRole("button", { name: "Use on the episode" }).click();
+    await owner.getByText(/^Saved on the episode/).waitFor();
+  });
+
   const listener = await visitor("listener");
   await step("a visitor can read about the episode but must sign up to play it", async () => {
     await listener.goto(server.url);
@@ -194,7 +225,7 @@ try {
     // What WhatsApp and other apps read when someone shares the link.
     const shared = await (await fetch(episodeUrl)).text();
     assert.match(shared, /<title>Starting with gratitude · /);
-    assert.match(shared, /property="og:description" content="Three small habits. None take more than a minute."/);
+    assert.match(shared, /property="og:description" content="Three short habits that help you begin the day with thanks."/);
     assert.match(shared, /property="og:image" content="[^"]+\/api\/pictures\//);
     await listener.goto(`${episodeUrl}?from=newsletter`);
     await listener.getByRole("button", { name: "Join free" }).waitFor();
@@ -217,7 +248,7 @@ try {
     await listener.getByRole("button", { name: "Share" }).click();
     const what = await listener.evaluate(() => window.shared);
     assert.equal(what.url, `${episodeUrl}?from=share`);
-    assert.match(what.text, /Starting with gratitude/);
+    assert.match(what.text, /Starting with gratitude[^]+begin the day with thanks/);
   });
 
   await step("Play on a notification opens the episode and starts it", async () => {
@@ -1086,4 +1117,5 @@ try {
   await browser.close();
   server.stop();
   soniox.stop();
+  writer.stop();
 }
