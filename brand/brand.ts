@@ -11,6 +11,11 @@ export const brand = {
   invocations: { title: "Dhikr", hint: "Tap one to play it its usual number of times, or choose how long to repeat." },
   /** The choices offered for repeating. Listeners can also type their own number. */
   repeat: { times: [3, 7, 33, 100], minutes: [5, 10, 15, 30, 60] },
+  /**
+   * The levels of paid access, lowest first. Each includes everything in the ones before it.
+   * An id is saved with people's access, so don't change it later. The names can change.
+   */
+  tiers: [{ id: "member", name: "Member" }],
   /** Shown to visitors who haven't signed in. */
   welcome: "Every episode here is free. Sign in with your email to listen.",
   /** The legal name and contact address in the privacy notice. Both are needed before launch. */

@@ -4,6 +4,7 @@ import { EMAIL_CONSENT, LISTENING_NOTICE, NOTICE_VERSION, TARGETING_CONSENT } fr
 import type { Topic } from "../../../shared/types";
 import { api } from "../api";
 import { refreshLibrary } from "../library";
+import { date } from "../format";
 import { LookPanel } from "../LookPanel";
 import { forgetThisPhone } from "../notify";
 import { refreshProgress, stop } from "../player";
@@ -181,6 +182,7 @@ export function Account() {
     <div class="narrow">
       <h1>Account</h1>
       <p>You're signed in as <strong>{who.email}</strong>.</p>
+      {who.access && who.paying && <p>You've been given {brand.tiers.find((tier) => tier.id === who.access!.tier)?.name} access{who.access.expiresAt !== null && ` until ${date(who.access.expiresAt)}`}, at no cost.</p>}
       <h2>Make it yours</h2>
       <NameForm current={who.name} />
       <TopicChoices />

@@ -6,6 +6,7 @@ import { useEffect } from "preact/hooks";
 import { brand } from "../../brand/brand";
 import { AdminEpisodePage, AdminHome, AdminShowPage } from "./admin/admin";
 import { AdminFeedbackPage } from "./admin/feedback";
+import { AdminAccessPage } from "./admin/access";
 import { AdminTopicsPage } from "./admin/topics";
 import { StatsPage } from "./admin/stats";
 import { Account, rememberSource, SignIn, Welcome } from "./pages/account";
@@ -40,6 +41,7 @@ const PAGES: [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JS
   [/^\/feedback$/, "listener", () => <FeedbackPage />],
   [/^\/admin$/, "owner", () => <AdminHome />],
   [/^\/admin\/stats$/, "owner", () => <StatsPage />],
+  [/^\/admin\/access$/, "owner", () => <AdminAccessPage />],
   [/^\/admin\/topics$/, "owner", () => <AdminTopicsPage />],
   [/^\/admin\/feedback$/, "owner", () => <AdminFeedbackPage />],
   [/^\/admin\/show\/([\w-]+)$/, "owner", (id) => <AdminShowPage key={id} id={id} />],

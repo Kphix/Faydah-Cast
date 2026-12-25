@@ -23,6 +23,13 @@ export function text(value: unknown, name: string, max: number, required = true)
   return trimmed;
 }
 
+/** Small letters, because that is how sign-in saves them. */
+export function emailAddress(value: unknown): string {
+  const email = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) fail(400, "Enter a full email address.");
+  return email;
+}
+
 export function whole(value: unknown, name: string, min: number, max: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) fail(400, `${name} must be a number.`);
   const rounded = Math.round(value);

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { brand } from "../../brand/brand";
 import type { Library, LibraryItem, Progress } from "../../shared/types";
+import { isPaying } from "../access";
 import { readyListener } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
@@ -54,7 +55,7 @@ export const listening = new Hono<AppEnv>()
 
     const episode = await liveEpisode(c.env, episodeId);
     if (!episode) fail(404, "That episode isn't here.");
-    if (!episode.isFree) fail(402, "This episode isn't free.");
+    if (!episode.isFree && !isPaying(listener)) fail(402, "This episode isn't free.");
 
     const now = Date.now();
     const position = Math.min(positionMs, episode.durationMs);
@@ -64,7 +65,7 @@ export const listening = new Hono<AppEnv>()
     await db.batch([
       db.prepare(
         `INSERT INTO play_events (listen_id, user_id, episode_id, access, started_at, updated_at, start_ms, end_ms, duration_ms, seconds_listened, reached_end, is_replay)
-         VALUES (?1, ?2, ?3, 'free', ?4, ?4, ?5, ?6, ?7, 0, ?8,
+         VALUES (?1, ?2, ?3, ?11, ?4, ?4, ?5, ?6, ?7, 0, ?8,
            EXISTS (SELECT 1 FROM playback_progress WHERE user_id = ?2 AND episode_id = ?3 AND finished = 1))
          ON CONFLICT (listen_id) DO UPDATE SET
            updated_at = ?4,
@@ -73,7 +74,9 @@ export const listening = new Hono<AppEnv>()
            reached_end = MAX(reached_end, ?8),
            repeats = MAX(repeats, MIN(?10, (?4 - started_at) * ${MAX_SPEED} / duration_ms))
          WHERE user_id = ?2 AND episode_id = ?3`,
-      ).bind(listenId, listener.id, episodeId, now, Math.min(startMs, episode.durationMs), position, episode.durationMs, reachedEnd, claimed, repeats),
+      ).bind(listenId, listener.id, episodeId, now, Math.min(startMs, episode.durationMs), position, episode.durationMs, reachedEnd, claimed, repeats,
+        // Kept apart from paid listening, so gifts don't change what your stats say about buyers.
+        episode.isFree ? "free" : "gift"),
       db.prepare(
         `INSERT INTO playback_progress (user_id, episode_id, position_ms, finished, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
          ON CONFLICT (user_id, episode_id) DO UPDATE SET position_ms = ?3, finished = MAX(finished, ?4), updated_at = ?5`,

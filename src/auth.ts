@@ -4,7 +4,8 @@ import { emailOTP } from "better-auth/plugins";
 import type { MiddlewareHandler } from "hono";
 import { sendCode } from "./email";
 import type { AppContext, AppEnv, Bindings } from "./env";
-import { DAY_MS, fail, keyedHash } from "./util";
+import { accessGivenTo } from "./access";
+import { DAY_MS, emailAddress, fail, keyedHash } from "./util";
 
 const DAY_SECONDS = DAY_MS / 1000;
 const CODES_PER_EMAIL_PER_HOUR = 5;
@@ -57,8 +58,7 @@ export function handleAuth(c: AppContext): Promise<Response> {
 /** Stops anyone from flooding an inbox, guessing codes at scale, or using up the daily email allowance. */
 export const limitCodes: MiddlewareHandler<AppEnv> = async (c, next) => {
   const body = (await c.req.raw.clone().json().catch(() => null)) as { email?: unknown; type?: unknown } | null;
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) fail(400, "Enter a full email address.");
+  const email = emailAddress(body?.email);
   if (body?.type !== "sign-in") fail(400, "That request was not understood.");
 
   const secret = c.env.BETTER_AUTH_SECRET;
@@ -95,13 +95,18 @@ export const loadListener: MiddlewareHandler<AppEnv> = async (c, next) => {
     const { headers, response } = await authFor(c).api.getSession({ headers: c.req.raw.headers, returnHeaders: true });
     renewed = headers.getSetCookie();
     if (response) {
-      const profile = await c.env.MAIN_DB.prepare("SELECT display_name, font FROM profiles WHERE user_id = ?").bind(response.user.id).first<{ display_name: string | null; font: string | null }>();
+      const { id, email, emailVerified } = response.user;
+      const [profile, access] = await Promise.all([
+        c.env.MAIN_DB.prepare("SELECT display_name, font FROM profiles WHERE user_id = ?").bind(id).first<{ display_name: string | null; font: string | null }>(),
+        emailVerified ? accessGivenTo(c.env.MAIN_DB, email) : null,
+      ]);
       c.set("listener", {
-        id: response.user.id,
-        email: response.user.email,
+        id,
+        email,
+        access,
         name: profile?.display_name ?? null,
         font: profile?.font ?? null,
-        isAdmin: response.user.emailVerified && adminEmails(c.env).includes(response.user.email.toLowerCase()),
+        isAdmin: emailVerified && adminEmails(c.env).includes(email.toLowerCase()),
         ready: profile !== null,
       });
     }

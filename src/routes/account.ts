@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { EMAIL_CONSENT, NOTICE_VERSION, TARGETING_CONSENT } from "../../brand/wording";
 import { brand } from "../../brand/brand";
 import type { Me } from "../../shared/types";
-import { isPaying } from "../access";
+import { forgetGiven, isPaying } from "../access";
 import { readyListener, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { fail, readJson, text } from "../util";
@@ -39,7 +39,7 @@ export const account = new Hono<AppEnv>()
     const me: Me = {
       email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready, name: listener.name,
       emailConsent: choice.email, targetingConsent: choice.targeting,
-      paying: isPaying(listener), font: isPaying(listener) ? listener.font : null,
+      paying: isPaying(listener), access: listener.access, font: isPaying(listener) ? listener.font : null,
     };
     return c.json(me);
   })
@@ -89,6 +89,9 @@ export const account = new Hono<AppEnv>()
       ["play_events", "playback_progress", "listener_stats"].map((table) =>
         c.env.LISTENING_DB.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(listener.id)),
     );
-    await c.env.MAIN_DB.prepare('DELETE FROM "user" WHERE id = ?').bind(listener.id).run();
+    await c.env.MAIN_DB.batch([
+      ...forgetGiven(c.env.MAIN_DB, listener.email),
+      c.env.MAIN_DB.prepare('DELETE FROM "user" WHERE id = ?').bind(listener.id),
+    ]);
     return c.json({ ok: true });
   });

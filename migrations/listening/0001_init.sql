@@ -3,7 +3,7 @@ CREATE TABLE play_events (
   listen_id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
   episode_id TEXT NOT NULL,
-  access TEXT NOT NULL CHECK (access IN ('free', 'trial', 'subscriber', 'purchased')),
+  access TEXT NOT NULL CHECK (access IN ('free', 'trial', 'subscriber', 'purchased', 'gift')),
   started_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   start_ms INTEGER NOT NULL,

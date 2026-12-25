@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { AdminEpisode, AdminShow, Feedback } from "../../shared/types";
+import { give, listGiven, takeBack } from "../access";
 import { adminOnly, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { coverUrl } from "../episodes";
@@ -209,6 +210,15 @@ export const admin = new Hono<AppEnv>()
     ]);
     if (old.results.length) await c.env.MEDIA.delete(old.results.map((file) => file.storage_key));
     return c.json(toEpisode(await findEpisode(c, episodeId)));
+  })
+  .get("/access", async (c) => c.json(await listGiven(c)))
+  .post("/access", async (c) => {
+    await give(c, await readJson(c), (action, target) => logged(c, action, target));
+    return c.json({ ok: true });
+  })
+  .delete("/access/:id", async (c) => {
+    await takeBack(c, (action, target) => logged(c, action, target));
+    return c.json({ ok: true });
   })
   .get("/feedback", async (c) => {
     const { results } = await c.env.MAIN_DB.prepare(

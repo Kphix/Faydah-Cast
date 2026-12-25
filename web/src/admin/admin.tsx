@@ -34,7 +34,7 @@ export function AdminHome() {
   if (!shows) return <Loading />;
   return (
     <>
-      <header class="split"><h1>Manage</h1><div class="actions"><Link to="/admin/stats" class="quiet">See listening stats</Link><Link to="/admin/topics" class="quiet">Topics</Link><Link to="/admin/feedback" class="quiet">Read feedback</Link><button class="quiet" onClick={() => setPreview(true)}>Preview upgrade pop-up</button></div></header>
+      <header class="split"><h1>Manage</h1><div class="actions"><Link to="/admin/stats" class="quiet">See listening stats</Link><Link to="/admin/access" class="quiet">Private access</Link><Link to="/admin/topics" class="quiet">Topics</Link><Link to="/admin/feedback" class="quiet">Read feedback</Link><button class="quiet" onClick={() => setPreview(true)}>Preview upgrade pop-up</button></div></header>
       {preview && <InviteCard invite={{ kind: "fewLeft", left: 3, written: 7 }} onAnswer={() => setPreview(false)} />}
       <ul class="episodes">
         {shows.map((show) => (

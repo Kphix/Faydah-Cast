@@ -11,8 +11,26 @@ export interface Me {
   targetingConsent: boolean;
   /** Whether member extras are open to them. */
   paying: boolean;
+  /** What they were given privately, or null. */
+  access: MyAccess | null;
   /** The id of the font pairing they chose, or null for the app's own. Always null for someone who isn't paying. */
   font: string | null;
+}
+
+/** Access the owner gave someone without payment. */
+export interface MyAccess {
+  /** The id of a tier in brand.ts. */
+  tier: string;
+  /** null means until it is removed. */
+  expiresAt: number | null;
+}
+
+export interface GivenAccess extends MyAccess {
+  id: string;
+  email: string;
+  createdAt: number;
+  /** False until someone has signed up with this email. */
+  joined: boolean;
 }
 
 export interface Show {

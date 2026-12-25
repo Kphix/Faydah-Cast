@@ -345,6 +345,32 @@ try {
     await context.close();
   });
 
+  await step("the owner gives the listener access by email, then removes it", async () => {
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByRole("link", { name: "Private access" }).click();
+    await owner.getByLabel("Email").fill("new@example.com");
+    await owner.getByRole("button", { name: "Give access" }).click();
+    await owner.getByText("hasn't joined yet").waitFor();
+    await listener.goto(`${server.url}/account`);
+    const email = await listener.locator("main strong").first().textContent();
+    assert.equal(await listener.getByRole("heading", { name: "Fonts" }).count(), 0);
+    await owner.getByLabel("Email").fill(email);
+    await owner.getByLabel("Last day").fill("2030-01-31");
+    await owner.getByRole("button", { name: "Give access" }).click();
+    await owner.getByText(/until .*2030/).waitFor();
+    await shot(owner, "access");
+    await listener.reload();
+    await listener.getByText(/given Member access until .*2030/).waitFor();
+    await listener.getByRole("heading", { name: "Fonts" }).waitFor();
+    await shot(listener, "access-listener");
+    await owner.getByRole("button", { name: `Remove ${email}` }).click();
+    await owner.getByRole("button", { name: "Remove access" }).click();
+    await owner.getByText("no longer has private access").waitFor();
+    await listener.reload();
+    await listener.getByRole("heading", { name: "Your look" }).waitFor();
+    assert.equal(await listener.getByRole("heading", { name: "Fonts" }).count(), 0);
+  });
+
   await step("the listener deletes their account", async () => {
     await listener.goto(`${server.url}/account`);
     await listener.getByRole("button", { name: "Delete account" }).click();

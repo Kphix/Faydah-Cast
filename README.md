@@ -33,6 +33,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | The words listeners agree to | `brand/wording.ts` |
 | Web address, email sender, daily code limit | `vars` in `wrangler.jsonc` |
 | Owner's email, sign-in secret, email key, notification key | Secrets, listed in `.dev.vars.example` |
+| Levels of paid access | `tiers` in `brand/brand.ts` |
+| Who has access without paying | Private access, on the Manage page |
 | Shows, episodes and publish dates | The Manage page in the app |
 
 Two switches in `brand/brand.ts` stay off until payments exist: `freeReflections`, which lets free listeners write up to 10 reflections, and `upgradeInvite`, the weekly invitation. The owner can already write reflections and preview the invitation from Manage.

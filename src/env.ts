@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import type { MyAccess } from "../shared/types";
 
 export interface Secrets {
   BETTER_AUTH_SECRET: string;
@@ -16,6 +17,8 @@ export interface Listener {
   email: string;
   name: string | null;
   font: string | null;
+  /** What the owner gave them without payment, or null. */
+  access: MyAccess | null;
   isAdmin: boolean;
   /** True once they have seen the listening notice and finished signing up. */
   ready: boolean;
