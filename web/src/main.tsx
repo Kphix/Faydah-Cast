@@ -1,4 +1,5 @@
 import "../../brand/theme.css";
+import "../../brand/arabic.css";
 import "./styles.css";
 import { render } from "preact";
 import { useEffect } from "preact/hooks";
@@ -16,7 +17,8 @@ import { refreshProgress } from "./player";
 import { refreshInvocations } from "./invocations";
 import { letGo } from "./repeat";
 import { refreshLibrary } from "./library";
-import { applyLook } from "./look";
+import { startLook } from "./look";
+import { LookPage } from "./LookPanel";
 import { PlayerBar } from "./PlayerBar";
 import { ReflectionsPage, refreshReflections } from "./reflections";
 import { go, Link, path } from "./router";
@@ -29,6 +31,7 @@ const PAGES: [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JS
   [/^\/show\/([\w-]+)$/, "anyone", (id) => <ShowPage key={id} id={id} />],
   [/^\/episode\/([\w-]+)$/, "anyone", (id) => <EpisodePage key={id} id={id} />],
   [/^\/invocations$/, "anyone", () => <InvocationsPage />],
+  [/^\/look$/, "anyone", () => <LookPage />],
   [/^\/privacy$/, "anyone", () => <Privacy />],
   [/^\/sign-in$/, "anyone", () => <SignIn />],
   [/^\/library$/, "listener", () => <LibraryPage />],
@@ -90,7 +93,7 @@ function App() {
   );
 }
 
-applyLook();
+startLook();
 rememberSource();
 render(<App />, document.getElementById("app")!);
 

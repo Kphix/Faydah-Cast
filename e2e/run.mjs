@@ -286,6 +286,65 @@ try {
     await shot(owner, "stats");
   });
 
+  await step("modes are offered but never switched, and members choose fonts", async () => {
+    // Nine at night in Edmonton, on a phone set to light.
+    const night = new Date("2026-12-26T04:00:00Z");
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "light", timezoneId: "America/Edmonton", storageState: await owner.context().storageState() });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => problems.push(String(error)));
+    page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
+    const fonts = [];
+    page.on("request", (request) => request.url().endsWith(".woff2") && fonts.push(request.url()));
+    await page.clock.setFixedTime(night);
+    const mode = () => page.evaluate(() => document.documentElement.dataset.mode);
+    const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const light = "rgb(247, 247, 248)";
+
+    await page.goto(server.url);
+    await page.getByText("Night is here. Try night mode?").waitFor();
+    assert.equal(await mode(), "day");
+    assert.equal(await ground(), light);
+    await shot(page, "mode-offer");
+    await page.getByRole("button", { name: "Not now" }).click();
+    await page.reload();
+    await page.getByRole("navigation", { name: "Main page" }).waitFor();
+    assert.equal(await page.getByText("Night is here. Try night mode?").count(), 0);
+
+    await page.getByRole("link", { name: "Reflections", exact: true }).click();
+    await page.getByText("Try reading mode").waitFor();
+    assert.equal(await mode(), "day");
+    await page.getByRole("button", { name: "Switch" }).click();
+    assert.equal(await mode(), "read");
+    assert.equal(await ground(), "rgb(246, 239, 223)");
+    await shot(page, "reading");
+
+    assert.deepEqual(fonts, []);
+    await page.getByRole("link", { name: "Your look" }).click();
+    await page.getByRole("button", { name: "Rubik and Figtree" }).click();
+    await page.locator('button[aria-pressed="true"]', { hasText: "Rubik and Figtree" }).waitFor();
+    await page.waitForFunction(() => document.fonts.check('16px "Rubik Variable"') && document.fonts.check('16px "Figtree Variable"'));
+    await shot(page, "look");
+    await page.reload();
+    await page.locator('button[aria-pressed="true"]', { hasText: "Rubik and Figtree" }).waitFor();
+    assert.equal(await mode(), "read");
+    assert.ok(fonts.length > 0 && fonts.every((url) => /rubik|figtree/.test(url)), fonts.join());
+    await page.evaluate(() => { document.querySelector("h1").textContent = "فيضة"; });
+    await page.waitForFunction(() => [...document.fonts].some((font) => font.family.includes("Amiri") && font.status === "loaded"));
+
+    await page.getByRole("button", { name: /Automatic/ }).click();
+    assert.equal(await mode(), "night");
+    assert.equal(await ground(), "rgb(19, 20, 22)");
+    assert.equal(await page.locator('meta[name="theme-color"]').first().getAttribute("content"), "rgb(19, 20, 22)");
+    await shot(page, "look-night");
+    await page.clock.setFixedTime(new Date("2026-12-26T19:00:00Z"));
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.dataset.mode === "day");
+    assert.equal(await ground(), light);
+    await page.getByRole("button", { name: "Standard" }).click();
+    await page.waitForFunction(() => !document.documentElement.style.getPropertyValue("--body"));
+    await context.close();
+  });
+
   await step("the listener deletes their account", async () => {
     await listener.goto(`${server.url}/account`);
     await listener.getByRole("button", { name: "Delete account" }).click();

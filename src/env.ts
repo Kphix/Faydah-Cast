@@ -15,6 +15,7 @@ export interface Listener {
   id: string;
   email: string;
   name: string | null;
+  font: string | null;
   isAdmin: boolean;
   /** True once they have seen the listening notice and finished signing up. */
   ready: boolean;

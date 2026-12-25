@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { EMAIL_CONSENT, NOTICE_VERSION, TARGETING_CONSENT } from "../../brand/wording";
 import { brand } from "../../brand/brand";
 import type { Me } from "../../shared/types";
+import { isPaying } from "../access";
 import { readyListener, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { fail, readJson, text } from "../util";
@@ -38,6 +39,7 @@ export const account = new Hono<AppEnv>()
     const me: Me = {
       email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready, name: listener.name,
       emailConsent: choice.email, targetingConsent: choice.targeting,
+      paying: isPaying(listener), font: isPaying(listener) ? listener.font : null,
     };
     return c.json(me);
   })
@@ -69,6 +71,15 @@ export const account = new Hono<AppEnv>()
     const listener = readyListener(c);
     const name = text((await readJson(c)).name, "Name", MAX_NAME, false) || null;
     await c.env.MAIN_DB.prepare("UPDATE profiles SET display_name = ? WHERE user_id = ?").bind(name, listener.id).run();
+    return c.json({ ok: true });
+  })
+  .put("/me/font", async (c) => {
+    const listener = readyListener(c);
+    const { font } = await readJson(c);
+    // The app holds the list of pairings, and ignores an id it doesn't know.
+    if (font !== null && !(typeof font === "string" && /^[a-z0-9-]{1,30}$/.test(font))) fail(400, "That request was not understood.");
+    if (!isPaying(listener)) fail(403, "Choosing fonts is for members.");
+    await c.env.MAIN_DB.prepare("UPDATE profiles SET font = ? WHERE user_id = ?").bind(font, listener.id).run();
     return c.json({ ok: true });
   })
   .delete("/me", async (c) => {

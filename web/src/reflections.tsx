@@ -4,6 +4,7 @@ import { upgrade } from "../../brand/upgrade";
 import type { Episode, Reflection, Reflections } from "../../shared/types";
 import { api } from "./api";
 import { clock, date } from "./format";
+import { LookSuggestion } from "./LookPanel";
 import { HomeTabs } from "./HomeTabs";
 import { play, player, seek } from "./player";
 import { Link } from "./router";
@@ -115,6 +116,7 @@ export function ReflectionsPage() {
     <>
       <HomeTabs here="/reflections" />
       <header class="split"><h1>Your reflections</h1>{mine.items.length > 0 && <button class="quiet" onClick={() => download(mine.items)}>Download all</button>}</header>
+      {mine.items.length > 0 && <LookSuggestion reflecting />}
       <p class="meta">Only you see these in {brand.name}. They aren't shown to the publisher.</p>
       {mine.items.length === 0 ? <Empty title="No reflections yet">Open the player and tap Reflect.</Empty> : (
         <>

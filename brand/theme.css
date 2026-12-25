@@ -13,6 +13,17 @@
   --accent: light-dark(#2f4a6d, #a9c4e6);
   --on-accent: light-dark(#ffffff, #10202f);
   --bad: light-dark(#a3271d, #ff9d90);
-  --display: system-ui, sans-serif;
-  --body: system-ui, sans-serif;
+  --display: "Amiri", system-ui, sans-serif;
+  --body: "Amiri", system-ui, sans-serif;
+}
+/* Reading mode: a warm page. */
+:root[data-mode="read"] {
+  --ground: #f6efdf;
+  --raised: #fffaf0;
+  --line: #ddd2b8;
+  --field-line: #857c63;
+  --ink: #24231b;
+  --soft: #544f3d;
+  --accent: #6a5000;
+  --on-accent: #ffffff;
 }

@@ -4,7 +4,7 @@ import { EMAIL_CONSENT, LISTENING_NOTICE, NOTICE_VERSION, TARGETING_CONSENT } fr
 import type { Topic } from "../../../shared/types";
 import { api } from "../api";
 import { refreshLibrary } from "../library";
-import { type Look, look, LOOKS, setLook } from "../look";
+import { LookPanel } from "../LookPanel";
 import { forgetThisPhone } from "../notify";
 import { refreshProgress, stop } from "../player";
 import { refreshReflections } from "../reflections";
@@ -183,8 +183,9 @@ export function Account() {
       <p>You're signed in as <strong>{who.email}</strong>.</p>
       <h2>Make it yours</h2>
       <NameForm current={who.name} />
-      <label>Appearance<select value={look.use()} onChange={(event) => setLook(event.currentTarget.value as Look)}>{Object.entries(LOOKS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <TopicChoices />
+      <h2>Your look</h2>
+      <LookPanel />
       <h2>Your choices</h2>
       <label class="check"><input type="checkbox" checked={who.emailConsent} onChange={(event) => choose("email", event.currentTarget.checked)} />{EMAIL_CONSENT}</label>
       {brand.features.targeting && <label class="check"><input type="checkbox" checked={who.targetingConsent} onChange={(event) => choose("targeting", event.currentTarget.checked)} />{TARGETING_CONSENT}</label>}

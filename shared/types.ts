@@ -9,6 +9,10 @@ export interface Me {
   name: string | null;
   emailConsent: boolean;
   targetingConsent: boolean;
+  /** Whether member extras are open to them. */
+  paying: boolean;
+  /** The id of the font pairing they chose, or null for the app's own. Always null for someone who isn't paying. */
+  font: string | null;
 }
 
 export interface Show {

@@ -17,6 +17,12 @@
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
+    "@fontsource-variable/alexandria": "^5.3.1",
+    "@fontsource-variable/baloo-bhaijaan-2": "^5.3.1",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource-variable/rubik": "^5.3.1",
+    "@fontsource/amiri": "^5.3.1",
     "better-auth": "^1.7.32",
     "hono": "^5.0.5",
     "preact": "^11.3.0"

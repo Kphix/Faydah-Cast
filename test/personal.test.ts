@@ -4,7 +4,7 @@ import { greetings } from "../brand/greetings";
 import { publicKey } from "../src/push";
 import { sendDueReminders } from "../src/reminders";
 import { nightly } from "../src/stats";
-import { timeOfDay } from "../web/src/dawn";
+import { sunIsUp, timeOfDay } from "../web/src/dawn";
 import { addEpisode, call, count, DURATION_MS, env, OWNER, signIn } from "./helpers";
 
 const DAY = 86_400_000;
@@ -257,5 +257,31 @@ describe("feedback, names and invitations", () => {
     for (const table of ["favourite_episodes", "reminders", "push_subscriptions", "reflections", "feedback", "listener_topics", "upgrade_invites"]) {
       expect(await count(env.MAIN_DB, `SELECT COUNT(*) AS n FROM ${table}`), table).toBe(0);
     }
+  });
+});
+
+describe("look", () => {
+  it("lets only paying listeners choose fonts", async () => {
+    const free = await signIn("ada@example.com");
+    expect((await call("/api/me/font", { method: "PUT", cookie: free, body: { font: "rubik" } })).status).toBe(403);
+    // Someone who paid once and stopped goes back to the app's own fonts.
+    await env.MAIN_DB.prepare("UPDATE profiles SET font = 'rubik'").run();
+    expect(await (await call("/api/me", { cookie: free })).json()).toMatchObject({ paying: false, font: null });
+
+    const owner = await signIn(OWNER);
+    expect((await call("/api/me/font", { method: "PUT", cookie: owner, body: { font: "rubik" } })).status).toBe(200);
+    expect(await (await call("/api/me", { cookie: owner })).json()).toMatchObject({ paying: true, font: "rubik" });
+    expect((await call("/api/me/font", { method: "PUT", cookie: owner, body: { font: "x\"; color: red" } })).status).toBe(400);
+    expect((await call("/api/me/font", { method: "PUT", cookie: owner, body: { font: null } })).status).toBe(200);
+    expect((await call("/api/me", { cookie: owner }).then((r) => r.json()) as { font: null }).font).toBeNull();
+  });
+
+  it("knows whether the sun is up", () => {
+    const edmonton: [number, number] = [53.55, -113.47];
+    // On 25 December 2026 the sun is up from about 08:49 to 16:19 in Edmonton, which is 7 hours behind UTC.
+    expect(sunIsUp(new Date("2026-12-25T15:30:00Z"), edmonton)).toBe(false);
+    expect(sunIsUp(new Date("2026-12-25T16:05:00Z"), edmonton)).toBe(true);
+    expect(sunIsUp(new Date("2026-12-25T23:05:00Z"), edmonton)).toBe(true);
+    expect(sunIsUp(new Date("2026-12-25T23:40:00Z"), edmonton)).toBe(false);
   });
 });

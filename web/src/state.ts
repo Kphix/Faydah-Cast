@@ -11,6 +11,10 @@ export class Store<T> {
     this.value = value;
     for (const watcher of this.watchers) watcher();
   }
+  /** For code that isn't part of a page. It is never removed. */
+  watch(watcher: () => void) {
+    this.watchers.add(watcher);
+  }
   use(): T {
     const [, redraw] = useState(0);
     useEffect(() => {

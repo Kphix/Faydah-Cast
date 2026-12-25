@@ -2,6 +2,7 @@ import { brand } from "../../brand/brand";
 import { invocations } from "./invocations";
 import { reflections, showsReflections } from "./reflections";
 import { Link } from "./router";
+import { Icon } from "./ui";
 
 /** The parts of the main page. A part with nothing for this person has no tab. */
 export function HomeTabs({ here }: { here: "/" | "/invocations" | "/reflections" }) {
@@ -10,6 +11,10 @@ export function HomeTabs({ here }: { here: "/" | "/invocations" | "/reflections"
   const tabs = [["/", "For you"]];
   if (repeated?.length) tabs.push(["/invocations", brand.invocations.title]);
   if (showsReflections(mine)) tabs.push(["/reflections", "Reflections"]);
-  if (tabs.length === 1) return null;
-  return <div class="tabs" role="navigation" aria-label="Main page">{tabs.map(([to, label]) => <Link key={to} to={to!} aria-current={to === here ? "page" : undefined}>{label}</Link>)}</div>;
+  return (
+    <div class="hometop">
+      {tabs.length > 1 && <div class="tabs" role="navigation" aria-label="Main page">{tabs.map(([to, label]) => <Link key={to} to={to!} aria-current={to === here ? "page" : undefined}>{label}</Link>)}</div>}
+      <Link to="/look" class="round" aria-label="Your look"><Icon name="look" /></Link>
+    </div>
+  );
 }

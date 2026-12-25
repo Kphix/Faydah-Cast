@@ -23,6 +23,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Name, business name, contact address, welcome line, optional features | `brand/brand.ts` |
 | Greetings and compliments | `brand/greetings.ts` |
 | Words in the weekly upgrade invitation | `brand/upgrade.ts` |
+| Font pairings members can choose | `brand/fonts.ts` |
+| What the app says when it offers day, night or reading mode | `brand/looks.ts` |
 | The Dhikr tab's name, and the repeat choices | `brand/brand.ts` |
 | Which shows are in that tab, and each track's usual count | The Manage page in the app |
 | Colours and fonts | `brand/theme.css` |
