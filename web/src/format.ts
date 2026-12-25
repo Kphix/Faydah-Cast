@@ -15,6 +15,21 @@ export const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, {
 export const megabytes = (bytes: number) => `${Math.max(0.1, bytes / 1_000_000).toFixed(1)} MB`;
 export const percent = (fraction: number | null) => (fraction === null ? "None yet" : `${Math.round(fraction * 100)}%`);
 
+/** Friday, 25 December 2026. */
+export const fullDay = (day: Date) =>
+  `${day.toLocaleDateString("en", { weekday: "long" })}, ${day.getDate()} ${day.toLocaleDateString("en", { month: "long" })} ${day.getFullYear()}`;
+
+const HIJRI_MONTHS = ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhirah", "Rajab", "Shaban", "Ramadan", "Shawwal", "Dhul Qadah", "Dhul Hijjah"];
+/**
+ * 16 Rajab 1448 AH, by the Umm al-Qura calendar. Only the numbers come from the phone: some Android phones have no
+ * Hijri names, and write the seventh month as July and the era as BC.
+ */
+export function hijri(day: Date): string {
+  const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "numeric", year: "numeric" }).formatToParts(day);
+  const part = (type: string) => parseInt(parts.find((one) => one.type === type)?.value ?? "", 10);
+  return `${part("day")} ${HIJRI_MONTHS[part("month") - 1]} ${part("year")} AH`;
+}
+
 /** Times are always written like 10 PM, never 22:00, even on a phone set to a 24-hour clock. */
 const TWELVE_HOUR = { hour: "numeric", hour12: true } as const;
 export const hour = (value: number) => new Date(2000, 0, 1, value).toLocaleTimeString(undefined, TWELVE_HOUR);

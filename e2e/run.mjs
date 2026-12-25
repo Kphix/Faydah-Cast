@@ -539,11 +539,15 @@ try {
     await cdp.send("ServiceWorker.enable");
     const notice = { web_push: 8030, notification: { title: "Assalamu alaikum", body: "A new series starts today.", navigate: `${episodeUrl}?n=abc` } };
     await cdp.send("ServiceWorker.deliverPushMessage", { origin: server.url, registrationId: await registered, data: JSON.stringify(notice) });
-    const shown = await page.waitForFunction(async () => {
-      const [first] = await (await navigator.serviceWorker.ready).getNotifications();
-      return first && { title: first.title, body: first.body, data: first.data };
+    const shown = await page.evaluate(async () => {
+      const worker = await navigator.serviceWorker.ready;
+      for (let tries = 0; tries < 100; tries++) {
+        const [first] = await worker.getNotifications();
+        if (first) return { title: first.title, body: first.body, data: first.data };
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
     });
-    assert.deepEqual(await shown.jsonValue(), { title: notice.notification.title, body: notice.notification.body, data: notice.notification.navigate });
+    assert.deepEqual(shown, { title: notice.notification.title, body: notice.notification.body, data: notice.notification.navigate });
     const counted = page.waitForRequest(/\/api\/opened\/abc$/);
     await page.goto(notice.notification.navigate);
     await counted;

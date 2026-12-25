@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { daily } from "../../../brand/daily";
-import { clockTime } from "../format";
+import { clockTime, fullDay } from "../format";
 import { type Choice, keepChoice, type Method, readChoice, timesFor } from "../prayer";
 import { Link } from "../router";
 import { useTitle } from "../ui";
@@ -41,7 +41,7 @@ export function PrayerPage() {
     <div class="narrow">
       <p><Link to="/daily">{daily.title}</Link></p>
       <h1>{daily.prayer.name}</h1>
-      <p class="meta">{now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
+      <p class="meta">{fullDay(now)}</p>
       <WherePicker />
       {here && today.length === 0 && <p>The sun doesn't rise and set there today, so the times can't be worked out. Follow your local mosque.</p>}
       {next && <p class="next-prayer"><strong>{names[next.name]}</strong> in {until(next.at.getTime() - now.getTime())}</p>}

@@ -1,7 +1,7 @@
 import { brand } from "../../../brand/brand";
 import { daily } from "../../../brand/daily";
 import { DailyReminders } from "../DailyReminders";
-import { clockTime } from "../format";
+import { clockTime, fullDay, hijri } from "../format";
 import { readChoice } from "../prayer";
 import { Link } from "../router";
 import { Icon, TabIcon, useTitle } from "../ui";
@@ -26,8 +26,8 @@ export function DailyPage() {
     <>
       <h1>Today</h1>
       <p class="meta">
-        {today.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
-        {prayerTimes && ` · ${today.toLocaleDateString(undefined, { calendar: "islamic-umalqura", day: "numeric", month: "long", year: "numeric" })}`}
+        {fullDay(today)}
+        {prayerTimes && ` · ${hijri(today)}`}
       </p>
       {prayerTimes && <NextPrayer />}
       <ul class="tiles">
