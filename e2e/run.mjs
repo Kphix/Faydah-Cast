@@ -191,7 +191,7 @@ try {
     await listener.waitForTimeout(500);
     await listener.goto(server.url);
     await listener.getByRole("heading", { name: "Keep listening" }).waitFor();
-    await listener.getByText("Assalamu alaikum, Ada").waitFor();
+    await listener.getByText("Assalamu Alaykoum, Ada").waitFor();
     await shot(listener, "home-listener");
     assert.equal(await listener.getByRole("navigation", { name: "Main page" }).count(), 0); // Nor any tab for them.
     await listener.getByRole("button", { name: "Play Starting with gratitude" }).first().click();
