@@ -229,7 +229,7 @@ try {
 
   await step("the owner adds a dhikr, and the listener repeats it its usual number of times", async () => {
     await owner.goto(`${server.url}/admin/shows`);
-    await owner.getByLabel("New show title").fill("Daily adhkar");
+    await owner.getByLabel("New show title").fill("Daily Adhkar");
     await owner.getByRole("button", { name: "Create show" }).click();
     await owner.getByLabel("Listeners can see this show").check();
     await owner.getByLabel(/Put this show in the Dhikr tab/).check();
@@ -237,7 +237,7 @@ try {
     await owner.getByText("Saved.", { exact: true }).waitFor();
     await owner.goto(`${server.url}/admin`);
     await owner.getByRole("link", { name: "Add an episode" }).click();
-    await owner.getByRole("combobox", { name: /^Show/ }).selectOption("Daily adhkar");
+    await owner.getByRole("combobox", { name: /^Show/ }).selectOption("Daily Adhkar");
     await owner.getByLabel("Episode title").fill("Subhan Allah");
     await owner.getByRole("button", { name: "Next" }).click();
     await owner.getByLabel("Usual count").fill("4");
@@ -248,7 +248,7 @@ try {
 
     await listener.goto(server.url);
     await listener.getByRole("navigation", { name: "Main page" }).getByRole("link", { name: "Dhikr" }).click();
-    await listener.getByRole("heading", { name: "Daily adhkar" }).waitFor();
+    await listener.getByRole("heading", { name: "Daily Adhkar" }).waitFor();
     await shot(listener, "dhikr");
     let fetched = 0;
     listener.context().on("request", (request) => { if (request.serviceWorker() && request.url().includes("/api/audio/")) fetched += 1; });
