@@ -38,8 +38,8 @@ export function Home() {
         </section>
       )}
       <HomeTabs here="/" />
-      {who && brand.features.greetings && <Greeting name={who.name} />}
       {who && <LookSuggestion />}
+      {who && brand.features.greetings && <Greeting name={who.name} />}
       {who && <UpgradeInvite />}
       <Row title="You asked to be reminded" episodes={due} />
       <Row title="Keep listening" episodes={unfinished} />
