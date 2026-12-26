@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { fold } from "../../shared/fold";
-import type { AdminEpisode, AdminShow, Feedback } from "../../shared/types";
+import type { AdminEpisode, AdminShow, AdminShowWithEpisodes, Feedback } from "../../shared/types";
 import { give, listGiven, takeBack } from "../access";
 import { adminOnly, signedIn } from "../auth";
 import { DRAFT_USED } from "../drafts";
@@ -98,7 +98,8 @@ export const admin = new Hono<AppEnv>()
   .use(adminOnly)
   .get("/shows", async (c) => {
     const { results } = await c.env.MAIN_DB.prepare("SELECT id, title, description, cover_key, published, is_invocations, is_audiobook FROM shows ORDER BY created_at DESC").all<ShowRow>();
-    return c.json(results.map(toShow));
+    const { results: episodes } = await c.env.MAIN_DB.prepare(`${EPISODES} ORDER BY e.created_at DESC`).all<EpisodeRow>();
+    return c.json<AdminShowWithEpisodes[]>(results.map((show) => ({ ...toShow(show), episodes: episodes.filter((episode) => episode.show_id === show.id).map(toEpisode) })));
   })
   .post("/shows", async (c) => {
     const body = await readJson(c);

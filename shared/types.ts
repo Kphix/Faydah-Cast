@@ -255,6 +255,8 @@ export interface AdminEpisode {
   post: "possible" | "writing" | "ready" | "used" | null;
 }
 
+export interface AdminShowWithEpisodes extends AdminShow { episodes: AdminEpisode[] }
+
 export interface EpisodeStats {
   episodeId: string;
   title: string;

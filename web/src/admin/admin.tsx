@@ -1,7 +1,7 @@
 import { Delete } from "./Delete";
 import { brand } from "../../../brand/brand";
 import { useEffect, useState } from "preact/hooks";
-import type { AdminEpisode, AdminShow, Topic } from "../../../shared/types";
+import type { AdminEpisode, AdminShow, AdminShowWithEpisodes, Topic } from "../../../shared/types";
 import { api } from "../api";
 import { date, dayAndTime, length, megabytes } from "../format";
 import { go, Link } from "../router";
@@ -30,9 +30,40 @@ export function NewItem({ label, button, create, maxLength = 200 }: { label: str
   );
 }
 
+/** Every episode, published or not, with what there is to do on it. */
+function EpisodeRows({ episodes }: { episodes: AdminEpisode[] }) {
+  if (episodes.length === 0) return <p class="meta">No episodes yet.</p>;
+  return (
+    <ul class="episodes">
+      {episodes.map((episode) => (
+        <li class="episode" key={episode.id}><div class="about"><Link to={`/admin/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{status(episode)}</p></div>{(episode.wordsReady || episode.post) && (
+          <div class="row-links">
+            {episode.wordsReady && <Link to={`/admin/transcript/${episode.id}`} class="quiet">Check the words</Link>}
+            {episode.post && <Link to={`/admin/draft/${episode.id}`} class="quiet">{POST_LINKS[episode.post]}</Link>}
+          </div>
+        )}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** Each show opens to its episodes. */
+export function ShowDrawers({ shows }: { shows: AdminShowWithEpisodes[] }) {
+  return (
+    <div>
+      {shows.map((show) => (
+        <Drawer key={show.id} title={show.title} picture={<Cover src={show.coverUrl} title={show.title} />} about={`${show.episodes.length} ${show.episodes.length === 1 ? "episode" : "episodes"} · ${show.published ? "Visible to listeners" : "Hidden"}`}>
+          <EpisodeRows episodes={show.episodes} />
+          <div class="actions"><Link to={`/admin/episodes/new?show=${show.id}`} class="quiet">Add an episode</Link><Link to={`/admin/show/${show.id}`} class="quiet">Edit show</Link></div>
+        </Drawer>
+      ))}
+    </div>
+  );
+}
+
 export function AdminShowsPage() {
   useTitle("Shows");
-  const { data: shows, error, reload } = useApi<AdminShow[]>("/admin/shows");
+  const { data: shows, error, reload } = useApi<AdminShowWithEpisodes[]>("/admin/shows");
   const [preview, setPreview] = useState(false);
   if (error) return <Problem message={error} retry={reload} />;
   if (!shows) return <Loading />;
@@ -40,14 +71,7 @@ export function AdminShowsPage() {
     <>
       <header class="split"><h1>Shows</h1><button class="quiet" onClick={() => setPreview(true)}>Preview upgrade pop-up</button></header>
       {preview && <InviteCard invite={{ kind: "fewLeft", left: 3, written: 7 }} onAnswer={() => setPreview(false)} />}
-      <ul class="episodes">
-        {shows.map((show) => (
-          <li class="episode" key={show.id}>
-            <Cover src={show.coverUrl} title={show.title} />
-            <div class="about"><Link to={`/admin/show/${show.id}`} class="name">{show.title}</Link><p class="meta">{show.published ? "Visible to listeners" : "Hidden"}</p></div>
-          </li>
-        ))}
-      </ul>
+      <ShowDrawers shows={shows} />
       <NewItem label="New show title" button="Create show" create={async (title) => {
         const show = await api<AdminShow>("/admin/shows", { method: "POST", body: { title } });
         go(`/admin/show/${show.id}`);
@@ -62,7 +86,7 @@ const NEW_SHOW = "new";
 export function NewEpisodePage() {
   useTitle("Add an episode");
   const { data: shows, error, reload } = useApi<AdminShow[]>("/admin/shows");
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState(() => new URLSearchParams(location.search).get("show"));
   const [showTitle, setShowTitle] = useState("");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
@@ -124,7 +148,7 @@ function InShow({ id }: { id: string }) {
 }
 
 function status(episode: AdminEpisode): string {
-  if (episode.status === "draft") return episode.audio ? "Draft" : "Draft, no audio yet";
+  if (episode.status === "draft") return episode.audio ? "Not published yet" : "Not published, no audio yet";
   return episode.publishAt! > Date.now() ? `Goes live ${dayAndTime(episode.publishAt!)}` : `Live since ${date(episode.publishAt!)}`;
 }
 
@@ -150,11 +174,18 @@ export function AdminShowPage({ id }: { id: string }) {
   const { title, description, published, isInvocations, isAudiobook } = form;
   return (
     <>
+      <h1>{data.show.title}</h1>
+      <h2>Episodes</h2>
+      <EpisodeRows episodes={data.episodes} />
+      <NewItem label="New episode title" button="Create episode" create={async (episodeTitle) => {
+        const episode = await api<AdminEpisode>(`/admin/shows/${id}/episodes`, { method: "POST", body: { title: episodeTitle } });
+        go(`/admin/episode/${episode.id}`);
+      }} />
+      <Drawer title="Show settings" about="Title, cover, description and who can see it" open={data.episodes.length === 0}>
       <form class="stack" onSubmit={(event) => {
         event.preventDefault();
         void run(() => api(`/admin/shows/${id}`, { method: "PUT", body: { title, description, published, isInvocations, isAudiobook } }), "Saved.");
       }}>
-        <h1>Edit show</h1>
         <div class="cover-field">
           <Cover src={form.coverUrl} title={title || "?"} />
           <PictureInput label="Cover picture" hint="Any shape. You can crop it to a square next." current={form.coverUrl} onPicture={(picture) => void run(() => api(`/admin/shows/${id}/cover`, { method: "PUT", raw: picture }), "Cover saved.")} />
@@ -167,22 +198,8 @@ export function AdminShowPage({ id }: { id: string }) {
         <button class="primary">Save show</button>
         {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
       </form>
+      </Drawer>
       {data.episodes.length === 0 && <Delete busy={false} warning="This deletes the show for good." onDelete={() => api(`/admin/shows/${id}`, { method: "DELETE" }).then(() => go("/admin/shows"), (problem: Error) => setMessage({ text: problem.message, bad: true }))} />}
-      <h2>Episodes</h2>
-      <ul class="episodes">
-        {data.episodes.map((episode) => (
-          <li class="episode" key={episode.id}><div class="about"><Link to={`/admin/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{status(episode)}</p></div>{(episode.wordsReady || episode.post) && (
-            <div class="row-links">
-              {episode.wordsReady && <Link to={`/admin/transcript/${episode.id}`} class="quiet">Check the words</Link>}
-              {episode.post && <Link to={`/admin/draft/${episode.id}`} class="quiet">{POST_LINKS[episode.post]}</Link>}
-            </div>
-          )}</li>
-        ))}
-      </ul>
-      <NewItem label="New episode title" button="Create episode" create={async (episodeTitle) => {
-        const episode = await api<AdminEpisode>(`/admin/shows/${id}/episodes`, { method: "POST", body: { title: episodeTitle } });
-        go(`/admin/episode/${episode.id}`);
-      }} />
     </>
   );
 }

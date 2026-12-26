@@ -161,7 +161,7 @@ try {
     await shot(owner, "words-ready");
     // And from the show's list in Manage.
     await owner.goto(`${server.url}/admin/shows`);
-    await owner.getByRole("main").getByRole("link", { name: "Morning reflections" }).click();
+    await owner.locator("summary", { hasText: "Morning reflections" }).click();
     await owner.getByRole("listitem").getByRole("link", { name: "Check the words" }).waitFor();
     await shot(owner, "words-ready-list");
     await owner.getByRole("link", { name: "Check the words" }).click();
@@ -195,11 +195,20 @@ try {
     // The owner can find it from the dashboard, the show's list, the listening page and the top of the episode's own page.
     await owner.goto(`${server.url}/admin`);
     await owner.getByRole("heading", { name: "Titles and posts to check" }).waitFor();
+    // Every show opens to its episodes, right on the dashboard.
+    assert.equal(await owner.getByRole("link", { name: "Read the drafted title and post" }).isVisible(), false);
+    await owner.locator("summary", { hasText: "Morning reflections" }).click();
+    await owner.getByRole("listitem").getByRole("link", { name: "Read the drafted title and post" }).waitFor();
+    await owner.locator("summary", { hasText: "Morning reflections" }).scrollIntoViewIfNeeded();
     await shot(owner, "draft-dashboard");
     await owner.goto(`${server.url}/admin/shows`);
-    await owner.getByRole("main").getByRole("link", { name: "Morning reflections" }).click();
+    await owner.locator("summary", { hasText: "Morning reflections" }).click();
     await owner.getByRole("link", { name: "Read the drafted title and post" }).waitFor();
     await shot(owner, "draft-list");
+    await owner.getByRole("link", { name: "Edit show" }).click();
+    await owner.getByRole("listitem").getByRole("link", { name: "Read the drafted title and post" }).waitFor();
+    await owner.waitForTimeout(800);
+    await shot(owner, "show-page");
     await owner.goto(episodeUrl);
     await owner.getByRole("link", { name: "Open the draft" }).waitFor();
     await owner.goto(episodeUrl.replace("/episode/", "/admin/episode/"));
@@ -1109,7 +1118,7 @@ try {
     await owner.getByRole("button", { name: "Delete", exact: true }).click();
     await shot(owner, "delete-episode");
     await owner.getByRole("button", { name: "Delete it" }).click();
-    await owner.getByRole("heading", { name: "Edit show" }).waitFor();
+    await owner.getByRole("heading", { name: "A mistake" }).waitFor();
     await owner.getByRole("button", { name: "Delete", exact: true }).click();
     await owner.getByRole("button", { name: "Delete it" }).click();
     await owner.getByLabel("New show title").waitFor();

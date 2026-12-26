@@ -121,10 +121,10 @@ export function Slide({ class: kind, label, role = "group", children }: { class:
 }
 
 /** One line that opens to show more, so a page isn't full of settings nobody is using. Opening one closes the others in its group. */
-export function Drawer({ title, about, group, children }: { title: string; about?: string; group?: string; children: ComponentChildren }) {
+export function Drawer({ title, about, group, picture, open, children }: { title: string; about?: string; group?: string; picture?: ComponentChildren; open?: boolean; children: ComponentChildren }) {
   return (
-    <details class="drawer" name={group}>
-      <summary><span class="about"><strong>{title}</strong>{about && <span class="meta">{about}</span>}</span></summary>
+    <details class="drawer" name={group} open={open}>
+      <summary>{picture}<span class="about"><strong>{title}</strong>{about && <span class="meta">{about}</span>}</span></summary>
       <div class="inside">{children}</div>
     </details>
   );

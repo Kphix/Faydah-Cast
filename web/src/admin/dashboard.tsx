@@ -1,8 +1,9 @@
-import type { Dashboard, Stats } from "../../../shared/types";
+import type { AdminShowWithEpisodes, Dashboard, Stats } from "../../../shared/types";
 import { percent } from "../format";
 import { Link } from "../router";
 import { useApi } from "../state";
 import { Loading, Problem, useTitle } from "../ui";
+import { ShowDrawers } from "./admin";
 import { NewForYou } from "./messages";
 import { DailyChart } from "./stats";
 
@@ -10,9 +11,10 @@ export function DashboardPage() {
   useTitle("Dashboard");
   const people = useApi<Dashboard>("/admin/dashboard");
   const stats = useApi<Stats>("/admin/stats?days=30");
-  const error = people.error ?? stats.error;
-  if (error) return <Problem message={error} retry={() => { people.reload(); stats.reload(); }} />;
-  if (!people.data || !stats.data) return <Loading />;
+  const shows = useApi<AdminShowWithEpisodes[]>("/admin/shows");
+  const error = people.error ?? stats.error ?? shows.error;
+  if (error) return <Problem message={error} retry={() => { people.reload(); stats.reload(); shows.reload(); }} />;
+  if (!people.data || !stats.data || !shows.data) return <Loading />;
   const { accounts, newThisWeek, withAccess, reachable, feedbackThisWeek, drafts } = people.data;
   const { playsToday, minutes, activeListeners, daily, episodes } = stats.data;
   const figure = (label: string, value: number) => <div><dt>{label}</dt><dd>{value.toLocaleString()}</dd></div>;
@@ -30,6 +32,7 @@ export function DashboardPage() {
           </ul>
         </>
       )}
+      {shows.data.length > 0 && <><h2>Your shows and episodes</h2><ShowDrawers shows={shows.data} /></>}
       <h2>Listening</h2>
       <dl class="figures">{figure("Plays today", playsToday)}{figure("Listeners, 30 days", activeListeners)}{figure("Minutes, 30 days", minutes)}</dl>
       <DailyChart daily={daily} />

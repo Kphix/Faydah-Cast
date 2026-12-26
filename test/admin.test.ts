@@ -1,3 +1,4 @@
+import type { AdminShowWithEpisodes } from "../shared/types";
 import { describe, expect, it } from "vitest";
 import { app } from "../src/index";
 import { addEpisode, call, env, OWNER, signIn } from "./helpers";
@@ -32,6 +33,9 @@ describe("admin", () => {
     const cookie = await signIn(OWNER);
     const show = await (await call("/api/admin/shows", { method: "POST", cookie, body: { title: "My show" } })).json<{ id: string }>();
     const episode = await (await call(`/api/admin/shows/${show.id}/episodes`, { method: "POST", cookie, body: { title: "One" } })).json<{ id: string }>();
+    // The owner's list has every episode, even before it is published.
+    const shows = await (await call("/api/admin/shows", { cookie })).json<AdminShowWithEpisodes[]>();
+    expect(shows.find((one) => one.id === show.id)!.episodes).toMatchObject([{ id: episode.id, status: "draft" }]);
     const publish = () => call(`/api/admin/episodes/${episode.id}`, { method: "PUT", cookie, body: { title: "One", number: 1, description: "", status: "published", publishAt: null } });
 
     expect((await publish()).status).toBe(409);
