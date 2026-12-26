@@ -23,7 +23,7 @@ import { AdminMembersPage, MemberPageFor } from "./admin/members";
 import { AdminConversationPage, AdminMessagesPage } from "./admin/messages";
 import { AdminNotificationsPage } from "./admin/notifications";
 import { AdminPaymentsPage } from "./admin/payments";
-import { AdminTabs } from "./admin/tabs";
+import { Manage } from "./admin/tabs";
 import { AdminTopicsPage } from "./admin/topics";
 import { AdminPostPage, AdminPostsPage } from "./admin/posts";
 import { StatsPage } from "./admin/stats";
@@ -142,7 +142,7 @@ function Page() {
     if (audience !== "anyone" && !who) return <Redirect to={`/sign-in${next}`} />;
     if (audience === "owner" && !who!.isAdmin) return <NotFound />;
     const page = show(match[1] ?? "");
-    return <>{audience === "owner" && <AdminTabs here={here} />}<Back here={here} />{page}</>;
+    return audience === "owner" ? <Manage here={here}><Back here={here} />{page}</Manage> : <><Back here={here} />{page}</>;
   }
   return <NotFound />;
 }

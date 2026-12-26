@@ -1,10 +1,20 @@
-import type { PeopleFilter } from "../shared/types";
+import type { Paying, PeopleFilter } from "../shared/types";
 import { accessValues, HAS_ACCESS } from "./access";
 import type { Bindings } from "./env";
 import { DAY_MS, fail, uuid } from "./util";
 
 /** Someone who hasn't listened for this long counts as quiet. */
 const QUIET_AFTER_MS = 30 * DAY_MS;
+
+const SUBSCRIBES = 'EXISTS (SELECT 1 FROM paid_tiers t WHERE t.user_id = u."id" AND t.trial = 0)';
+const TRIES = 'EXISTS (SELECT 1 FROM paid_tiers t WHERE t.user_id = u."id" AND t.trial = 1)';
+const BOUGHT = `EXISTS (SELECT 1 FROM sales s JOIN prices b ON b.id = s.price_id WHERE s.user_id = u."id" AND b.period = 'once' AND s.status = 'paid')`;
+const EVER_PAID = 'EXISTS (SELECT 1 FROM sales s WHERE s.user_id = u."id")';
+/** The ways of paying, as conditions on "user" as u. Someone can both subscribe and have bought something. */
+export const PAYING: Record<Paying, string> = {
+  any: `(${SUBSCRIBES} OR ${BOUGHT})`, subscription: SUBSCRIBES, once: BOUGHT, trial: TRIES,
+  past: `(${EVER_PAID} AND NOT ${SUBSCRIBES} AND NOT ${BOUGHT})`, never: `NOT ${EVER_PAID}`,
+};
 
 type Value = string | number;
 /** Conditions on "user" as u, all of which must be true. */
@@ -24,6 +34,7 @@ export function readFilter(body: Record<string, unknown>): PeopleFilter {
     find: typeof body.find === "string" ? body.find.trim().toLowerCase().slice(0, 100) : "",
     level: one(body.level, ["", "members", "free"], "Level"),
     activity: one(body.activity, ["", "active", "quiet", "never"], "Listening"),
+    paying: one(body.paying, ["", "any", "subscription", "once", "trial", "past", "never"], "Paying"),
     tagId: maybeId(body.tagId, "Tag"), topicId: maybeId(body.topicId, "Topic"), segmentId: maybeId(body.segmentId, "Segment"),
   };
 }
@@ -38,6 +49,7 @@ export async function matching(env: Bindings, filter: PeopleFilter, now: number)
       OR EXISTS (SELECT 1 FROM user_tags JOIN tags ON tags.id = tag_id WHERE user_id = u."id" AND instr(lower(tags.name), ?) > 0))`, filter.find, filter.find, filter.find);
   }
   if (filter.level) add(filter.level === "members" ? HAS_ACCESS : `NOT ${HAS_ACCESS}`, ...accessValues(now));
+  if (filter.paying) add(PAYING[filter.paying]);
   if (filter.tagId) add('EXISTS (SELECT 1 FROM user_tags WHERE user_id = u."id" AND tag_id = ?)', filter.tagId);
   if (filter.topicId) add('EXISTS (SELECT 1 FROM listener_topics WHERE user_id = u."id" AND topic_id = ?)', filter.topicId);
   if (filter.activity) {

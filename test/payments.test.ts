@@ -130,6 +130,44 @@ describe("buying an episode", () => {
   });
 });
 
+describe("finding people by how they pay", () => {
+  const tier = brand.tiers[0]!.id;
+  const found = async (paying: string) => (await read(`/admin/people?paying=${paying}`, owner)).map(({ email }: { email: string }) => email.split("@")[0]).sort();
+
+  it("tells subscriptions, one-time purchases, trials and past payers apart", async () => {
+    const [id, ada, grace] = [await addEpisode({ isFree: false }), await signIn("ada@example.com"), await signIn("grace@example.com")];
+    await signIn("free@example.com");
+    await price("episode", id, 500);
+    await price("tier", tier, 1000, "month", 7);
+    const everyone = await found("never");
+    expect(await found("any")).toEqual([]);
+    // A segment saved before there were any ways of paying still works.
+    const segment = crypto.randomUUID();
+    expect((await send(`/admin/segments/${segment}`, "PUT", owner, { name: "Buyers", filter: { paying: "once" } })).status).toBe(200);
+    await env.MAIN_DB.prepare("INSERT INTO segments (id, name, filter, created_at) VALUES (?, 'Old', '{\"level\":\"free\"}', 0)").bind(crypto.randomUUID()).run();
+
+    const { payment_intent: payment } = await buy(ada, `?episode=${id}`);
+    const { subscription } = await buy(grace);
+    expect([await found("any"), await found("once"), await found("subscription"), await found("trial")]).toEqual([["ada"], ["ada"], [], ["grace"]]);
+    expect((await read("/admin/segments", owner)).map(({ name, people }: { name: string; people: number }) => [name, people])).toEqual([["Buyers", 1], ["Old", everyone.length - 1]]);
+
+    shop.subscriptions.get(subscription)!.status = "active";
+    await tell("invoice.paid", { id: shop.bill(subscription, 1000).id });
+    await tell("customer.subscription.updated", { id: subscription });
+    expect([await found("any"), await found("subscription"), await found("trial")]).toEqual([["ada", "grace"], ["grace"], []]);
+    const { paying, members } = await read("/admin/members?paying=subscription", owner);
+    expect(paying).toEqual({ all: everyone.length, any: 2, subscription: 1, once: 1, trial: 0, past: 0, never: everyone.length - 2 });
+    expect(members).toMatchObject([{ email: "grace@example.com", paid: { tier, isTrial: false, period: "month" }, bought: [] }]);
+    expect((await read("/admin/members?paying=once", owner)).members).toMatchObject([{ paid: null, bought: ["An episode"] }]);
+
+    shop.refund(payment);
+    await tell("charge.refunded", { id: "ch_1", payment_intent: payment });
+    expect([await found("once"), await found("past"), await found("any")]).toEqual([[], ["ada"], ["grace"]]);
+    expect((await call("/api/admin/people?paying=other", { cookie: owner })).status).toBe(400);
+    expect((await call("/api/admin/members", { cookie: ada })).status).toBe(403);
+  });
+});
+
 describe("membership", () => {
   const tier = brand.tiers[0]!.id;
 

@@ -6,6 +6,7 @@ import { Loading, Problem, useTitle } from "../ui";
 import { ShowDrawers } from "./admin";
 import { NewForYou } from "./messages";
 import { DailyChart } from "./stats";
+import { Shortcuts } from "./tabs";
 
 export function DashboardPage() {
   useTitle("Dashboard");
@@ -22,7 +23,8 @@ export function DashboardPage() {
     <>
       <h1>Dashboard</h1>
       <p class="meta">Only you can open this area.</p>
-      <div class="actions"><Link to="/admin/episodes/new" class="primary">Add an episode</Link><Link to="/admin/shows" class="quiet">Shows</Link><Link to="/admin/posts" class="quiet">Share something</Link></div>
+      <div class="actions"><Link to="/admin/episodes/new" class="primary">Add an episode</Link></div>
+      <Shortcuts />
       <NewForYou />
       {drafts.length > 0 && (
         <>
@@ -41,6 +43,7 @@ export function DashboardPage() {
         </>
       )}
       {shows.data.length > 0 && <><h2>Your shows and episodes</h2><ShowDrawers shows={shows.data} /></>}
+      <section data-part="listening">
       <h2>Listening</h2>
       <dl class="figures">{figure("Plays today", playsToday)}{figure("Listeners, 30 days", activeListeners)}{figure("Minutes, 30 days", minutes)}</dl>
       <DailyChart daily={daily} />
@@ -54,22 +57,11 @@ export function DashboardPage() {
           </ul>
         </>
       )}
-      <div class="actions"><Link to="/admin/stats" class="quiet">See all stats</Link></div>
+      </section>
+      <section data-part="people">
       <h2>People</h2>
       <dl class="figures">{figure("Signed up", accounts)}{figure("New this week", newThisWeek)}{figure("Members", withAccess)}{figure("Notifications on", reachable)}{figure("Feedback this week", feedbackThisWeek)}</dl>
-      <div class="actions">
-        <Link to="/admin/notifications" class="quiet">Send a notification</Link>
-        <Link to="/admin/access/new" class="quiet">Give access</Link>
-        <Link to="/admin/payments" class="quiet">Payments</Link>
-        <Link to="/admin/messages" class="quiet">Messages</Link>
-        <Link to="/admin/voice" class="quiet">Voice messages</Link>
-        <Link to="/admin/feedback" class="quiet">Read feedback</Link>
-      </div>
-      <h2>Your audio</h2>
-      <div class="actions">
-        <Link to="/admin/shows" class="quiet">All shows and episodes</Link>
-        <Link to="/admin/topics" class="quiet">Topics</Link>
-      </div>
+      </section>
     </>
   );
 }

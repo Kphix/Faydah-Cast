@@ -50,3 +50,12 @@
   --soft: #57442a;
   --accent: #6d4300;
 }
+
+/* Manage only: a colour for each part, so the owner can find things quickly. Listeners never see these. */
+.manage, .manage [data-part] { --accent: var(--part); }
+[data-part="audio"] { --part: light-dark(#664700, #f0dca4); }
+[data-part="listening"] { --part: light-dark(#07507f, #a9dcff); }
+[data-part="people"] { --part: light-dark(#5b2f91, #dfccff); }
+[data-part="messages"] { --part: light-dark(#8f1b50, #ffc6dc); }
+[data-part="access"] { --part: light-dark(#00555f, #98e6ee); }
+[data-part="money"] { --part: light-dark(#2f5410, #c9ec9a); }

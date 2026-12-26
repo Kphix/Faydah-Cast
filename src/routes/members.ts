@@ -5,13 +5,13 @@ import { adminOnly } from "../auth";
 import { CHAPTERS_WAIT } from "../chapters";
 import { DRAFT_USED } from "../drafts";
 import type { AppEnv, Bindings } from "../env";
-import { type Condition, matching, readFilter } from "../people";
+import { type Condition, matching, PAYING, readFilter } from "../people";
 import { DAY_MS, fail } from "../util";
 
 const PER_PAGE = 50;
 const HAS_PHONE = "EXISTS (SELECT 1 FROM ringing_phones WHERE user_id = p.user_id)";
 
-interface Row { id: string; email: string; display_name: string | null; created_at: number; tier: string | null; expires_at: number | null; paid_tier: string | null; trial: number | null; email_consent: number | null; phone: number; tags: string }
+interface Row { id: string; email: string; display_name: string | null; created_at: number; tier: string | null; expires_at: number | null; subscription: string | null; bought: string; email_consent: number | null; phone: number; tags: string }
 interface Heard { user_id: string; last_active_at: number; episodes_finished: number; seconds: number }
 
 /** The people using the app, for the owner. Reflections are left out on purpose: listeners were told they are private. */
@@ -35,11 +35,12 @@ export const members = new Hono<AppEnv>()
   .get("/admin/members", adminOnly, async (c) => {
     const page = Math.max(0, Math.floor(Number(c.req.query("page")) || 0));
     const match = await matching(c.env, readFilter(c.req.query()), Date.now());
-    const [total, found] = await Promise.all([
+    const [total, paying, found] = await Promise.all([
       c.env.MAIN_DB.prepare(`SELECT COUNT(*) AS n ${FROM} WHERE ${match.where}`).bind(...match.values).first<{ n: number }>(),
+      c.env.MAIN_DB.prepare(`SELECT COUNT(*) AS "all", ${Object.entries(PAYING).map(([way, rule]) => `COUNT(CASE WHEN ${rule} THEN 1 END) AS "${way}"`).join(", ")} ${FROM}`).first<MemberPage["paying"]>(),
       readMembers(c.env, match, page),
     ]);
-    return c.json<MemberPage>({ total: total!.n, members: found });
+    return c.json<MemberPage>({ total: total!.n, members: found, paying: paying! });
   })
   /** Everyone who matches, for ticking them all at once. */
   .get("/admin/people", adminOnly, async (c) => {
@@ -67,7 +68,11 @@ async function readMembers(env: Bindings, { where, values }: Condition, page: nu
     ORDER BY level.key DESC, g.expires_at IS NOT NULL, g.expires_at DESC LIMIT 1)`;
   const { results: rows } = await env.MAIN_DB.prepare(
     `SELECT p.user_id AS id, u."email" AS email, p.display_name, p.created_at, ${best("g.tier")} AS tier, ${best("g.expires_at")} AS expires_at,
-       (SELECT tier FROM paid_tiers t WHERE t.user_id = p.user_id LIMIT 1) AS paid_tier, (SELECT trial FROM paid_tiers t WHERE t.user_id = p.user_id LIMIT 1) AS trial, ${HAS_PHONE} AS phone,
+       
+       (SELECT json_object('tier', t.tier, 'isTrial', json(iif(t.trial, 'true', 'false')), 'period', b.period) FROM paid_tiers t JOIN subscriptions s ON s.id = t.subscription_id JOIN prices b ON b.id = s.price_id
+         WHERE t.user_id = p.user_id LIMIT 1) AS subscription,
+       (SELECT json_group_array(s.title) FROM sales s JOIN prices b ON b.id = s.price_id WHERE s.user_id = p.user_id AND b.period = 'once' AND s.status = 'paid') AS bought,
+       ${HAS_PHONE} AS phone,
        (SELECT m.given FROM marketing_consents m WHERE m.user_id = p.user_id AND m.purpose = 'email' ORDER BY m.id DESC LIMIT 1) AS email_consent,
        (SELECT json_group_array(json_object('id', t.id, 'name', t.name)) FROM user_tags ut JOIN tags t ON t.id = ut.tag_id WHERE ut.user_id = p.user_id) AS tags
      ${FROM} WHERE ${where} ORDER BY p.created_at DESC, p.user_id LIMIT ${PER_PAGE} OFFSET ?`,
@@ -81,7 +86,7 @@ async function readMembers(env: Bindings, { where, values }: Condition, page: nu
     return {
       id: row.id, email: row.email, name: row.display_name, joinedAt: row.created_at, tags: JSON.parse(row.tags) as Member["tags"],
       access: row.tier === null ? null : { tier: row.tier, expiresAt: row.expires_at },
-      paid: row.paid_tier === null ? null : { tier: row.paid_tier, isTrial: row.trial === 1 },
+      paid: row.subscription === null ? null : JSON.parse(row.subscription) as Member["paid"], bought: JSON.parse(row.bought) as string[],
       lastActiveAt: stats?.last_active_at ?? null, minutes: Math.round((stats?.seconds ?? 0) / 60), finished: stats?.episodes_finished ?? 0,
       emailConsent: row.email_consent === 1, notifications: row.phone === 1,
     };

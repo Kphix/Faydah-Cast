@@ -166,6 +166,30 @@ try {
     await looks(owner, "payments");
   });
 
+  await step("the owner finds people by how they pay", async () => {
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByRole("link", { name: "Segments" }).waitFor();
+    await looks(owner, "manage");
+    await owner.getByRole("link", { name: "Members", exact: true }).click();
+    await owner.getByRole("button", { name: /^On a free trial 1/ }).click();
+    await owner.getByText("1 person", { exact: true }).waitFor();
+    await owner.getByText("member@example.com").first().waitFor();
+    await owner.getByRole("button", { name: /^Paid before, not now 1/ }).click();
+    await owner.getByText("buyer@example.com").first().waitFor();
+    await owner.getByRole("button", { name: /^Everyone 3/ }).click();
+    await owner.getByText("3 people", { exact: true }).waitFor();
+    await looks(owner, "paying");
+    await owner.evaluate(() => { document.documentElement.dataset.mode = "read"; });
+    await owner.waitForTimeout(500);
+    await readable(owner, "paying-read");
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByRole("link", { name: "Segments" }).waitFor();
+    await owner.evaluate(() => { document.documentElement.dataset.mode = "read"; });
+    await owner.waitForTimeout(500);
+    await shot(owner, "manage-read");
+    await readable(owner, "manage-read");
+  });
+
   await step("deleting the account ends the membership", async () => {
     const member = paying[1];
     await member.getByRole("button", { name: "Delete account" }).click();

@@ -1,13 +1,45 @@
+import type { ComponentChildren } from "preact";
 import { Link } from "../router";
+import { Icon } from "../ui";
 
-const TABS = [["/admin", "Dashboard"], ["/admin/stats", "Listening"], ["/admin/members", "Members"], ["/admin/access", "Access"]] as const;
+/** The parts of Manage. Each has its own colour, set in brand/theme.css. */
+export type Part = "audio" | "listening" | "people" | "messages" | "access" | "money";
+type IconName = Parameters<typeof Icon>[0]["name"];
 
-/** Everything that is only for the owner, side by side. The server refuses all of it to anyone else. */
-export function AdminTabs({ here }: { here: string }) {
-  const current = /^\/admin\/(tags|segments)/.test(here) ? "/admin/members" : here.startsWith("/admin/groups") ? "/admin/access" : TABS.findLast(([to]) => here.startsWith(to))?.[0]; // The rest are reached from the dashboard.
+const PARTS: [RegExp, Part][] = [
+  [/^\/admin\/stats/, "listening"], [/^\/admin\/(members|tags|segments)/, "people"], [/^\/admin\/(messages|voice|notifications|feedback)/, "messages"],
+  [/^\/admin\/(access|groups)/, "access"], [/^\/admin\/payments/, "money"],
+];
+const partOf = (here: string): Part => PARTS.find(([address]) => address.test(here))?.[1] ?? "audio";
+
+const TABS: [string, string, Part, IconName][] = [
+  ["/admin", "Dashboard", "audio", "home"], ["/admin/stats", "Listening", "listening", "chart"], ["/admin/members", "Members", "people", "person"], ["/admin/access", "Access", "access", "lock"],
+];
+
+/** Everything that is only for the owner. The server refuses all of it to anyone else. */
+export function Manage({ here, children }: { here: string; children: ComponentChildren }) {
+  const part = partOf(here);
   return (
-    <div class="tabs admin-tabs" role="navigation" aria-label="Manage">
-      {TABS.map(([to, label]) => <Link key={to} to={to} aria-current={to === current ? "page" : undefined}>{label}</Link>)}
+    <div class="manage" data-part={part}>
+      <div class="tabs admin-tabs" role="navigation" aria-label="Manage">
+        {TABS.map(([to, label, its, icon]) => (
+          // Pages without a tab of their own are reached from the dashboard.
+          <Link key={to} to={to} data-part={its} aria-current={(to === "/admin" ? here === to : its === part) ? "page" : undefined}><Icon name={icon} size={20} />{label}</Link>
+        ))}
+      </div>
+      {children}
     </div>
   );
+}
+
+const SHORTCUTS: [string, string, Part, IconName][] = [
+  ["/admin/shows", "Shows and episodes", "audio", "library"], ["/admin/topics", "Topics", "audio", "bookmark"], ["/admin/posts", "Share something", "audio", "share"],
+  ["/admin/messages", "Messages", "messages", "message"], ["/admin/voice", "Voice messages", "messages", "mic"], ["/admin/notifications", "Send a notification", "messages", "bell"],
+  ["/admin/feedback", "Read feedback", "messages", "heart"], ["/admin/tags", "Tags", "people", "tag"], ["/admin/segments", "Segments", "people", "sliders"],
+  ["/admin/access/new", "Give access", "access", "lock"], ["/admin/payments", "Payments", "money", "card"], ["/admin/stats", "See all stats", "listening", "chart"],
+];
+
+/** Everywhere the owner can go, coloured by what it is about. */
+export function Shortcuts() {
+  return <div class="shortcuts" role="navigation" aria-label="Shortcuts">{SHORTCUTS.map(([to, label, part, icon]) => <Link key={to} to={to} data-part={part}><span><Icon name={icon} size={20} /></span>{label}</Link>)}</div>;
 }

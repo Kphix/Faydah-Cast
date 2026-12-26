@@ -36,7 +36,7 @@ async function phonesFor(env: Bindings, { kind, audience, targetId }: Who, now: 
   const target = targetId ?? "";
   if (audience === "voice") return { from: `FROM ringing_phones p JOIN voice_people v ON v.user_id = p.user_id WHERE ${AGREED} AND v.voice_id = ? AND v.seen_at IS NULL`, values: [kind, target] };
   const { where, values } = await matching(env, {
-    find: "", activity: "", level: audience === "members" || audience === "free" ? audience : "",
+    find: "", activity: "", paying: "", level: audience === "members" || audience === "free" ? audience : "",
     topicId: audience === "topic" ? target : "", tagId: audience === "tag" ? target : "", segmentId: audience === "segment" ? target : "",
   }, now);
   // Choosing offers by what someone likes or does is targeting, which they agree to separately.

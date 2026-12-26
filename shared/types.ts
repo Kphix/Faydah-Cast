@@ -101,10 +101,14 @@ export interface PeopleFilter {
   level: "" | "members" | "free";
   /** Active means they listened in the last 30 days. */
   activity: "" | "active" | "quiet" | "never";
+  /** How they pay, if they do. A free trial isn't paying yet, and access the owner gave never counts. */
+  paying: "" | Paying;
   tagId: string;
   topicId: string;
   segmentId: string;
 }
+/** any is a subscription, a one-time purchase, or both. past means they paid before and nothing is paid for now. */
+export type Paying = "any" | "subscription" | "once" | "trial" | "past" | "never";
 export interface Segment extends Named { filter: PeopleFilter; people: number }
 export interface Person { id: string; email: string; name: string | null }
 
@@ -386,7 +390,9 @@ export interface Member extends Person {
   tags: Named[];
   joinedAt: number;
   access: MyAccess | null;
-  paid: { tier: string; isTrial: boolean } | null;
+  paid: { tier: string; isTrial: boolean; period: "month" | "year" } | null;
+  /** What they bought once and still have. */
+  bought: string[];
   /** The rest is added up overnight. */
   lastActiveAt: number | null;
   minutes: number;
@@ -398,7 +404,8 @@ export interface Member extends Person {
 /** One person, opened from the list. */
 export interface MemberDetail extends Member { topics: string[]; given: Given[] }
 
-export interface MemberPage { total: number; members: Member[] }
+/** paying counts everyone, whatever the filters. */
+export interface MemberPage { total: number; members: Member[]; paying: Record<Paying | "all", number> }
 
 export interface Dashboard { accounts: number; newThisWeek: number; withAccess: number; reachable: number; feedbackThisWeek: number   /** Episodes whose drafted title, summary and post are waiting to be read. */
   drafts: { id: string; title: string }[];

@@ -6,7 +6,7 @@ import { go, Link } from "../router";
 import { useApi } from "../state";
 import { Empty, Loading, Problem, useTitle } from "../ui";
 import { howLong, whatOpens } from "./access";
-import { ACTIVITY, ANYONE, dayOf, endOfDay, EpisodeTicks, Filters, LEVELS, OpensPicker, peopleCount, PeoplePicker } from "./pick";
+import { ACTIVITY, ANYONE, dayOf, endOfDay, EpisodeTicks, Filters, LEVELS, OpensPicker, PAYING, peopleCount, PeoplePicker } from "./pick";
 
 /** People, tags and segments are three ways of looking at the same members. */
 export function MemberViews({ here }: { here: "members" | "tags" | "segments" }) {
@@ -141,7 +141,7 @@ export function TagPage({ id }: { id: string }) {
 
 function describe(filter: PeopleFilter, tags: Tag[], topics: Topic[]): string {
   return [
-    filter.level && LEVELS[filter.level], filter.activity && ACTIVITY[filter.activity],
+    filter.level && LEVELS[filter.level], filter.paying && PAYING[filter.paying], filter.activity && ACTIVITY[filter.activity],
     filter.tagId && `Tag: ${tags.find(({ id }) => id === filter.tagId)?.name ?? "deleted"}`, filter.topicId && `Topic: ${topics.find(({ id }) => id === filter.topicId)?.name ?? "deleted"}`,
   ].filter(Boolean).join(" · ");
 }
@@ -155,7 +155,7 @@ export function SegmentsPage() {
     <>
       <h1>Members</h1>
       <MemberViews here="segments" />
-      <p>Groups that fill themselves from rules you choose. People move in and out as they listen.</p>
+      <p>Groups that fill themselves from rules you choose. People move in and out as they listen or pay.</p>
       <div class="actions"><Link to="/admin/segments/new" class="primary">New segment</Link></div>
       {error ? <Problem message={error} retry={reload} /> : !data ? <Loading /> : data.length === 0 ? <Empty title="No segments yet">For example, free listeners who were active this month.</Empty>
         : <ul class="episodes">{data.map((segment) => <li class="episode" key={segment.id}><div class="about"><Link to={`/admin/segments/${segment.id}`} class="name">{segment.name}</Link><p class="meta">{peopleCount(segment.people)} now · {describe(segment.filter, tags, topics)}</p></div></li>)}</ul>}
@@ -172,7 +172,7 @@ export function SegmentPage({ id }: { id: string }) {
   const { busy, problem, run } = useSaving("/admin/segments");
   const [newId] = useState(() => crypto.randomUUID());
   const old = data?.find((segment) => segment.id === id);
-  useEffect(() => { if (data && (old || isNew(id))) setForm({ name: old?.name ?? "", filter: old?.filter ?? ANYONE }); }, [data]);
+  useEffect(() => { if (data && (old || isNew(id))) setForm({ name: old?.name ?? "", filter: { ...ANYONE, ...old?.filter } }); }, [data]);
   const inside = useApi<Person[]>(form ? `/admin/people?${new URLSearchParams({ ...form.filter })}` : null).data;
   useTitle(old?.name ?? "New segment");
   if (error) return <Problem message={error} retry={reload} />;

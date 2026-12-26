@@ -94,7 +94,7 @@ export const groups = new Hono<AppEnv>()
     const { results } = await c.env.MAIN_DB.prepare("SELECT id, name, filter FROM segments ORDER BY name").all<{ id: string; name: string; filter: string }>();
     const now = Date.now();
     return c.json(await Promise.all(results.map(async (row): Promise<Segment> => {
-      const { where, values } = await matching(c.env, { find: "", level: "", activity: "", tagId: "", topicId: "", segmentId: row.id }, now);
+      const { where, values } = await matching(c.env, { ...readFilter({}), segmentId: row.id }, now);
       const count = await c.env.MAIN_DB.prepare(`SELECT COUNT(*) AS n FROM profiles p JOIN "user" u ON u."id" = p.user_id WHERE ${where}`).bind(...values).first<{ n: number }>();
       return { id: row.id, name: row.name, filter: JSON.parse(row.filter) as Segment["filter"], people: count!.n };
     })));

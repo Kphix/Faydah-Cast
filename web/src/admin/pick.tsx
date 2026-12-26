@@ -3,16 +3,17 @@ import type { EpisodeChoice, EpisodeGroup, PeopleFilter, Person, Segment, Tag, T
 import { useApi } from "../state";
 import { Loading, Problem } from "../ui";
 
-export const ANYONE: PeopleFilter = { find: "", level: "", activity: "", tagId: "", topicId: "", segmentId: "" };
+export const ANYONE: PeopleFilter = { find: "", level: "", activity: "", paying: "", tagId: "", topicId: "", segmentId: "" };
 export const LEVELS = { "": "Any level", members: "Members", free: "Free" } as const;
 export const ACTIVITY = { "": "Any listening", active: "Listened in the last 30 days", quiet: "Not in the last 30 days", never: "Never listened" } as const;
+export const PAYING = { "": "Paying or not", any: "Paying", subscription: "Subscription", once: "One-time purchase", trial: "On a free trial", past: "Paid before, not now", never: "Never paid" } as const;
 const SHOWN = 50;
 
 const options = (first: string, items: { id: string; name: string }[]) => [<option key="" value="">{first}</option>, ...items.map(({ id, name }) => <option key={id} value={id}>{name}</option>)];
 const choices = (items: Record<string, string>) => Object.entries(items).map(([id, name]) => <option key={id} value={id}>{name}</option>);
 
 /** The filters narrow the list together. */
-export function Filters({ filter, onChange, withSegments = true }: { filter: PeopleFilter; onChange: (filter: PeopleFilter) => void; withSegments?: boolean }) {
+export function Filters({ filter, onChange, withSegments = true, withPaying = true }: { filter: PeopleFilter; onChange: (filter: PeopleFilter) => void; withSegments?: boolean; withPaying?: boolean }) {
   const tags = useApi<Tag[]>("/admin/tags").data ?? [];
   const topics = useApi<Topic[]>("/topics").data ?? [];
   const segments = useApi<Segment[]>(withSegments ? "/admin/segments" : null).data ?? [];
@@ -20,6 +21,7 @@ export function Filters({ filter, onChange, withSegments = true }: { filter: Peo
   return (
     <div class="filters">
       <select aria-label="Level" value={filter.level} onChange={(event) => set({ level: event.currentTarget.value as PeopleFilter["level"] })}>{choices(LEVELS)}</select>
+      {withPaying && <select aria-label="Paying" value={filter.paying} onChange={(event) => set({ paying: event.currentTarget.value as PeopleFilter["paying"] })}>{choices(PAYING)}</select>}
       <select aria-label="Listening" value={filter.activity} onChange={(event) => set({ activity: event.currentTarget.value as PeopleFilter["activity"] })}>{choices(ACTIVITY)}</select>
       {tags.length > 0 && <select aria-label="Tag" value={filter.tagId} onChange={(event) => set({ tagId: event.currentTarget.value })}>{options("Any tag", tags)}</select>}
       {topics.length > 0 && <select aria-label="Topic" value={filter.topicId} onChange={(event) => set({ topicId: event.currentTarget.value })}>{options("Any topic", topics)}</select>}
