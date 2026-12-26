@@ -85,10 +85,10 @@ test("hashtags are marked as unchecked when YouTube can't be asked", async () =>
   expect(cleanTag("#Du'a & more")).toBe("Duamore");
 });
 
-test("a summary that runs over ends at a whole sentence", async () => {
+test("a summary that runs over ends at a whole sentence, with no stray asterisks", async () => {
   const owner = await signIn(OWNER);
   const id = await addEpisode();
-  ai = () => reply(JSON.stringify({ ...DRAFT, summary: `Why patience is a strength. ${"It goes on and on ".repeat(12)}` }));
+  ai = () => reply(JSON.stringify({ ...DRAFT, summary: `Why *patience* is a **strength**. ${"It goes on and on ".repeat(12)}` }));
   await ask(id, owner);
   await runDrafts(env, Date.now());
   expect((await state(id, owner)).draft!.summary).toBe("Why patience is a strength.");

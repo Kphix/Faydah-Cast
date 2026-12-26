@@ -84,7 +84,8 @@ const failed = (env: Bindings, id: string, problem: string, now: number) =>
 
 /** For the rare draft that runs over: ends at the last whole sentence that fits, or at a word if there is none. */
 function within(value: string, most: number): string {
-  const trimmed = value.trim();
+  // Models like to mark words with asterisks, which would show as they are.
+  const trimmed = value.replace(/\*+/g, "").trim();
   const sentences = trimmed.slice(0, most).match(/^[^]*[.!?؟](?=\s)/)?.[0];
   if (trimmed.length > most && sentences) return sentences;
   return trimmed.length <= most ? trimmed : `${trimmed.slice(0, most - 1).replace(/\s+\S*$/, "")}…`;
