@@ -130,6 +130,27 @@ export interface Episode {
   usualTimes: number | null;
   /** The owner has approved its transcript, so it has captions. */
   hasWords: boolean;
+  /** The owner has approved its chapters. */
+  hasChapters: boolean;
+}
+
+/** Where a named part of a recording begins, in thousandths of a second. */
+export interface Chapter { start: number; title: string }
+
+/** How an episode's chapters are coming along, for the owner. */
+export interface ChaptersState {
+  /** There is a transcript to find them in. */
+  hasWords: boolean;
+  durationMs: number;
+  status: "none" | "working" | "done" | "failed";
+  problem: string | null;
+  /** The owner's copy. Null until there is one. */
+  chapters: Chapter[] | null;
+  /** Changes with every save, so two open pages can't overwrite each other. */
+  version: number;
+  isLive: boolean;
+  /** The owner's copy is different from what listeners see. */
+  hasChanges: boolean;
 }
 
 /** How an episode's words are coming along, for the owner. */
@@ -253,6 +274,8 @@ export interface AdminEpisode {
   wordsReady: boolean;
   /** Its drafted title, summary and post: could be written, being written, waiting to be read, or used. Null before its words are ready. */
   post: "possible" | "writing" | "ready" | "used" | null;
+  /** Its chapters are written and listeners don't see them yet. */
+  chaptersReady: boolean;
 }
 
 export interface AdminShowWithEpisodes extends AdminShow { episodes: AdminEpisode[] }
@@ -340,6 +363,8 @@ export interface MemberPage { total: number; members: Member[] }
 
 export interface Dashboard { accounts: number; newThisWeek: number; withAccess: number; reachable: number; feedbackThisWeek: number   /** Episodes whose drafted title, summary and post are waiting to be read. */
   drafts: { id: string; title: string }[];
+  /** Episodes whose chapters are waiting to be read. */
+  chapters: { id: string; title: string }[];
 }
 
 /** A recording from the owner. */

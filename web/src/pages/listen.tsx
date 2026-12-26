@@ -22,6 +22,8 @@ import { me, useApi } from "../state";
 import { UpgradeInvite } from "../UpgradeInvite";
 import { Cover, Empty, EpisodeCard, EpisodeRow, Icon, LastListened, Loading, PlayButton, Problem, useTitle } from "../ui";
 import { ReadWords } from "../words";
+import { ReadChapters } from "../chapters";
+import { ChaptersCard } from "../admin/chapters";
 import { DraftCard } from "../admin/draft";
 import { TranscriptCard } from "../admin/transcript";
 
@@ -132,8 +134,10 @@ export function EpisodePage({ id }: { id: string }) {
       {who?.ready && <OwnTags kind="episodes" id={episode.id} />}
       {episode.summary && <p class="summary">{episode.summary}</p>}
       <p class="prose">{episode.description}</p>
+      {episode.hasChapters && who?.ready && <ReadChapters episode={episode} onPlay={(from) => void play(episode, { from })} />}
       {episode.hasWords && who?.ready && <ReadWords episode={episode} onPlay={(from) => void play(episode, { from })} />}
       {who?.isAdmin && !episode.hasWords && <TranscriptCard key={episode.audioVersion} id={episode.id} />}
+      {who?.isAdmin && !episode.hasChapters && <ChaptersCard key={`chapters-${episode.audioVersion}`} id={episode.id} nudge />}
       {who?.isAdmin && <DraftCard key={`draft-${episode.audioVersion}`} id={episode.id} untilUsed />}
       {who === null && (
         <section class="offer">

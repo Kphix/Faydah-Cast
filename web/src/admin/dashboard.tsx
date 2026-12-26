@@ -15,7 +15,7 @@ export function DashboardPage() {
   const error = people.error ?? stats.error ?? shows.error;
   if (error) return <Problem message={error} retry={() => { people.reload(); stats.reload(); shows.reload(); }} />;
   if (!people.data || !stats.data || !shows.data) return <Loading />;
-  const { accounts, newThisWeek, withAccess, reachable, feedbackThisWeek, drafts } = people.data;
+  const { accounts, newThisWeek, withAccess, reachable, feedbackThisWeek, drafts, chapters } = people.data;
   const { playsToday, minutes, activeListeners, daily, episodes } = stats.data;
   const figure = (label: string, value: number) => <div><dt>{label}</dt><dd>{value.toLocaleString()}</dd></div>;
   return (
@@ -29,6 +29,14 @@ export function DashboardPage() {
           <h2>Titles and posts to check</h2>
           <ul class="episodes">
             {drafts.map(({ id, title }) => <li class="episode" key={id}><div class="about"><Link to={`/admin/draft/${id}`} class="name">{title}</Link><p class="meta">The AI's draft is ready</p></div></li>)}
+          </ul>
+        </>
+      )}
+      {chapters.length > 0 && (
+        <>
+          <h2>Chapters to check</h2>
+          <ul class="episodes">
+            {chapters.map(({ id, title }) => <li class="episode" key={id}><div class="about"><Link to={`/admin/chapters/${id}`} class="name">{title}</Link><p class="meta">Listeners don't see them yet</p></div></li>)}
           </ul>
         </>
       )}

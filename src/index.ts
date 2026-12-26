@@ -22,6 +22,7 @@ import { search } from "./routes/search";
 import { topics } from "./routes/topics";
 import { transcripts } from "./routes/transcripts";
 import { postDrafts } from "./routes/drafts";
+import { chapters } from "./routes/chapters";
 import { sendOwnerAlerts } from "./alerts";
 import { sendAnnouncements } from "./announcements";
 import { sendDaily } from "./daily";
@@ -30,6 +31,7 @@ import { episodePage } from "./preview";
 import { nightly } from "./stats";
 import { runTranscripts } from "./transcripts";
 import { runDrafts } from "./drafts";
+import { runChapters } from "./chapters";
 import { remindAway } from "./updates";
 import { fail } from "./util";
 
@@ -73,6 +75,7 @@ app.route("/", posts);
 app.route("/", ownNotes);
 app.route("/", transcripts);
 app.route("/", postDrafts);
+app.route("/", chapters);
 app.route("/admin", admin);
 
 app.notFound((c) => c.json({ message: "That page isn't here." }, 404));
@@ -103,7 +106,7 @@ export default {
   async scheduled(controller, env) {
     if (controller.cron === NIGHTLY) await nightly(env, controller.scheduledTime);
     else {
-      const results = await Promise.allSettled([sendDueReminders(env, controller.scheduledTime), sendToMany(env, controller.scheduledTime), sendOwnerAlerts(env, controller.scheduledTime), runTranscripts(env, controller.scheduledTime), runDrafts(env, controller.scheduledTime)]);
+      const results = await Promise.allSettled([sendDueReminders(env, controller.scheduledTime), sendToMany(env, controller.scheduledTime), sendOwnerAlerts(env, controller.scheduledTime), runTranscripts(env, controller.scheduledTime), runDrafts(env, controller.scheduledTime), runChapters(env, controller.scheduledTime)]);
       for (const result of results) if (result.status === "rejected") console.error(result.reason);
     }
   },

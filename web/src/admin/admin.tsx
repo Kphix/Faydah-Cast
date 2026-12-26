@@ -11,6 +11,7 @@ import { TopicPicker } from "../topics";
 import { Cover, Drawer, Loading, Problem, useTitle } from "../ui";
 import { PictureInput } from "./PictureInput";
 import { TranscriptCard } from "./transcript";
+import { ChaptersCard } from "./chapters";
 import { DraftCard } from "./draft";
 import { measure, uploadAudio } from "./upload";
 
@@ -36,9 +37,10 @@ function EpisodeRows({ episodes }: { episodes: AdminEpisode[] }) {
   return (
     <ul class="episodes">
       {episodes.map((episode) => (
-        <li class="episode" key={episode.id}><div class="about"><Link to={`/admin/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{status(episode)}</p></div>{(episode.wordsReady || episode.post) && (
+        <li class="episode" key={episode.id}><div class="about"><Link to={`/admin/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{status(episode)}</p></div>{(episode.wordsReady || episode.chaptersReady || episode.post) && (
           <div class="row-links">
             {episode.wordsReady && <Link to={`/admin/transcript/${episode.id}`} class="quiet">Check the words</Link>}
+            {episode.chaptersReady && <Link to={`/admin/chapters/${episode.id}`} class="quiet">Check the chapters</Link>}
             {episode.post && <Link to={`/admin/draft/${episode.id}`} class="quiet">{POST_LINKS[episode.post]}</Link>}
           </div>
         )}</li>
@@ -310,6 +312,7 @@ export function AdminEpisodePage({ id }: { id: string }) {
         {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
       </form>
       {form.audio && uploaded === null && <TranscriptCard key={form.audio.version} id={id} />}
+      {form.audio && uploaded === null && <ChaptersCard key={`chapters-${form.audio.version}`} id={id} />}
       {form.audio && uploaded === null && <DraftCard key={`draft-${form.audio.version}`} id={id} />}
       {uploaded === null && <Delete busy={false} warning="This deletes the episode, its audio and its picture for good, along with everyone's reflections on it. To hide it instead, use Take down." onDelete={() => api(`/admin/episodes/${id}`, { method: "DELETE" }).then(() => go(`/admin/show/${form.showId}`), (problem: Error) => setMessage({ text: problem.message, bad: true }))} />}
     </>

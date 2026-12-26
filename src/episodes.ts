@@ -18,11 +18,13 @@ export interface EpisodeRow {
   is_invocations: number;
   usual_times: number | null;
   has_words: number;
+  has_chapters: number;
 }
 
 export const EPISODE_COLUMNS = `e.id, e.show_id, s.title AS show_title, s.cover_key, e.picture_key, e.title, e.number,
   e.description, e.summary, e.publish_at, e.is_free, a.duration_ms, e.audio_file_id, s.is_invocations, e.usual_times,
-  EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.live_key IS NOT NULL) AS has_words`;
+  EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.live_key IS NOT NULL) AS has_words,
+  EXISTS (SELECT 1 FROM chapters h WHERE h.audio_file_id = e.audio_file_id AND h.live IS NOT NULL) AS has_chapters`;
 
 export const EPISODE_TABLES = `episodes e
   JOIN shows s ON s.id = e.show_id
@@ -49,6 +51,7 @@ export function toEpisode(row: EpisodeRow): Episode {
     isInvocation: row.is_invocations === 1,
     usualTimes: row.usual_times,
     hasWords: row.has_words === 1,
+    hasChapters: row.has_chapters === 1,
   };
 }
 

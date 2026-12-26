@@ -11,6 +11,7 @@ import { Moon } from "./Moon";
 import { startStorm } from "./scene";
 import { Track } from "./Track";
 import { Cover, Icon } from "./ui";
+import { ChapterList, ChapterNow, useChapters } from "./chapters";
 import { Captions, CaptionsButton, Transcript, useLines } from "./words";
 
 export function PlayerBar() {
@@ -18,8 +19,10 @@ export function PlayerBar() {
   const sheet = useRef<HTMLDialogElement>(null);
   const [isOpen, setOpen] = useState(false);
   const [dragging, setDragging] = useState<number | null>(null);
-  const [reading, setReading] = useState(false);
+  /** Only one of the two lists is open at a time. */
+  const [reading, setReading] = useState<"words" | "chapters" | null>(null);
   const lines = useLines(isOpen ? episode : null);
+  const chapters = useChapters(isOpen ? episode : null);
 
   useEffect(() => {
     document.body.classList.toggle("has-player", episode !== null);
@@ -35,6 +38,9 @@ export function PlayerBar() {
     <button class={`round solid ${waiting ? "waiting" : ""}`} aria-label={playing ? "Pause" : ended ? "Play again" : "Play"} onClick={toggle}>
       <Icon name={playing ? "pause" : ended ? "repeat" : "play"} size={size} />
     </button>
+  );
+  const fold = (list: "words" | "chapters", label: string) => (
+    <button class="fold" aria-expanded={reading === list} onClick={() => setReading(reading === list ? null : list)}>{label}<Icon name="down" size={18} /></button>
   );
   const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
 
@@ -61,6 +67,7 @@ export function PlayerBar() {
         <p class="meta">{episode.showTitle}</p>
         <Cover src={episode.coverUrl} title={episode.showTitle} class="large" isDunes={!episode.isFree} />
         {lines.length > 0 && <Captions lines={lines} />}
+        {chapters.length > 0 && <ChapterNow chapters={chapters} at={at} />}
         <div class="track"><Track part={duration ? at / duration : 0} isStorm={!episode.isFree} />
         <input
           type="range" min={0} max={Math.floor(duration)} step={1} value={at} aria-label="Position" aria-valuetext={`${clock(at)} of ${clock(duration)}`}
@@ -75,13 +82,15 @@ export function PlayerBar() {
           <button class="skip" aria-label={`Forward ${FORWARD_SECONDS} seconds`} onClick={() => skip(FORWARD_SECONDS)}>+{FORWARD_SECONDS}</button>
           <MarkButton list="favourites" episode={episode} iconOnly />
         </div>
-        {lines.length > 0 && (
+        {(lines.length > 0 || chapters.length > 0) && (
           <div class="words-row">
-            <CaptionsButton />
-            <button class="fold" aria-expanded={reading} onClick={() => setReading(!reading)}>Transcript<Icon name="down" size={18} /></button>
+            {lines.length > 0 && <CaptionsButton />}
+            {chapters.length > 0 && fold("chapters", "Chapters")}
+            {lines.length > 0 && fold("words", "Transcript")}
           </div>
         )}
-        {lines.length > 0 && reading && <Transcript key={episode.id} lines={lines} />}
+        {chapters.length > 0 && reading === "chapters" && <ChapterList chapters={chapters} at={at} onPick={seek} />}
+        {lines.length > 0 && reading === "words" && <Transcript key={episode.id} lines={lines} />}
         <RepeatPanel />
         <PlayerReflections key={episode.id} episode={episode} lines={lines} />
         {error && <p class="problem" role="alert">{error}</p>}

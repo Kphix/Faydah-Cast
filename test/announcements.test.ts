@@ -180,6 +180,6 @@ describe("members list", () => {
     expect(JSON.parse(await read("level=members")).total).toBe(1);
     expect(JSON.parse(await read("level=free")).total).toBe(2);
     expect(JSON.parse(await read("find=%25")).total).toBe(0);
-    expect(await (await call("/api/admin/dashboard", { cookie: owner })).json()).toEqual({ accounts: 3, newThisWeek: 3, withAccess: 1, reachable: 1, feedbackThisWeek: 0, drafts: [] });
+    expect(await (await call("/api/admin/dashboard", { cookie: owner })).json()).toEqual({ accounts: 3, newThisWeek: 3, withAccess: 1, reachable: 1, feedbackThisWeek: 0, drafts: [], chapters: [] });
   });
 });

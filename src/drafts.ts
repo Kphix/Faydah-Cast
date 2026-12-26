@@ -1,16 +1,11 @@
 import { brand } from "../brand/brand";
 import { drafts } from "../brand/drafts";
 import type { DraftHashtag } from "../shared/types";
+import { askAI, GIVE_UP_MS, LOST_MS, plain } from "./ai";
 import type { Bindings } from "./env";
 import { cleanTag, topViews } from "./hashtags";
 
-/** A draft that was being written when the app stopped isn't started again by itself, because it may already have used some of the day's allowance. */
-const LOST_MS = 10 * 60_000;
-const GIVE_UP_MS = 60 * 60_000;
 export const LONGEST = { title: 200, summary: 200, description: 5000 };
-
-/** Runs on Cloudflare's free plan. See developers.cloudflare.com/workers-ai/models before changing it, because some need the paid plan. */
-const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
 interface Written { title: string; summary: string; description: string; hashtags: string[] }
 const SCHEMA = {
@@ -25,36 +20,9 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
-/** Reads the answer, or gives null if the model didn't keep to the shape it was asked for. */
-function read(answer: string): Written | null {
-  try {
-    const value = JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1));
-    const filled = [value.title, value.summary, value.description].every((one) => typeof one === "string" && one.trim() !== "");
-    return filled && Array.isArray(value.hashtags) && value.hashtags.every((one: unknown) => typeof one === "string") ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-async function ask(env: Bindings, system: string, content: string): Promise<Written | null> {
-  const input = {
-    messages: [{ role: "system" as const, content: system }, { role: "user" as const, content }],
-    max_completion_tokens: 8000,
-    chat_template_kwargs: { enable_thinking: true },
-    response_format: { type: "json_schema" as const, json_schema: { name: "draft", schema: SCHEMA } },
-  };
-  let output: ChatCompletionsOutput;
-  if (env.AI_URL) {
-    const response = await fetch(env.AI_URL, { method: "POST", body: JSON.stringify(input) });
-    if (!response.ok) throw new Error(await response.text());
-    output = await response.json();
-  } else {
-    output = await env.AI.run(MODEL, input) as ChatCompletionsOutput;
-  }
-  const [choice] = output.choices;
-  const draft = read(choice?.message?.content ?? "");
-  if (!draft) console.error(`The AI's answer couldn't be used. It ended with: ${choice?.finish_reason}`);
-  return draft;
+function read(value: any): Written | null {
+  const filled = [value.title, value.summary, value.description].every((one) => typeof one === "string" && one.trim() !== "");
+  return filled && Array.isArray(value.hashtags) && value.hashtags.every((one: unknown) => typeof one === "string") ? value : null;
 }
 
 /** True once the episode says what the draft says. Needs `drafts d` and `episodes e`. */
@@ -87,8 +55,7 @@ const failed = (env: Bindings, id: string, problem: string, now: number) =>
 
 /** For the rare draft that runs over: ends at the last whole sentence that fits, or at a word if there is none. */
 function within(value: string, most: number): string {
-  // Models like to mark words with asterisks, which would show as they are.
-  const trimmed = value.replace(/\*+/g, "").trim();
+  const trimmed = plain(value);
   const sentences = trimmed.slice(0, most).match(/^[^]*[.!?؟](?=\s)/)?.[0];
   if (trimmed.length > most && sentences) return sentences;
   return trimmed.length <= most ? trimmed : `${trimmed.slice(0, most - 1).replace(/\s+\S*$/, "")}…`;
@@ -106,17 +73,10 @@ async function write(env: Bindings, job: Job, now: number): Promise<void> {
   const { meta } = await env.MAIN_DB.prepare("UPDATE drafts SET status = 'writing', updated_at = ? WHERE episode_id = ? AND status = 'queued'").bind(now, id).run();
   if (meta.changes === 0) return;
   if (now - job.created_at > GIVE_UP_MS) return void await failed(env, id, "Cloudflare's AI has been too busy to write this. Try again.", now);
-  let draft: Written | null = null;
-  try {
-    draft = await ask(env, instructions(job.is_free === 1), `Show: ${job.show_title}\nWorking title: ${job.title}\n\n<transcript>\n${job.words}\n</transcript>`);
-  } catch (error) {
-    const message = String(error);
-    console.error("Cloudflare's AI couldn't write a draft:", message);
-    // The codes are listed at developers.cloudflare.com/workers-ai/platform/errors
-    if (/\b3036\b/.test(message)) return void await failed(env, id, "Today's free amount of Cloudflare's AI is used up. Try again tomorrow.", now);
-    if (/\b(3007|3008|3040)\b/.test(message)) return void await env.MAIN_DB.prepare("UPDATE drafts SET status = 'queued', updated_at = ? WHERE episode_id = ?").bind(now, id).run();
-  }
-  if (!draft) return void await failed(env, id, "The AI couldn't write this one. Try again.", now);
+  const answer = await askAI(env, instructions(job.is_free === 1), `Show: ${job.show_title}\nWorking title: ${job.title}\n\n<transcript>\n${job.words}\n</transcript>`, { name: "draft", schema: SCHEMA }, read);
+  if (answer === "busy") return void await env.MAIN_DB.prepare("UPDATE drafts SET status = 'queued', updated_at = ? WHERE episode_id = ?").bind(now, id).run();
+  if ("problem" in answer) return void await failed(env, id, answer.problem, now);
+  const draft = answer.written;
 
   const seen = new Set<string>();
   const tags = draft.hashtags.map(cleanTag).filter((tag) => tag && !seen.has(tag.toLowerCase()) && seen.add(tag.toLowerCase())).slice(0, 10);

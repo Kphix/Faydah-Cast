@@ -6,6 +6,8 @@ const DRAFT = {
   description: "What do you say before you check your phone?\n\nThis talk walks through three small habits for the morning.",
   hashtags: ["gratitude", "#Dhikr", "الحمد_لله", "Islam", "morning", "reminder", "shukr"],
 };
+/** Three parts, on lines five seconds apart. The owner removed an early line, so these start at 5:00 and 10:00. */
+const CHAPTERS = { chapters: [{ line: 1, title: "Welcome" }, { line: 60, title: "Why gratitude matters" }, { line: 120, title: "Three habits for the morning" }] };
 const VIEWS = { gratitude: 1_200_000, Dhikr: 84_000, "الحمد_لله": 310_000, Islam: 9_400_000, reminder: 52_000, shukr: 7_100 };
 
 /** Stands in for Cloudflare's AI and for YouTube. */
@@ -18,7 +20,7 @@ export async function startWriter(port) {
       let body = "";
       for await (const part of request) body += part;
       seen.asked = JSON.parse(body);
-      return send(200, { choices: [{ finish_reason: "stop", message: { content: JSON.stringify(DRAFT) } }] });
+      return send(200, { choices: [{ finish_reason: "stop", message: { content: JSON.stringify(seen.asked.response_format.json_schema.name === "chapters" ? CHAPTERS : DRAFT) } }] });
     }
     if (request.headers["x-goog-api-key"] !== "pretend-youtube") return send(403, {});
     if (pathname.endsWith("/search")) {

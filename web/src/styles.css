@@ -400,7 +400,21 @@ form.inline + .drawer { margin-top: 24px; }
 .captions .said, .captions .now { color: var(--ink); }
 .captions .now { color: var(--accent); }
 .captions.arabic, .transcript .arabic, .fix .arabic { font-size: 1.35rem; font-weight: 700; }
-.words-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+.words-row { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 16px; }
+.words-row .quiet { padding: 0 14px; }
+.chapter-now { min-height: 1.5em; margin: 12px 0 0; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chapter-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.chapter-list button { display: flex; gap: 12px; width: 100%; min-height: 44px; padding: 10px 8px; border-radius: 12px; font-weight: 400; text-align: start; }
+.chapter-list .meta { flex: none; min-width: 3.2em; font-variant-numeric: tabular-nums; }
+.chapter-list [aria-current] button { background: var(--raised); color: var(--accent); font-weight: 600; }
+.chapter-edit { list-style: none; margin: 8px 0 0; padding: 0; }
+.chapter-edit li { margin-top: 10px; padding: 12px; border-radius: 20px; background: var(--raised); }
+.chapter-edit li > div { display: flex; align-items: center; gap: 10px; }
+.chapter-edit input { margin: 0; }
+.chapter-edit .time { width: 6em; font-variant-numeric: tabular-nums; }
+.chapter-edit .title { margin-top: 10px; }
+.chapter-edit .remove { margin-inline-start: auto; }
+.chapter-edit [aria-current] .title { border-color: var(--accent); }
 .transcript ol, .fix { list-style: none; margin: 8px 0 0; padding: 0; }
 .transcript:not(.whole) ol { position: relative; max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; }
 .transcript button:not(.quiet) { display: flex; gap: 12px; width: 100%; padding: 8px; border-radius: 12px; font-weight: 400; text-align: start; }

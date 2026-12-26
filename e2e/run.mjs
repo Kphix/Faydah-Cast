@@ -240,6 +240,40 @@ try {
     assert.equal(await owner.getByText("Titles and posts to check").count(), 0);
   });
 
+  await step("the owner drafts chapters, corrects them and approves them", async () => {
+    await owner.goto(episodeUrl.replace("/episode/", "/admin/episode/"));
+    await owner.getByRole("button", { name: "Draft the chapters" }).click();
+    await owner.getByText(/finding the chapters/).waitFor();
+    assert.equal((await fetch(`${server.url}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`)).status, 200);
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByRole("heading", { name: "Chapters to check" }).waitFor();
+    await owner.goto(episodeUrl);
+    await owner.getByRole("link", { name: "Check the chapters" }).click();
+    await owner.getByLabel("Start of chapter 3").waitFor();
+    assert.deepEqual(await owner.getByLabel(/^Start of chapter/).evaluateAll((boxes) => boxes.map((box) => box.value)), ["0:00", "5:00", "10:00"]);
+    await owner.getByLabel("Name of chapter 1").fill("Bismillah and welcome");
+    await owner.getByRole("button", { name: "Play from 5:00" }).click();
+    await owner.waitForFunction(() => document.querySelector("audio").currentTime > 300);
+    await owner.evaluate(() => { const audio = document.querySelector("audio"); audio.pause(); audio.currentTime = 450; });
+    // It goes in where the audio is, between the two around it.
+    await owner.getByRole("button", { name: "Add a chapter at 7:30" }).click();
+    // The new box is ready to type in, without a tap.
+    await owner.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Name of chapter 3");
+    await owner.keyboard.type("A story");
+    assert.equal(await owner.getByLabel("Name of chapter 3").inputValue(), "A story");
+    await owner.getByLabel("Start of chapter 3").fill("half past");
+    await owner.getByRole("button", { name: "Approve and show" }).click();
+    await owner.getByText(/isn't a time/).waitFor();
+    await owner.getByLabel("Start of chapter 3").fill("8:00");
+    await shot(owner, "chapters-edit");
+    await looks(owner, "chapters-edit");
+    await owner.getByRole("button", { name: "Save for later" }).click();
+    await owner.getByText("Saved. Listeners don't see these changes yet.").waitFor();
+    assert.equal((await (await fetch(episodeUrl.replace("/episode/", "/api/episodes/"))).json()).hasChapters, false);
+    await owner.getByRole("button", { name: "Approve and show" }).click();
+    await owner.getByText("Listeners can now see these chapters.").waitFor();
+  });
+
   const listener = await visitor("listener");
   await step("a visitor can read about the episode but must sign up to play it", async () => {
     await listener.goto(server.url);
@@ -339,6 +373,36 @@ try {
     await sheet.getByRole("button", { name: "Captions" }).click();
     assert.equal(await sheet.locator(".captions").count(), 0);
     await sheet.getByRole("button", { name: "Captions" }).click();
+  });
+
+  await step("a tap on a chapter jumps to it, in the player and on the episode's page", async () => {
+    const sheet = listener.getByRole("dialog", { name: "Now playing" });
+    const at = () => sheet.locator(".track input").evaluate((slider) => slider.valueAsNumber);
+    await sheet.getByRole("button", { name: "Chapters" }).click();
+    assert.deepEqual(await sheet.locator(".chapter-list li").allTextContents(), ["0:00Bismillah and welcome", "5:00Why gratitude matters", "8:00A story", "10:00Three habits for the morning"]);
+    await sheet.getByRole("button", { name: /A story/ }).click();
+    assert.equal(await at(), 480);
+    assert.equal(await sheet.locator(".chapter-now").textContent(), "A story");
+    assert.match(await sheet.locator(".chapter-list [aria-current]").textContent(), /A story/);
+    await shot(listener, "chapters");
+    await looks(listener, "chapters");
+    // The other list takes its place, so the player never fills up.
+    await sheet.getByRole("button", { name: "Transcript" }).click();
+    assert.equal(await sheet.locator(".chapter-list").count(), 0);
+    await sheet.getByRole("button", { name: "Transcript" }).click();
+    await sheet.getByRole("button", { name: "Close player" }).click();
+    await listener.goto(episodeUrl);
+    await unfold(listener, "Chapters");
+    await shot(listener, "chapters-page");
+    await listener.getByRole("button", { name: /Why gratitude matters/ }).click();
+    await listener.getByRole("button", { name: /^Open player/ }).click();
+    await listener.waitForFunction(() => document.querySelector(".player-sheet .track input").valueAsNumber >= 300);
+    assert.ok(await at() < 330);
+    // Back to where the captions left off, which is the place kept later.
+    await sheet.getByRole("button", { name: "Transcript" }).click();
+    await sheet.getByRole("listitem").getByRole("button").nth(23).click();
+    await sheet.getByRole("button", { name: "Transcript" }).click();
+    await sheet.getByRole("button", { name: "Pause" }).click();
   });
 
   await step("the listener favourites and sets a reminder", async () => {
@@ -505,7 +569,7 @@ try {
     await owner.getByRole("button", { name: "Not now" }).click();
     await owner.getByRole("link", { name: "Listening", exact: true }).click();
     await owner.getByText("Plays today", { exact: true }).waitFor();
-    assert.equal(await owner.locator(".figures dd").first().textContent(), "6");
+    assert.equal(await owner.locator(".figures dd").first().textContent(), "7");
     // Run the nightly job as if it were tomorrow, so today's listening is included.
     const tomorrow = Date.now() + 86_400_000;
     const ran = await fetch(`${server.url}/cdn-cgi/handler/scheduled?cron=10+8+*+*+*&time=${tomorrow}`);

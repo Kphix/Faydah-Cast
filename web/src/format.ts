@@ -3,6 +3,13 @@ export function clock(seconds: number): string {
   const [h, m, s] = [Math.floor(total / 3600), Math.floor((total % 3600) / 60), total % 60];
   return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
+/** Reads a time typed as 4:30 or 1:04:30, in seconds. Null if it isn't one. */
+export function readClock(typed: string): number | null {
+  const parts = typed.trim().split(":");
+  if (parts.length < 2 || parts.length > 3 || !parts.every((part) => /^\d{1,3}$/.test(part)) || parts.slice(1).some((part) => Number(part) > 59)) return null;
+  return parts.reduce((total, part) => total * 60 + Number(part), 0);
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function length(ms: number): string {

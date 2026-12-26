@@ -3,6 +3,7 @@ import { fold } from "../../shared/fold";
 import type { AdminEpisode, AdminShow, AdminShowWithEpisodes, Feedback } from "../../shared/types";
 import { give, listGiven, takeBack } from "../access";
 import { adminOnly, signedIn } from "../auth";
+import { CHAPTERS_WAIT } from "../chapters";
 import { DRAFT_USED } from "../drafts";
 import type { AppContext, AppEnv } from "../env";
 import { coverUrl, pictureUrl } from "../episodes";
@@ -21,7 +22,7 @@ interface EpisodeRow {
   id: string; show_id: string; title: string; number: number | null; description: string; summary: string;
   status: "draft" | "published"; publish_at: number | null;
   topic_ids: string; picture_key: string | null; is_free: number; usual_times: number | null;
-  bytes: number | null; duration_ms: number | null; content_type: string | null; audio_file_id: string | null; words_ready: number; post: AdminEpisode["post"];
+  bytes: number | null; duration_ms: number | null; content_type: string | null; audio_file_id: string | null; words_ready: number; chapters_ready: number; post: AdminEpisode["post"];
 }
 
 const toShow = (row: ShowRow): AdminShow => ({
@@ -32,12 +33,13 @@ const toEpisode = (row: EpisodeRow): AdminEpisode => ({
   id: row.id, showId: row.show_id, pictureUrl: pictureUrl(row.id, row.picture_key), title: row.title, number: row.number, description: row.description, summary: row.summary,
   status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], isFree: row.is_free === 1, usualTimes: row.usual_times,
   audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type!, version: row.audio_file_id!.slice(-8) },
-  wordsReady: row.words_ready === 1, post: row.post,
+  wordsReady: row.words_ready === 1, post: row.post, chaptersReady: row.chapters_ready === 1,
 });
 
 const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.summary, e.status, e.publish_at, e.picture_key, e.is_free, e.usual_times,
   (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids, a.bytes, a.duration_ms, a.content_type, e.audio_file_id,
   EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.status = 'done' AND t.live_key IS NULL) AS words_ready,
+  EXISTS (SELECT 1 FROM chapters h WHERE h.audio_file_id = e.audio_file_id AND ${CHAPTERS_WAIT}) AS chapters_ready,
   CASE WHEN d.status IN ('queued', 'writing') THEN 'writing'
     WHEN d.status = 'done' THEN CASE WHEN ${DRAFT_USED} THEN 'used' ELSE 'ready' END
     WHEN EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.draft_key IS NOT NULL) THEN 'possible' END AS post
