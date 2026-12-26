@@ -1,11 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
+import { brand } from "../../brand/brand";
 import type { Offer, Offers } from "../../shared/types";
 import { api } from "./api";
 import { date } from "./format";
 import { refreshLibrary } from "./library";
 import { refreshReflections } from "./reflections";
 import { go, Link } from "./router";
-import { locale, say, translate } from "./say";
+import { locale, rich, say, translate } from "./say";
 import { me, refreshMe, useApi } from "./state";
 import { Icon, Loading, Problem, useTitle } from "./ui";
 import { tiers } from "./wording";
@@ -45,6 +46,8 @@ function useStripePage() {
   return { busy, error, open };
 }
 
+const RefundRule = () => <p class="meta">{rich`You can ask for your money back within ${brand.payments.refundDays} working days of paying. ${<Link to="/messages">{say`Send us a message`}</Link>}.`}</p>;
+
 function OfferList({ offers }: { offers: Offer[] }) {
   const stripe = useStripePage();
   return (
@@ -64,6 +67,7 @@ function OfferList({ offers }: { offers: Offer[] }) {
       </ul>
       {stripe.error && <Problem message={stripe.error} />}
       <p class="meta">{say`You pay on Stripe's secure page. We never see your card.`}</p>
+      <RefundRule />
     </>
   );
 }
@@ -117,6 +121,7 @@ export function Membership() {
         : isTrial && nextAt !== null ? say`Free until ${date(nextAt)}, then ${cost}.`
         : nextAt !== null ? say`${cost}. The next payment is on ${date(nextAt)}.` : cost}</p>
       <div class="actions"><button class="quiet" disabled={stripe.busy} onClick={() => stripe.open("/billing")}>{say`Change card or cancel`}</button></div>
+      {!isTrial && <RefundRule />}
       {stripe.error && <Problem message={stripe.error} />}
     </section>
   );

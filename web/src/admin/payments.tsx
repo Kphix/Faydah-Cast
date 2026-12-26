@@ -122,7 +122,7 @@ export function AdminPaymentsPage() {
           ))}
         </ul>
       )}
-      <p class="meta">To give a refund, open the payment in Stripe. A full refund locks what it opened. To stop a membership from charging again, cancel it in Stripe too.</p>
+      <p class="meta">Listeners are told they can ask for their money back within {brand.payments.refundDays} working days of paying. To give a refund, open the payment in Stripe. A full refund locks what it opened. To stop a membership from charging again, cancel it in Stripe too.</p>
     </>
   );
 }

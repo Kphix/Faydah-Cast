@@ -613,6 +613,8 @@ export const arabic: Record<string, string | Counted> = {
   "Try it free": "جرّبها مجانًا",
   "Join": "انضم",
   "You pay on Stripe's secure page. We never see your card.": "تدفع في صفحة Stripe الآمنة، ولا نرى بطاقتك أبدًا.",
+  "You can ask for your money back within {0} working days of paying. {1}.": "يمكنك طلب استرداد أموالك خلال {0} أيام عمل من الدفع. {1}.",
+  "Send us a message": "أرسل إلينا رسالة",
   "This episode is for members": "هذه الحلقة للأعضاء",
   "You can't buy it in the app yet.": "لا يمكن شراؤها في التطبيق بعد.",
   "Membership": "العضوية",

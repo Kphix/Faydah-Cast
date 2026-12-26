@@ -20,9 +20,10 @@ export const brand = {
   tiers: [{ id: "member", name: "Member" }],
   /**
    * What prices are in, as a three-letter code. `live` allows real payments: until it is true the app only accepts a Stripe test key,
-   * and only the testers you name in Manage can buy. Before turning it on, settle sales tax and your refund rules.
+   * and only the testers you name in Manage can buy. Before turning it on, settle sales tax.
+   * `refundDays` is how many working days after paying someone can ask for their money back. It is shown wherever people pay.
    */
-  payments: { currency: "cad", live: false },
+  payments: { currency: "cad", live: false, refundDays: 3 },
   /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
   quietHours: { from: 22, until: 6 },
   /** Shown to visitors who haven't signed in. */

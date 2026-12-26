@@ -108,6 +108,7 @@ try {
     await buyer.goto(episodeUrl);
     await buyer.getByText("This episode is for members").waitFor();
     assert.equal(await buyer.getByRole("main").getByRole("button", { name: "Play", exact: true }).count(), 0);
+    await buyer.getByText("within 3 working days of paying").waitFor();
     await looks(buyer, "locked");
     await buyer.evaluate(() => localStorage.setItem("language", "ar"));
     await buyer.reload();
