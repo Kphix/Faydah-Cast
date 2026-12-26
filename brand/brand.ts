@@ -30,7 +30,7 @@ export const brand = {
   welcome: "Sign in with your email to hear the free episodes.",
   /** The legal name and contact address in the privacy notice. Both are needed before launch. */
   businessName: "",
-  contactEmail: "",
+  contactEmail: "ask@mymuslim360.com",
   /**
    * How many reflections a free listener can write in total, on free episodes. Paying listeners have no limit.
    * Use 0 to keep reflections for paying listeners only. Anyone who has some can always read and delete them.
