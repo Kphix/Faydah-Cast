@@ -7,6 +7,7 @@ import { date } from "../format";
 import { allNames, ownTags, tagsOn } from "../ownTags";
 import { Note, playMoment, reflections } from "../reflections";
 import { EpisodeRow, Problem, Slide, useTitle } from "../ui";
+import { say } from "../say";
 
 /** A search box with the listener's own tags under it. While nothing is asked for, it shows what it is wrapped around. */
 export function Search({ children, focus = false }: { children?: ComponentChildren; focus?: boolean }) {
@@ -42,9 +43,9 @@ export function Search({ children, focus = false }: { children?: ComponentChildr
   return (
     <>
       <div class="search" role="search">
-        <label>Search<input type="search" value={query} maxLength={200} autoFocus={focus} placeholder="Title, topic, show or your own tag" onInput={(event) => { setTag(null); setQuery(event.currentTarget.value); }} /></label>
+        <label>{say`Search`}<input type="search" value={query} maxLength={200} autoFocus={focus} placeholder={say`Title, topic, show or your own tag`} onInput={(event) => { setTag(null); setQuery(event.currentTarget.value); }} /></label>
         {names.length > 0 && (
-          <Slide class="chips" label="Your tags">
+          <Slide class="chips" label={say`Your tags`}>
             {names.map((name) => <button key={name} type="button" class="chip" aria-pressed={tag === name} onClick={() => { setQuery(""); setTag(tag === name ? null : name); }}>{name}</button>)}
           </Slide>
         )}
@@ -52,9 +53,9 @@ export function Search({ children, focus = false }: { children?: ComponentChildr
       {error && <Problem message={error} />}
       {!asked ? children : (
         <>
-          {found && found.length > 0 && <section><h2>Episodes</h2><ul class="episodes">{found.map((episode) => <EpisodeRow key={episode.id} episode={episode} />)}</ul></section>}
-          {notes.length > 0 && <section><h2>Your reflections</h2><ul class="found-notes">{notes.map((item) => <Note key={item.id} item={item} about={`${item.episodeTitle} · ${date(item.createdAt)}`} onPlay={() => playMoment(item).catch((problem: Error) => setError(problem.message))} />)}</ul></section>}
-          {found && <p class="meta" role="status">{found.length + notes.length === 0 ? "Nothing matches that. Try fewer words." : ""}</p>}
+          {found && found.length > 0 && <section><h2>{say`Episodes`}</h2><ul class="episodes">{found.map((episode) => <EpisodeRow key={episode.id} episode={episode} />)}</ul></section>}
+          {notes.length > 0 && <section><h2>{say`Your reflections`}</h2><ul class="found-notes">{notes.map((item) => <Note key={item.id} item={item} about={`${item.episodeTitle} · ${date(item.createdAt)}`} onPlay={() => playMoment(item).catch((problem: Error) => setError(problem.message))} />)}</ul></section>}
+          {found && <p class="meta" role="status">{found.length + notes.length === 0 ? say`Nothing matches that. Try fewer words.` : ""}</p>}
         </>
       )}
     </>
@@ -62,6 +63,6 @@ export function Search({ children, focus = false }: { children?: ComponentChildr
 }
 
 export function SearchPage() {
-  useTitle("Search");
-  return <><h1>Search</h1><Search focus><p class="meta">Search every episode by its title, description, show or topic.</p></Search></>;
+  useTitle(say`Search`);
+  return <><h1>{say`Search`}</h1><Search focus><p class="meta">{say`Search every episode by its title, description, show or topic.`}</p></Search></>;
 }

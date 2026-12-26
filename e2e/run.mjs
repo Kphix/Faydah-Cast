@@ -775,7 +775,7 @@ try {
     await owner.getByRole("button", { name: /coming soon/ }).click();
     await shot(owner, "owner-reply");
     await owner.getByRole("button", { name: "Send reply" }).click();
-    await owner.getByText(/^You ·/).waitFor();
+    await owner.getByText(/^From you ·/).waitFor();
     await listener.goto(server.url);
     await listener.getByRole("link", { name: "Open it" }).click();
     await listener.getByText(/coming soon/).waitFor();
@@ -1187,6 +1187,66 @@ try {
     await owner.getByRole("button", { name: "Delete it" }).click();
     await owner.getByLabel("New show title").waitFor();
     assert.equal(await owner.getByText("A mistake").count(), 0);
+  });
+
+  await step("only the owner can choose Arabic, and every listener page is then in Arabic from right to left", async () => {
+    await listener.goto(`${server.url}/account`);
+    await listener.getByRole("heading", { name: "You", exact: true }).waitFor();
+    assert.equal(await listener.getByRole("button", { name: "العربية" }).count(), 0);
+
+    await owner.goto(`${server.url}/account`);
+    await owner.getByRole("button", { name: "العربية" }).click();
+    await owner.getByRole("heading", { name: "حسابي" }).waitFor();
+    await owner.getByRole("link", { name: "الإدارة" }).click();
+    await owner.getByRole("heading", { name: "Dashboard" }).waitFor();
+    assert.equal(await owner.evaluate(() => document.documentElement.dir), "");
+    await owner.getByRole("link", { name: "Home", exact: true }).click();
+    await owner.getByText("السلام عليكم").waitFor();
+    await owner.goto(`${server.url}/account`);
+    await owner.getByRole("button", { name: "English" }).click();
+    await owner.getByRole("heading", { name: "You", exact: true }).waitFor();
+
+    // The listener has something on every page, so they show whether any wording was missed.
+    await listener.evaluate(() => localStorage.setItem("language", "ar"));
+    const post = await listener.evaluate(() => fetch("/api/updates").then((answer) => answer.json()).then((all) => all.find((one) => one.kind !== "episode").id));
+    const places = ["/", "/invocations", "/reflections", "/updates", "/search", "/look", "/library", "/library/shows", "/library/books", "/library/notes", "/library/answers", "/library/my-notes",
+      "/daily", "/daily/tasbih", "/daily/prayer", "/daily/qibla", "/account", "/notifications", "/messages", "/feedback", "/privacy", "/nowhere", `/post/${post}`];
+    const missed = [];
+    const look = async (page, name) => {
+      await page.waitForTimeout(700);
+      const { dir, extra, words } = await page.evaluate(() => {
+        for (const closed of document.querySelectorAll("main details:not([open])")) { closed.removeAttribute("name"); closed.open = true; }
+        const words = [];
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walk.nextNode()) if (walk.currentNode.parentElement.checkVisibility()) words.push(walk.currentNode.data);
+        for (const each of document.querySelectorAll("[aria-label], [placeholder], [title]")) words.push(...["aria-label", "placeholder", "title"].map((one) => each.getAttribute(one) ?? ""));
+        return { dir: document.documentElement.dir, extra: document.documentElement.scrollWidth - innerWidth, words };
+      });
+      assert.equal(dir, "rtl", name);
+      assert.ok(extra <= 0, `${name} is ${extra} pixels too wide`);
+      missed.push(...words.map((text) => text.trim()).filter((text) => /[a-z]{2}/i.test(text)).map((text) => `${name}: ${text}`));
+      await shot(page, `arabic-${name.replace(/^\/|\/$/g, "").replace(/\//g, "-") || "home"}`);
+    };
+    for (const place of places) {
+      await listener.goto(server.url + place);
+      await listener.locator("main h1, main h2").first().waitFor();
+      await look(listener, place.startsWith("/post") ? "/post" : place);
+    }
+    await listener.evaluate(() => localStorage.removeItem("language"));
+    // The owner can open everything, including the words and chapters of a members' episode.
+    await owner.evaluate(() => localStorage.setItem("language", "ar"));
+    await owner.goto(episodeUrl);
+    await owner.getByRole("button", { name: "تشغيل", exact: true }).first().waitFor();
+    await look(owner, "episode");
+    await owner.getByRole("button", { name: "تشغيل", exact: true }).first().click();
+    await owner.getByRole("button", { name: /^فتح المشغّل/ }).click();
+    await owner.getByRole("button", { name: "إيقاف مؤقت" }).last().waitFor();
+    await owner.waitForTimeout(2500); // The sand from the tap has settled.
+    await look(owner, "player");
+    await readable(owner, "arabic-player");
+    await owner.getByRole("button", { name: "إيقاف", exact: true }).click();
+    await owner.evaluate(() => localStorage.removeItem("language"));
+    console.log([...new Set(missed)].join("\n"));
   });
 
   await step("the listener deletes their account", async () => {

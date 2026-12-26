@@ -8,6 +8,7 @@ import { OwnComments, Remove } from "../OwnComments";
 import { useApi } from "../state";
 import { Empty, Loading, Problem, useTitle } from "../ui";
 import { LibraryTabs } from "./browse";
+import { say } from "../say";
 
 type Run = (work: () => Promise<unknown>) => Promise<boolean>;
 
@@ -19,18 +20,18 @@ function Note({ note, run, reload }: { note: OwnNote; run: Run; reload: () => vo
       <p class="meta">{date(note.createdAt)}</p>
       {draft === null ? <p class="prose" dir="auto">{note.message}</p> : (
         <form onSubmit={async (event) => { event.preventDefault(); if (await run(() => api(path, { method: "PUT", body: { message: draft } }))) setDraft(null); }}>
-          <label>Your note<textarea rows={5} required maxLength={10000} dir="auto" value={draft} onInput={(event) => setDraft(event.currentTarget.value)} /></label>
-          <div class="actions"><button class="primary">Save</button><button type="button" class="quiet" onClick={() => setDraft(null)}>Cancel</button></div>
+          <label>{say`Your note`}<textarea rows={5} required maxLength={10000} dir="auto" value={draft} onInput={(event) => setDraft(event.currentTarget.value)} /></label>
+          <div class="actions"><button class="primary">{say`Save`}</button><button type="button" class="quiet" onClick={() => setDraft(null)}>{say`Cancel`}</button></div>
         </form>
       )}
-      {draft === null && <div class="actions"><button class="quiet" onClick={() => setDraft(note.message)}>Edit</button><Remove label="Delete note" onRemove={() => run(() => api(path, { method: "DELETE" }))} /></div>}
+      {draft === null && <div class="actions"><button class="quiet" onClick={() => setDraft(note.message)}>{say`Edit`}</button><Remove label={say`Delete note`} onRemove={() => run(() => api(path, { method: "DELETE" }))} /></div>}
       <OwnComments path={`${path}/comments`} comments={note.comments} reload={reload} />
     </li>
   );
 }
 
 export function OwnNotesPage() {
-  useTitle("My notes");
+  useTitle(say`My notes`);
   const { data, error, reload } = useApi<OwnNote[]>("/own-notes");
   const [fresh, setFresh] = useState("");
   const [search, setSearch] = useState("");
@@ -42,18 +43,18 @@ export function OwnNotesPage() {
   const found = data.filter((note) => { const all = fold([note.message, ...note.comments.map(({ message }) => message)].join(" ")); return words.every((word) => all.includes(word)); });
   return (
     <>
-      <h1>My notes</h1>
+      <h1>{say`My notes`}</h1>
       <LibraryTabs here="my-notes" />
-      <p class="meta">Only you see these in {brand.name}. They aren't shown to the publisher.</p>
+      <p class="meta">{say`Only you see these in ${brand.name}. They aren't shown to the publisher.`}</p>
       <form onSubmit={async (event) => { event.preventDefault(); if (await run(() => api("/own-notes", { method: "POST", body: { message: fresh } }))) setFresh(""); }}>
-        <label>New note<textarea rows={4} required maxLength={10000} dir="auto" value={fresh} onInput={(event) => setFresh(event.currentTarget.value)} /></label>
-        <button class="primary">Save note</button>
+        <label>{say`New note`}<textarea rows={4} required maxLength={10000} dir="auto" value={fresh} onInput={(event) => setFresh(event.currentTarget.value)} /></label>
+        <button class="primary">{say`Save note`}</button>
       </form>
       {problem && <Problem message={problem} />}
-      {data.length === 0 ? <Empty title="No notes yet">Write anything you want to keep.</Empty> : (
+      {data.length === 0 ? <Empty title={say`No notes yet`}>{say`Write anything you want to keep.`}</Empty> : (
         <>
-          {data.length > 5 && <label>Search your notes<input type="search" value={search} onInput={(event) => setSearch(event.currentTarget.value)} /></label>}
-          {found.length === 0 && <p role="status">Nothing matches that.</p>}
+          {data.length > 5 && <label>{say`Search your notes`}<input type="search" value={search} onInput={(event) => setSearch(event.currentTarget.value)} /></label>}
+          {found.length === 0 && <p role="status">{say`Nothing matches that.`}</p>}
           <ul>{found.map((note) => <Note key={note.id} note={note} run={run} reload={reload} />)}</ul>
         </>
       )}

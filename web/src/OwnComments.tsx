@@ -4,13 +4,14 @@ import { api } from "./api";
 import { date } from "./format";
 import { useApi } from "./state";
 import { Problem } from "./ui";
+import { say } from "./say";
 
 /** Asks once more before something goes for good. */
 export function Remove({ label, onRemove }: { label: string; onRemove: () => void }) {
   const [sure, setSure] = useState(false);
   return sure
-    ? <><button class="quiet danger" onClick={onRemove}>Delete for good</button><button class="quiet" onClick={() => setSure(false)}>Keep</button></>
-    : <button class="quiet" aria-label={label} onClick={() => setSure(true)}>Delete</button>;
+    ? <><button class="quiet danger" onClick={onRemove}>{say`Delete for good`}</button><button class="quiet" onClick={() => setSure(false)}>{say`Keep`}</button></>
+    : <button class="quiet" aria-label={label} onClick={() => setSure(true)}>{say`Delete`}</button>;
 }
 
 /** What a listener wrote to themselves under something. `path` is where a new one is sent. */
@@ -23,14 +24,14 @@ export function OwnComments({ path, comments, reload }: { path: string; comments
       {comments.length > 0 && (
         <ul>
           {comments.map((item) => (
-            <li key={item.id}><p class="prose" dir="auto">{item.message}</p><div class="actions"><span class="meta">{date(item.createdAt)}</span><Remove label="Delete comment" onRemove={() => run(api(`/own-comments/${item.id}`, { method: "DELETE" }))} /></div></li>
+            <li key={item.id}><p class="prose" dir="auto">{item.message}</p><div class="actions"><span class="meta">{date(item.createdAt)}</span><Remove label={say`Delete comment`} onRemove={() => run(api(`/own-comments/${item.id}`, { method: "DELETE" }))} /></div></li>
           ))}
         </ul>
       )}
-      {draft === null ? <button class="quiet" onClick={() => setDraft("")}>Comment to yourself</button> : (
+      {draft === null ? <button class="quiet" onClick={() => setDraft("")}>{say`Comment to yourself`}</button> : (
         <form onSubmit={(event) => { event.preventDefault(); void run(api(path, { method: "POST", body: { message: draft } })); }}>
-          <label>A comment to yourself<textarea rows={3} required maxLength={10000} dir="auto" value={draft} onInput={(event) => setDraft(event.currentTarget.value)} /><span class="meta">Only you see this.</span></label>
-          <div class="actions"><button class="primary">Add comment</button><button type="button" class="quiet" onClick={() => setDraft(null)}>Cancel</button></div>
+          <label>{say`A comment to yourself`}<textarea rows={3} required maxLength={10000} dir="auto" value={draft} onInput={(event) => setDraft(event.currentTarget.value)} /><span class="meta">{say`Only you see this.`}</span></label>
+          <div class="actions"><button class="primary">{say`Add comment`}</button><button type="button" class="quiet" onClick={() => setDraft(null)}>{say`Cancel`}</button></div>
         </form>
       )}
       {error && <Problem message={error} />}

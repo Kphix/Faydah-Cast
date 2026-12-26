@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { brand } from "../../brand/brand";
-import { type InviteFacts, upgrade } from "../../brand/upgrade";
+import type { InviteFacts } from "../../brand/upgrade";
+import { upgrade } from "./wording";
 import type { Invite } from "../../shared/types";
 import { api } from "./api";
 import { player } from "./player";

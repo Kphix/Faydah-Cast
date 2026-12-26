@@ -1,6 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
-import { greetings, hello, specialDay, type TimeOfDay } from "../../brand/greetings";
+import type { TimeOfDay } from "../../brand/greetings";
+import { greetings, hello, specialDay } from "./wording";
 import { place, timeOfDay } from "./dawn";
+import { say } from "./say";
 
 export function Greeting({ name }: { name: string | null }) {
   const [now] = useState(() => new Date());
@@ -15,7 +17,7 @@ export function Greeting({ name }: { name: string | null }) {
   const turn = special ? Math.floor(day / 7) : day;
   return (
     <header class="greeting">
-      <p>{hello}{name && `, ${name}`}</p>
+      <p>{name ? say`${hello}, ${name}` : hello}</p>
       <h1>{compliments[turn % compliments.length]}</h1>
       <p>{question}</p>
     </header>

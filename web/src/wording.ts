@@ -1,0 +1,19 @@
+import { brand as settings } from "../../brand/brand";
+import { daily as dailyWords } from "../../brand/daily";
+import { encouragement as cheers } from "../../brand/encouragement";
+import * as greetingWords from "../../brand/greetings";
+import { suggestions as offers } from "../../brand/looks";
+import { share as shareWords } from "../../brand/share";
+import { upgrade as upgradeWords } from "../../brand/upgrade";
+import * as agreed from "../../brand/wording";
+import { inArabic, localize } from "./say";
+
+// The brand's own wording, in the listener's language. Pages listeners see read it from here, not from brand/.
+export const daily = localize(dailyWords);
+export const encouragement = localize(cheers);
+export const { hello, greetings, specialDay } = localize({ ...greetingWords });
+export const suggestions = localize(offers);
+export const share = { ...localize(shareWords), ...inArabic?.share };
+export const upgrade = { ...localize(upgradeWords), ...inArabic?.upgrade };
+export const { invocations: invocationWords, tiers, welcome } = localize({ invocations: settings.invocations, tiers: settings.tiers, welcome: settings.welcome });
+export const { EMAIL_CONSENT, EPISODES_CONSENT, LISTENING_NOTICE, NEWS_CONSENT, NOTIFICATIONS_ASK, OFFERS_CONSENT, TARGETING_CONSENT } = localize({ ...agreed });

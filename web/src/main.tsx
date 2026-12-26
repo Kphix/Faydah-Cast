@@ -6,7 +6,7 @@ import "./styles.css";
 import { render } from "preact";
 import { useEffect } from "preact/hooks";
 import { brand } from "../../brand/brand";
-import { daily } from "../../brand/daily";
+import { daily } from "./wording";
 import { startScene } from "./scene";
 import { startTaps } from "./taps";
 
@@ -59,6 +59,7 @@ import { Back, go, Link, path } from "./router";
 import { me, refreshMe } from "./state";
 import { hasDaily } from "./HomeTabs";
 import { Empty, Icon, Loading, Logo, TabIcon } from "./ui";
+import { rich, say } from "./say";
 
 /** A page's address, who may open it, and what it shows. */
 type PageEntry = [RegExp, "anyone" | "listener" | "owner", (id: string) => preact.JSX.Element];
@@ -114,7 +115,7 @@ const PAGES: PageEntry[] = [
   [/^\/admin\/episode\/([\w-]+)$/, "owner", (id) => <AdminEpisodePage key={id} id={id} />],
 ];
 
-const NotFound = () => <Empty title="That page isn't here">Go back to the <Link to="/">home page</Link>.</Empty>;
+const NotFound = () => <Empty title={say`That page isn't here`}>{rich`Go back to the ${<Link to="/">{say`home page`}</Link>}.`}</Empty>;
 
 function Redirect({ to }: { to: string }) {
   useEffect(() => go(to, { replace: true }), [to]);
@@ -145,17 +146,17 @@ function App() {
   const here = path.use();
   const who = me.use();
   const tab = (to: string, icon: Parameters<typeof TabIcon>[0]["name"], label: string, count = 0) => (
-    <Link to={to} aria-current={(to === "/" ? here === "/" || /^\/(invocations|reflections)\b/.test(here) : here.startsWith(to)) ? "page" : undefined}><TabIcon name={icon} /><span>{label}{count > 0 && <span class="count" aria-label={`, ${count} new`}>{count > 99 ? "99+" : count}</span>}</span></Link>
+    <Link to={to} aria-current={(to === "/" ? here === "/" || /^\/(invocations|reflections)\b/.test(here) : here.startsWith(to)) ? "page" : undefined}><TabIcon name={icon} /><span>{label}{count > 0 && <span class="count" aria-label={say`, ${count} new`}>{count > 99 ? "99+" : count}</span>}</span></Link>
   );
   return (
     <>
-      <nav aria-label="Main">
+      <nav id="main-tabs" aria-label={say`Main`}>
         <Link to="/" class="brand"><Logo />{brand.name}</Link>
-        {tab("/", "home", "Home")}
-        {tab("/library", "library", "Library")}
+        {tab("/", "home", say`Home`)}
+        {tab("/library", "library", say`Library`)}
         {hasDaily && tab("/daily", "daily", daily.title)}
-        {who?.isAdmin && tab("/admin", "manage", "Manage", who.waiting)}
-        {tab(who ? "/account" : "/sign-in", "you", who ? "You" : "Sign in", who?.hasReply ? 1 : 0)}
+        {who?.isAdmin && tab("/admin", "manage", say`Manage`, who.waiting)}
+        {tab(who ? "/account" : "/sign-in", "you", who ? say`You` : say`Sign in`, who?.hasReply ? 1 : 0)}
       </nav>
       <main><Page /></main>
       <PlayerBar />

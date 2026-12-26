@@ -1,12 +1,13 @@
 import { useState } from "preact/hooks";
 import { brand } from "../../brand/brand";
 import { pairings } from "../../brand/fonts";
-import { suggestions } from "../../brand/looks";
+import { suggestions } from "./wording";
 import { type Mode, mode, MODES, notNow, setFonts, setMode, useSuggestion } from "./look";
 import { go, Link } from "./router";
 import { motion, setMotion } from "./scene";
 import { me } from "./state";
 import { Icon, Problem, Slide, useTitle } from "./ui";
+import { say } from "./say";
 
 function Fonts() {
   const who = me.use();
@@ -19,12 +20,12 @@ function Fonts() {
   };
   return (
     <section>
-      <h2>Fonts</h2>
-      <p class="meta">{who?.paying ? "Yours to choose as a member." : "Members can choose their own."}</p>
-      <Slide class="chips" label="Fonts">
-        <button class="chip" aria-pressed={!who?.font} onClick={() => who?.paying && choose(null)}>Standard</button>
+      <h2>{say`Fonts`}</h2>
+      <p class="meta">{who?.paying ? say`Yours to choose as a member.` : say`Members can choose their own.`}</p>
+      <Slide class="chips" label={say`Fonts`}>
+        <button class="chip" aria-pressed={!who?.font} onClick={() => who?.paying && choose(null)}>{say`Standard`}</button>
         {pairings.map(({ id, name }) => (
-          <button key={id} class="chip" aria-pressed={who?.font === id} aria-label={who?.paying ? undefined : `${name}, for members`} onClick={() => choose(id)}>
+          <button key={id} class="chip" aria-pressed={who?.font === id} aria-label={who?.paying ? undefined : say`${name}, for members`} onClick={() => choose(id)}>
             {!who?.paying && <Icon name="lock" />}{name}
           </button>
         ))}
@@ -39,20 +40,20 @@ export function LookPanel() {
   const moving = motion.use();
   return (
     <>
-      <Slide class="modes" label="Mode">
+      <Slide class="modes" label={say`Mode`}>
         {(Object.keys(MODES) as Mode[]).map((key) => (
           <button key={key} aria-pressed={key === current} onClick={() => setMode(key)}><i class={`swatch ${key}`} /><strong>{MODES[key][0]}</strong><small>{MODES[key][1]}</small></button>
         ))}
       </Slide>
-      <label class="check"><input type="checkbox" checked={moving} onChange={(event) => setMotion(event.currentTarget.checked)} /><span>Moving background and tap effects<span class="meta">Turn this off for a still screen, or to save battery.</span></span></label>
+      <label class="check"><input type="checkbox" checked={moving} onChange={(event) => setMotion(event.currentTarget.checked)} /><span>{say`Moving background and tap effects`}<span class="meta">{say`Turn this off for a still screen, or to save battery.`}</span></span></label>
       <Fonts />
     </>
   );
 }
 
 export function LookPage() {
-  useTitle("Your look");
-  return <div class="narrow"><h1>Your look</h1><LookPanel /><p class="foot"><Link to="/" class="quiet">Done</Link></p></div>;
+  useTitle(say`Your look`);
+  return <div class="narrow"><h1>{say`Your look`}</h1><LookPanel /><p class="foot"><Link to="/" class="quiet">{say`Done`}</Link></p></div>;
 }
 
 /** One quiet card in the page, never a pop-up. */
@@ -61,12 +62,12 @@ export function LookSuggestion({ reflecting = false }: { reflecting?: boolean })
   if (!offer) return null;
   const { title, reason } = suggestions[offer];
   return (
-    <aside class="offer" aria-label="Suggestion">
+    <aside class="offer" aria-label={say`Suggestion`}>
       <p><strong>{title}</strong></p>
       <p class="meta">{reason}</p>
       <div class="actions">
-        <button class="primary" onClick={() => setMode(offer)}>Switch</button>
-        <button class="quiet" onClick={() => notNow(offer)}>Not now</button>
+        <button class="primary" onClick={() => setMode(offer)}>{say`Switch`}</button>
+        <button class="quiet" onClick={() => notNow(offer)}>{say`Not now`}</button>
       </div>
     </aside>
   );

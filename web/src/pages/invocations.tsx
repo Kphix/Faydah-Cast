@@ -5,11 +5,13 @@ import { HomeTabs } from "../HomeTabs";
 import { invocations, refreshInvocations } from "../invocations";
 import { RepeatChoices } from "../RepeatPanel";
 import { type Repeat, usual } from "../repeat";
+import { invocationWords } from "../wording";
 import { Empty, EpisodeRow, Loading, Problem, useTitle } from "../ui";
+import { say } from "../say";
 
 /** Every track people repeat, grouped by show. */
 export function InvocationsPage() {
-  useTitle(brand.invocations.title);
+  useTitle(invocationWords.title);
   const all = invocations.use();
   const [error, setError] = useState<string | null>(null);
   const [repeat, setRepeat] = useState<Repeat | null | undefined>(undefined);
@@ -22,10 +24,10 @@ export function InvocationsPage() {
   return (
     <>
       <HomeTabs here="/invocations" />
-      <h1>{brand.invocations.title}</h1>
-      {all.length === 0 ? <Empty title="Nothing here yet">New ones will appear here as soon as they're published.</Empty> : (
+      <h1>{invocationWords.title}</h1>
+      {all.length === 0 ? <Empty title={say`Nothing here yet`}>{say`New ones will appear here as soon as they're published.`}</Empty> : (
         <>
-          <p>{brand.invocations.hint}</p>
+          <p>{invocationWords.hint}</p>
           <RepeatChoices value={repeat} onChange={setRepeat} offerUsual />
           {[...shows.values()].map((episodes) => (
             <section key={episodes[0]!.showId}>

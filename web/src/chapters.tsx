@@ -5,6 +5,7 @@ import { clock } from "./format";
 import { player } from "./player";
 import { useApi } from "./state";
 import { Problem } from "./ui";
+import { say } from "./say";
 
 const NONE: Chapter[] = [];
 
@@ -40,7 +41,7 @@ export function ReadChapters({ episode, onPlay }: { episode: Episode; onPlay: (s
   const { episode: playing, position } = player.use();
   return (
     <details class="drawer" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary><span class="about"><strong>Chapters</strong><span class="meta">Choose a part to hear</span></span></summary>
+      <summary><span class="about"><strong>{say`Chapters`}</strong><span class="meta">{say`Choose a part to hear`}</span></span></summary>
       <div class="inside">
         {error && <Problem message={error} retry={reload} />}
         {data && <ChapterList chapters={data} at={playing?.id === episode.id ? position : null} onPick={onPlay} />}

@@ -1,10 +1,12 @@
 import type { AnchorHTMLAttributes, ComponentChildren } from "preact";
+import { changesLanguage, say } from "./say";
 import { Store } from "./state";
 
 export const path = new Store(location.pathname);
 addEventListener("popstate", () => path.set(location.pathname));
 
 export function go(to: string, { replace = false } = {}) {
+  if (changesLanguage(to)) return location.assign(to);
   if (replace) history.replaceState(history.state, "", to);
   else history.pushState({ inside: true }, "", to);
   path.set(location.pathname);
@@ -51,7 +53,7 @@ export function Back({ here }: { here: string }) {
     if (history.state?.inside) history.back();
     else go(parent, { replace: true });
   };
-  return <a href={parent} class="back" onClick={back}><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.500 5 8.500 12l7 7 1.400-1.400-5.600-5.600 5.600-5.600z" /></svg>Back</a>;
+  return <a href={parent} class="back" onClick={back}><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.500 5 8.500 12l7 7 1.400-1.400-5.600-5.600 5.600-5.600z" /></svg>{say`Back`}</a>;
 }
 
 /** Sends someone to sign in, and back here afterwards. */

@@ -1,5 +1,6 @@
 import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import worker from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
+import { say } from "./say";
 
 // This file is large, so load it only when someone opens or uploads a PDF: import("./pdf").
 GlobalWorkerOptions.workerSrc = worker;
@@ -25,7 +26,7 @@ export async function firstPage(file: File): Promise<Blob> {
   const pdf = await openPdf({ data: await file.arrayBuffer() });
   try {
     const canvas = await drawPage(pdf, 1, 600);
-    return await new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No picture"))), "image/jpeg", 0.85));
+    return await new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(say`No picture`))), "image/jpeg", 0.85));
   } finally {
     await pdf.loadingTask.destroy();
   }

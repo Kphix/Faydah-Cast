@@ -1,4 +1,4 @@
-import { encouragement } from "../../brand/encouragement";
+import { encouragement } from "./wording";
 import { Store } from "./state";
 
 const SHOWN_MS = 9000;

@@ -44,6 +44,8 @@ export const brand = {
   /** The listener's floating goal opens by itself for someone who has been away this many days. */
   goalOpensAfterDays: 3,
   features: {
+    /** Lets everyone choose Arabic. While this is off, only the owner sees the choice, to check the wording in arabic.ts. */
+    arabic: false,
     /** Asks new listeners whether their listening may shape the offers they get. */
     targeting: true,
     /** The welcome at the top of the home page. Its words are in greetings.ts. */

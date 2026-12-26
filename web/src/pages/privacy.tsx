@@ -1,11 +1,14 @@
 import { brand } from "../../../brand/brand";
 import { NOTICE_VERSION } from "../../../brand/wording";
+import { language, say } from "../say";
 import { useTitle } from "../ui";
+import { PrivacyArabic } from "./privacyArabic";
 
-/** Keep this in step with what the app really stores. Have it reviewed before launch. */
+/** Keep this in step with what the app really stores, and with privacyArabic.tsx. Have it reviewed before launch. */
 export function Privacy() {
-  useTitle("Privacy");
+  useTitle(say`Privacy notice`);
   const { name, businessName, contactEmail, features } = brand;
+  if (language === "ar") return <PrivacyArabic />;
   const owner = businessName || name;
   return (
     <article class="prose narrow">
@@ -41,7 +44,7 @@ export function Privacy() {
       <h2>Who else handles it</h2>
       <p>Cloudflare stores the app and its data. Resend delivers our emails. If you allow notifications, the maker of your browser or phone (such as Google, Apple, Mozilla or Microsoft) delivers them. They are locked so only your device can read them. They handle your information only to provide those services, and may do so outside your country. We do not sell your information.</p>
       <h2>Cookies</h2>
-      <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed, your choice of light or dark, how you first found us, and where you left your goals on the screen.</p>
+      <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed, your language, your choice of light or dark, how you first found us, and where you left your goals on the screen.</p>
       <h2>Greetings</h2>
       <p>The greeting on the home page uses the time and time zone your device already shows. It never asks for your location. Your time zone is sent to us only if you turn on notifications or a reminder.</p>
       {(features.prayerTimes || features.qibla) && (

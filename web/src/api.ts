@@ -1,3 +1,5 @@
+import { say, translate } from "./say";
+
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);
@@ -15,9 +17,9 @@ export async function api<T>(path: string, options: { method?: string; body?: un
       body: body === undefined ? raw : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, "You seem to be offline. Check your connection and try again.");
+    throw new ApiError(0, say`You seem to be offline. Check your connection and try again.`);
   }
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(response.status, (data as { message?: string } | null)?.message ?? "Something went wrong. Please try again.");
+  if (!response.ok) throw new ApiError(response.status, translate((data as { message?: string } | null)?.message ?? "Something went wrong. Please try again."));
   return data as T;
 }

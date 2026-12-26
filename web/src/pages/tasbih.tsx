@@ -1,9 +1,10 @@
 import { useState } from "preact/hooks";
-import { daily } from "../../../brand/daily";
+import { daily } from "../wording";
 import { date } from "../format";
 import { choose, count, localDay, MAX_TARGET, startAgain, tasbih, undo } from "../tasbih";
 import { Beads } from "../Beads";
 import { Slide, useTitle } from "../ui";
+import { locale, rich, say } from "../say";
 
 export function TasbihPage() {
   useTitle(daily.tasbih.name);
@@ -17,35 +18,35 @@ export function TasbihPage() {
   return (
     <div class="narrow">
       <h1>{daily.tasbih.name}</h1>
-      <button class="tasbih" onClick={count} aria-label={`Count ${phrase.name}`}>
+      <button class="tasbih" onClick={count} aria-label={say`Count ${phrase.name}`}>
         <span class="phrase" lang="ar" dir="rtl">{phrase.arabic}</span>
         <Beads counted={state.count} target={state.target} />
-        <span class="meta">{complete ? done : "Tap anywhere here to count"}</span>
+        <span class="meta">{complete ? done : say`Tap anywhere here to count`}</span>
       </button>
-      <p class="tally" role="status"><strong>{state.count}</strong> of {state.target}{state.rounds > 0 && ` · ${state.rounds} ${state.rounds === 1 ? "round" : "rounds"} complete`}</p>
-      <div class="actions"><button class="quiet" disabled={state.count === 0} onClick={undo}>Undo one</button><button class="quiet" disabled={state.count === 0 && state.rounds === 0} onClick={startAgain}>Start again</button></div>
+      <p class="tally" role="status">{rich`${<strong>{state.count}</strong>} of ${state.target}`}{state.rounds > 0 && ` · ${state.rounds === 1 ? say`1 round complete` : say`${state.rounds} rounds complete`}`}</p>
+      <div class="actions"><button class="quiet" disabled={state.count === 0} onClick={undo}>{say`Undo one`}</button><button class="quiet" disabled={state.count === 0 && state.rounds === 0} onClick={startAgain}>{say`Start again`}</button></div>
 
-      <h2>Count what?</h2>
-      <Slide class="chips" label="Count what?">{phrases.map(({ id, name }) => <button key={id} class="chip" aria-pressed={id === state.phrase} onClick={() => choose({ phrase: id })}>{name}</button>)}</Slide>
-      <h2>Count to</h2>
+      <h2>{say`Count what?`}</h2>
+      <Slide class="chips" label={say`Count what?`}>{phrases.map(({ id, name }) => <button key={id} class="chip" aria-pressed={id === state.phrase} onClick={() => choose({ phrase: id })}>{name}</button>)}</Slide>
+      <h2>{say`Count to`}</h2>
       <div class="chips">
         {[...new Set([...targets, state.target])].map((target) => <button key={target} class="chip" aria-pressed={target === state.target} onClick={() => choose({ target })}>{target}</button>)}
       </div>
       <form class="own" onSubmit={(event) => { event.preventDefault(); choose({ target: Number(own) }); setOwn(""); }}>
-        <input type="number" inputMode="numeric" required min={1} max={MAX_TARGET} placeholder="Your own number" aria-label="Your own number" value={own} onInput={(event) => setOwn(event.currentTarget.value)} />
-        <button class="quiet">Set</button>
+        <input type="number" inputMode="numeric" required min={1} max={MAX_TARGET} placeholder={say`Your own number`} aria-label={say`Your own number`} value={own} onInput={(event) => setOwn(event.currentTarget.value)} />
+        <button class="quiet">{say`Set`}</button>
       </form>
-      {"vibrate" in navigator && <label class="check"><input type="checkbox" checked={state.vibrate} onChange={(event) => choose({ vibrate: event.currentTarget.checked })} />Vibrate with each bead</label>}
+      {"vibrate" in navigator && <label class="check"><input type="checkbox" checked={state.vibrate} onChange={(event) => choose({ vibrate: event.currentTarget.checked })} />{say`Vibrate with each bead`}</label>}
 
-      <h2>Today</h2>
-      {total(today) === 0 ? <p class="meta">Nothing counted yet.</p> : <dl class="facts">{phrases.filter(({ id }) => today[id]).map(({ id, name }) => <div key={id}><dt>{name}</dt><dd>{today[id]!.toLocaleString()}</dd></div>)}<div><dt>All</dt><dd>{total(today).toLocaleString()}</dd></div></dl>}
+      <h2>{say`Today`}</h2>
+      {total(today) === 0 ? <p class="meta">{say`Nothing counted yet.`}</p> : <dl class="facts">{phrases.filter(({ id }) => today[id]).map(({ id, name }) => <div key={id}><dt>{name}</dt><dd>{today[id]!.toLocaleString(locale)}</dd></div>)}<div><dt>{say`All`}</dt><dd>{total(today).toLocaleString(locale)}</dd></div></dl>}
       {Object.keys(state.days).length > 1 && (
         <details>
-          <summary>Earlier days</summary>
-          <dl class="facts">{Object.entries(state.days).filter(([day]) => day !== localDay(new Date())).reverse().map(([day, counts]) => <div key={day}><dt>{date(new Date(`${day}T12:00`).getTime())}</dt><dd>{total(counts).toLocaleString()}</dd></div>)}</dl>
+          <summary>{say`Earlier days`}</summary>
+          <dl class="facts">{Object.entries(state.days).filter(([day]) => day !== localDay(new Date())).reverse().map(([day, counts]) => <div key={day}><dt>{date(new Date(`${day}T12:00`).getTime())}</dt><dd>{total(counts).toLocaleString(locale)}</dd></div>)}</dl>
         </details>
       )}
-      <p class="meta">Your counts stay on this device.</p>
+      <p class="meta">{say`Your counts stay on this device.`}</p>
     </div>
   );
 }

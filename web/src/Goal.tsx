@@ -8,6 +8,7 @@ import { player } from "./player";
 import { me, refreshMe, Store, useApi } from "./state";
 import { tasbih } from "./tasbih";
 import { Icon, Problem } from "./ui";
+import { locale, say } from "./say";
 
 /** Where the goal floats on this device. x and y are fractions of the free space, so turning the phone keeps it on screen. */
 interface Float { x: number; y: number; open: boolean; off: boolean; seenAt: number }
@@ -39,7 +40,7 @@ const within = (value: number) => Math.min(1, Math.max(0, value));
 
 /** The part of the screen that is free, clear of the main tabs and the player. */
 function freeSpace(box: HTMLElement) {
-  const tabs = document.querySelector("nav[aria-label='Main']")!.getBoundingClientRect();
+  const tabs = document.querySelector("#main-tabs")!.getBoundingClientRect();
   const bar = document.querySelector(".player-bar")?.getBoundingClientRect();
   const atTop = tabs.top <= 0;
   const top = (atTop ? tabs.bottom : 0) + EDGE;
@@ -58,8 +59,8 @@ function GoalForm({ onDone }: { onDone: () => void }) {
   };
   return (
     <form onSubmit={save}>
-      <label>New goal<input required maxLength={120} dir="auto" placeholder="Listen every morning this week" value={message} onInput={(event) => setMessage(event.currentTarget.value)} /></label>
-      <div class="actions"><button class="primary">Save goal</button><button type="button" class="quiet" onClick={onDone}>Cancel</button></div>
+      <label>{say`New goal`}<input required maxLength={120} dir="auto" placeholder={say`Listen every morning this week`} value={message} onInput={(event) => setMessage(event.currentTarget.value)} /></label>
+      <div class="actions"><button class="primary">{say`Save goal`}</button><button type="button" class="quiet" onClick={onDone}>{say`Cancel`}</button></div>
       {error && <Problem message={error} />}
     </form>
   );
@@ -114,25 +115,25 @@ export function FloatingGoal() {
     setFloat({ x: within(place.x + x!), y: within(place.y + y!) });
   };
   return (
-    <div class={`goal ${place.open ? "open" : ""}`} ref={box} role="region" aria-label="Your goals" data-player={hasPlayer}>
+    <div class={`goal ${place.open ? "open" : ""}`} ref={box} role="region" aria-label={say`Your goals`} data-player={hasPlayer}>
       {!place.open ? (
-        <button class="seed" aria-label={`Open your goals, ${goals.length}`} title="Drag to move, or use the arrow keys" onPointerDown={down} onPointerMove={move} onKeyDown={key}
+        <button class="seed" aria-label={say`Open your goals, ${goals.length}`} title={say`Drag to move, or use the arrow keys`} onPointerDown={down} onPointerMove={move} onKeyDown={key}
           onClick={() => { const dragged = drag.current?.moved; drag.current = null; if (!dragged) show(true); }}>
           <svg viewBox="0 0 48 64" width="44" height="58" aria-hidden="true"><defs><radialGradient id="seed-shell" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#e3c288"/><stop offset=".45" stop-color="#a87b3a"/><stop offset="1" stop-color="#5a3c14"/></radialGradient></defs><g transform="rotate(16 24 32)"><path fill="url(#seed-shell)" d="M24 2c12 8 18 19 18 30S36 54 24 62C12 54 6 43 6 32S12 10 24 2z"/><path fill="none" stroke="#4a300e" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round" d="M24 9c-4 14-4 32 0 46M15 17c-4 10-3 21 2 31M33 17c4 10 3 21-2 31"/></g></svg>
         </button>
       ) : (
         <>
-          <header><strong>Your goals</strong><button class="round" aria-label="Shrink your goals" onClick={() => show(false)}><Icon name="down" size={20} /></button></header>
+          <header><strong>{say`Your goals`}</strong><button class="round" aria-label={say`Shrink your goals`} onClick={() => show(false)}><Icon name="down" size={20} /></button></header>
           <ul>
             {goals.map(({ id, message }) => (
               <li key={id}>
-                <button class="round" aria-label={`I did it: ${message}`} title="I did it" onClick={() => change(api(`/me/goals/${id}/reached`, { method: "POST", body: {} }), () => cheer("done"))}><span class="tick" /></button>
+                <button class="round" aria-label={say`I did it: ${message}`} title={say`I did it`} onClick={() => change(api(`/me/goals/${id}/reached`, { method: "POST", body: {} }), () => cheer("done"))}><span class="tick" /></button>
                 <span class="about" dir="auto">{message}</span>
-                <button class="round" aria-label={`Remove goal: ${message}`} title="Remove" onClick={() => change(api(`/me/goals/${id}`, { method: "DELETE" }))}><Icon name="close" size={18} /></button>
+                <button class="round" aria-label={say`Remove goal: ${message}`} title={say`Remove`} onClick={() => change(api(`/me/goals/${id}`, { method: "DELETE" }))}><Icon name="close" size={18} /></button>
               </li>
             ))}
           </ul>
-          {adding ? <GoalForm onDone={() => setAdding(false)} /> : <div class="actions">{goals.length < MAX_GOALS && <button class="quiet" onClick={() => setAdding(true)}>Add a goal</button>}<button class="quiet" onClick={() => setFloat({ off: true })}>Hide</button></div>}
+          {adding ? <GoalForm onDone={() => setAdding(false)} /> : <div class="actions">{goals.length < MAX_GOALS && <button class="quiet" onClick={() => setAdding(true)}>{say`Add a goal`}</button>}<button class="quiet" onClick={() => setFloat({ off: true })}>{say`Hide`}</button></div>}
           {error && <Problem message={error} />}
         </>
       )}
@@ -149,18 +150,18 @@ export function Journey() {
   const { data } = useApi<Achievements>(brand.features.achievements ? "/me/achievements" : null);
   const { goal, achievements } = brand.features;
   const done: [string, string][] = !achievements || !data ? [] : [
-    ...(data.seconds >= 60 ? [["Listened", length(data.seconds * 1000)]] satisfies [string, string][] : []),
-    ...(data.finished > 0 ? [["Finished", data.finished.toLocaleString()]] satisfies [string, string][] : []),
-    ...(brand.features.tasbih && beads > 0 ? [["Tasbih counted", beads.toLocaleString()]] satisfies [string, string][] : []),
-    ...(goal && data.goals > 0 ? [["Goals reached", data.goals.toLocaleString()]] satisfies [string, string][] : []),
+    ...(data.seconds >= 60 ? [[say`Listened`, length(data.seconds * 1000)]] satisfies [string, string][] : []),
+    ...(data.finished > 0 ? [[say`Finished`, data.finished.toLocaleString(locale)]] satisfies [string, string][] : []),
+    ...(brand.features.tasbih && beads > 0 ? [[say`Tasbih counted`, beads.toLocaleString(locale)]] satisfies [string, string][] : []),
+    ...(goal && data.goals > 0 ? [[say`Goals reached`, data.goals.toLocaleString(locale)]] satisfies [string, string][] : []),
   ];
   const canSet = goal && (who.goals.length === 0 || off);
   if (done.length === 0 && !canSet) return null;
   return (
     <section>
-      <h2>Your journey</h2>
+      <h2>{say`Your journey`}</h2>
       {done.length > 0 && <dl class="figures">{done.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
-      {canSet && (setting ? <GoalForm onDone={() => setSetting(false)} /> : <div class="actions">{who.goals.length > 0 ? <button class="quiet" onClick={() => setFloat({ off: false, open: true })}>Show my goals</button> : <button class="quiet" onClick={() => setSetting(true)}>Set yourself a goal</button>}</div>)}
+      {canSet && (setting ? <GoalForm onDone={() => setSetting(false)} /> : <div class="actions">{who.goals.length > 0 ? <button class="quiet" onClick={() => setFloat({ off: false, open: true })}>{say`Show my goals`}</button> : <button class="quiet" onClick={() => setSetting(true)}>{say`Set yourself a goal`}</button>}</div>)}
     </section>
   );
 }

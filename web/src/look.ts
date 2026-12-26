@@ -2,16 +2,17 @@ import { type Pairing, pairings } from "../../brand/fonts";
 import { brand } from "../../brand/brand";
 import { api } from "./api";
 import { place, sunIsUp } from "./dawn";
+import { say } from "./say";
 import { me, refreshMe, Store } from "./state";
 
 /** `device` follows the phone's own light or dark setting. What people start with is `startingMode` in brand.ts. */
 export const MODES = {
-  device: ["Same as my device", "Uses your phone's setting"],
-  sun: ["Automatic", "Day until sunset, then night"],
-  day: ["Day", "Light"],
-  night: ["Night", "Dark"],
-  read: ["Reading", "Warm page, larger words"],
-} as const;
+  device: [say`Same as my device`, say`Uses your phone's setting`],
+  sun: [say`Automatic`, say`Day until sunset, then night`],
+  day: [say`Day`, say`Light`],
+  night: [say`Night`, say`Dark`],
+  read: [say`Reading`, say`Warm page, larger words`],
+};
 export type Mode = keyof typeof MODES;
 export type Shown = "day" | "night" | "read";
 

@@ -5,8 +5,9 @@ import { date } from "../format";
 import { Link } from "../router";
 import { useApi } from "../state";
 import { Cover, Empty, EpisodeRow, Loading, Problem, Slide, useTitle } from "../ui";
+import { say } from "../say";
 
-const PARTS = { shows: "Shows", audiobooks: "Audiobooks", books: "Books", notes: "Notes", answers: "Questions" };
+const PARTS = { shows: say`Shows`, audiobooks: say`Audiobooks`, books: say`Books`, notes: say`Notes`, answers: say`Questions` };
 type Part = keyof typeof PARTS;
 const POSTS = { books: "pdf", notes: "note", answers: "answer" } as const;
 
@@ -19,9 +20,9 @@ export function LibraryTabs({ here }: { here: "mine" | "my-notes" | Part }) {
   const parts = (Object.keys(PARTS) as Part[]).filter((part) => part === here || (data && inPart(data, part).length > 0));
   if (parts.length === 0 && !brand.features.ownNotes) return null;
   return (
-    <Slide class="chips" role="navigation" label="Library">
-      <Link to="/library" class="chip" aria-current={here === "mine" ? "page" : undefined}>Yours</Link>
-      {brand.features.ownNotes && <Link to="/library/my-notes" class="chip" aria-current={here === "my-notes" ? "page" : undefined}>My notes</Link>}
+    <Slide class="chips" role="navigation" label={say`Library`}>
+      <Link to="/library" class="chip" aria-current={here === "mine" ? "page" : undefined}>{say`Yours`}</Link>
+      {brand.features.ownNotes && <Link to="/library/my-notes" class="chip" aria-current={here === "my-notes" ? "page" : undefined}>{say`My notes`}</Link>}
       {parts.map((part) => <Link key={part} to={`/library/${part}`} class="chip" aria-current={part === here ? "page" : undefined}>{PARTS[part]}</Link>)}
     </Slide>
   );
@@ -34,7 +35,7 @@ function Drawer({ show }: { show: Show }) {
   return (
     <details class="drawer" onToggle={(event) => { if (event.currentTarget.open) setOpen(true); }}>
       <summary><Cover src={show.coverUrl} title={show.title} /><span class="name">{show.title}</span></summary>
-      {error ? <Problem message={error} retry={reload} /> : !data ? <Loading /> : data.episodes.length === 0 ? <p class="meta">Nothing here yet.</p>
+      {error ? <Problem message={error} retry={reload} /> : !data ? <Loading /> : data.episodes.length === 0 ? <p class="meta">{say`Nothing here yet.`}</p>
         : <ul class="episodes">{data.episodes.map((episode) => <EpisodeRow key={episode.id} episode={episode} showName={false} />)}</ul>}
     </details>
   );
@@ -50,9 +51,9 @@ export function BrowsePage({ part }: { part: Part }) {
     <>
       <h1>{PARTS[part]}</h1>
       <LibraryTabs here={part} />
-      {things.length === 0 ? <Empty title="Nothing here yet">Look again soon.</Empty>
-        : part === "books" ? <ul class="shows books">{(things as Post[]).map((book) => <li key={book.id}><Link to={`/post/${book.id}`}><Cover src={book.coverUrl} title={book.title} class="page" /><span class="name">{book.title}</span></Link>{!book.isFree && <p class="meta">Members</p>}</li>)}</ul>
-        : part === "notes" || part === "answers" ? <ul class="episodes">{(things as Post[]).map((note) => <li class="episode" key={note.id}><div class="about"><Link to={`/post/${note.id}`} class="name">{note.title}</Link><p class="meta">{date(note.publishedAt!)}{!note.isFree && " · Members"}</p></div></li>)}</ul>
+      {things.length === 0 ? <Empty title={say`Nothing here yet`}>{say`Look again soon.`}</Empty>
+        : part === "books" ? <ul class="shows books">{(things as Post[]).map((book) => <li key={book.id}><Link to={`/post/${book.id}`}><Cover src={book.coverUrl} title={book.title} class="page" /><span class="name">{book.title}</span></Link>{!book.isFree && <p class="meta">{say`Members`}</p>}</li>)}</ul>
+        : part === "notes" || part === "answers" ? <ul class="episodes">{(things as Post[]).map((note) => <li class="episode" key={note.id}><div class="about"><Link to={`/post/${note.id}`} class="name">{note.title}</Link><p class="meta">{date(note.publishedAt!)}{!note.isFree && say` · Members`}</p></div></li>)}</ul>
         : (things as Show[]).map((show) => <Drawer key={show.id} show={show} />)}
     </>
   );

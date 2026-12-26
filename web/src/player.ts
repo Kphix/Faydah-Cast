@@ -4,6 +4,7 @@ import { cheer } from "./cheer";
 import { audioUrl, holdForRepeats, letGo, type Repeat } from "./repeat";
 import { goSignIn } from "./router";
 import { me, Store } from "./state";
+import { say } from "./say";
 
 export const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.75];
 export const BACK_SECONDS = 15;
@@ -251,7 +252,7 @@ audio.addEventListener("ended", () => {
 });
 audio.addEventListener("error", () => {
   if (!audio.getAttribute("src")) return;
-  update({ playing: false, waiting: false, error: navigator.onLine ? "This episode couldn't play. Tap play to try again." : "You're offline. Tap play when you're back." });
+  update({ playing: false, waiting: false, error: navigator.onLine ? say`This episode couldn't play. Tap play to try again.` : say`You're offline. Tap play when you're back.` });
 });
 addEventListener("pagehide", () => { if (!audio.paused) report(true); });
 

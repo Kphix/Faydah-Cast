@@ -1,3 +1,5 @@
+import { say } from "./say";
+
 /** What phones report as they turn. Only iPhones have the first field. */
 type Turn = DeviceOrientationEvent & { webkitCompassHeading?: number };
 type Asks = { requestPermission?: () => Promise<"granted" | "denied"> };
@@ -22,9 +24,9 @@ export async function northOffset(latitude: number, longitude: number): Promise<
 
 /** Call straight from a tap, because iPhones ask for permission. Returns a way to stop. */
 export async function startCompass(onHeading: (degrees: number) => void): Promise<() => void> {
-  if (!("DeviceOrientationEvent" in window)) throw new Error("This device has no compass a web app can use.");
+  if (!("DeviceOrientationEvent" in window)) throw new Error(say`This device has no compass a web app can use.`);
   const { requestPermission } = DeviceOrientationEvent as unknown as Asks;
-  if (requestPermission && (await requestPermission.call(DeviceOrientationEvent)) !== "granted") throw new Error("The compass wasn't allowed. Close the app fully, open it again and tap Allow.");
+  if (requestPermission && (await requestPermission.call(DeviceOrientationEvent)) !== "granted") throw new Error(say`The compass wasn't allowed. Close the app fully, open it again and tap Allow.`);
   const kind = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
   const turned = (event: Event) => {
     const degrees = heading(event as Turn);

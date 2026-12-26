@@ -1,5 +1,6 @@
 import { api } from "./api";
 import { wanted } from "./player";
+import { language } from "./say";
 import { me, refreshMe, Store } from "./state";
 
 const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -62,7 +63,7 @@ export async function refreshPhone(): Promise<void> {
 }
 
 export async function chooseKind(purpose: "episodes" | "news" | "offers", given: boolean): Promise<void> {
-  await api("/me/consents", { method: "PUT", body: { purpose, given } });
+  await api("/me/consents", { method: "PUT", body: { purpose, given, language } });
   await refreshMe();
 }
 

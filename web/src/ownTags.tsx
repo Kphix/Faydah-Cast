@@ -4,6 +4,7 @@ import type { OwnTag } from "../../shared/types";
 import { api } from "./api";
 import { me, Store } from "./state";
 import { Icon, Problem } from "./ui";
+import { say } from "./say";
 
 /** The listener's private tags on episodes and reflections. Nobody else can load them. */
 export const ownTags = new Store<OwnTag[]>([]);
@@ -44,16 +45,16 @@ export function OwnTags({ kind, id }: { kind: "episodes" | "reflections"; id: st
   return (
     <div class="own-tags">
       <div class="chips">
-        {here.map((each) => <button key={each} type="button" class="chip" aria-label={`Remove tag ${each}`} onClick={() => save(here.filter((other) => other !== each))}>{each}<Icon name="close" size={16} /></button>)}
-        {!adding && <button type="button" class="chip" onClick={() => setAdding(true)}><Icon name="tag" size={18} />Add a tag</button>}
+        {here.map((each) => <button key={each} type="button" class="chip" aria-label={say`Remove tag ${each}`} onClick={() => save(here.filter((other) => other !== each))}>{each}<Icon name="close" size={16} /></button>)}
+        {!adding && <button type="button" class="chip" onClick={() => setAdding(true)}><Icon name="tag" size={18} />{say`Add a tag`}</button>}
       </div>
       {adding && (
         <form class="inline" onSubmit={(event) => { event.preventDefault(); void add(name.trim()); }}>
-          <label>Your own tag<input required maxLength={30} value={name} onInput={(event) => setName(event.currentTarget.value)} /></label>
-          <button class="primary">Add</button>
-          <button type="button" class="quiet" onClick={() => { setAdding(false); setName(""); setError(null); }}>Cancel</button>
+          <label>{say`Your own tag`}<input required maxLength={30} value={name} onInput={(event) => setName(event.currentTarget.value)} /></label>
+          <button class="primary">{say`Add`}</button>
+          <button type="button" class="quiet" onClick={() => { setAdding(false); setName(""); setError(null); }}>{say`Cancel`}</button>
           {others.length > 0 && <div class="chips">{others.map((each) => <button key={each} type="button" class="chip" onClick={() => add(each)}>{each}</button>)}</div>}
-          <span class="meta">Only you can see your tags.</span>
+          <span class="meta">{say`Only you can see your tags.`}</span>
         </form>
       )}
       {error && <Problem message={error} />}

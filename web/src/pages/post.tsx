@@ -7,6 +7,7 @@ import { goSignIn, Link } from "../router";
 import { PostComments } from "../OwnComments";
 import { me, useApi } from "../state";
 import { Cover, Loading, Problem, useTitle } from "../ui";
+import { say } from "../say";
 
 /** Reads a PDF inside the app, because phones can't show one in a page by themselves. */
 function Reader({ url, title }: { url: string; title: string }) {
@@ -16,7 +17,7 @@ function Reader({ url, title }: { url: string; title: string }) {
   const frame = useRef<HTMLDivElement>(null);
   const failed = (problem: unknown) => {
     console.warn("PDF not shown:", problem);
-    setError("This PDF couldn't be shown here. You can download it instead.");
+    setError(say`This PDF couldn't be shown here. You can download it instead.`);
   };
   useEffect(() => {
     let opened: Pdf | null = null;
@@ -40,9 +41,9 @@ function Reader({ url, title }: { url: string; title: string }) {
   if (error) return <Problem message={error} />;
   const turn = (by: number) => { setPage(page + by); frame.current?.scrollIntoView(); };
   const buttons = pdf && pdf.numPages > 1 && (
-    <div class="pages"><button class="quiet" disabled={page === 1} onClick={() => turn(-1)}>Previous</button><span role="status">Page {page} of {pdf.numPages}</span><button class="quiet" disabled={page === pdf.numPages} onClick={() => turn(1)}>Next</button></div>
+    <div class="pages"><button class="quiet" disabled={page === 1} onClick={() => turn(-1)}>{say`Previous`}</button><span role="status">{say`Page ${page} of ${pdf.numPages}`}</span><button class="quiet" disabled={page === pdf.numPages} onClick={() => turn(1)}>{say`Next`}</button></div>
   );
-  return <section aria-label="Reader">{!pdf && <Loading />}<div class="paper" ref={frame} role="img" aria-label={`${title}, page ${page}`} />{buttons}</section>;
+  return <section aria-label={say`Reader`}>{!pdf && <Loading />}<div class="paper" ref={frame} role="img" aria-label={say`${title}, page ${page}`} />{buttons}</section>;
 }
 
 export function PostPage({ id }: { id: string }) {
@@ -57,22 +58,22 @@ export function PostPage({ id }: { id: string }) {
     <article class="narrow">
       <header class="masthead">
         {post.kind === "pdf" && <Cover src={post.coverUrl} title={post.title} class="page" />}
-        <div><h1 dir="auto">{post.title}</h1><p class="meta">{post.publishedAt === null ? "Draft" : date(post.publishedAt)}{!post.isFree && " · Members"}</p></div>
+        <div><h1 dir="auto">{post.title}</h1><p class="meta">{post.publishedAt === null ? say`Draft` : date(post.publishedAt)}{!post.isFree && say` · Members`}</p></div>
       </header>
       {post.body && <p class="prose words" dir="auto">{post.body}</p>}
-      {post.locked === "signIn" && <><p>Sign in with your email to open this.</p><div class="actions"><button class="primary" onClick={goSignIn}>Sign in</button></div></>}
-      {post.locked === "members" && <p>This is for members.</p>}
+      {post.locked === "signIn" && <><p>{say`Sign in with your email to open this.`}</p><div class="actions"><button class="primary" onClick={goSignIn}>{say`Sign in`}</button></div></>}
+      {post.locked === "members" && <p>{say`This is for members.`}</p>}
       {post.kind === "pdf" && !post.locked && (
         <>
           <div class="actions">
-            {!reading && <button class="primary" onClick={() => setReading(true)}>Read</button>}
-            <a class="quiet" href={`${file}?download`} download>Download</a>
+            {!reading && <button class="primary" onClick={() => setReading(true)}>{say`Read`}</button>}
+            <a class="quiet" href={`${file}?download`} download>{say`Download`}</a>
           </div>
           {reading && <Reader url={file} title={post.title} />}
         </>
       )}
       {who?.ready && !post.locked && post.publishedAt !== null && brand.features.ownNotes && <PostComments id={id} />}
-      <p><Link to="/updates">What's new</Link></p>
+      <p><Link to="/updates">{say`What's new`}</Link></p>
     </article>
   );
 }

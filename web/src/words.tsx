@@ -6,6 +6,7 @@ import { clock } from "./format";
 import { heardUntil, player, seek } from "./player";
 import { Store, useApi } from "./state";
 import { Icon, Problem } from "./ui";
+import { say } from "./say";
 
 const showing = new Store(localStorage.getItem("captions") !== "off");
 const startOf = (line: Line) => line[0]![1];
@@ -42,7 +43,7 @@ function useSpoken(lines: Line[]): { line: number; word: number } {
 export function CaptionsButton() {
   const on = showing.use();
   return (
-    <button class="quiet" aria-pressed={on} onClick={() => { showing.set(!on); localStorage.setItem("captions", on ? "off" : "on"); }}><Icon name="captions" size={20} />Captions</button>
+    <button class="quiet" aria-pressed={on} onClick={() => { showing.set(!on); localStorage.setItem("captions", on ? "off" : "on"); }}><Icon name="captions" size={20} />{say`Captions`}</button>
   );
 }
 
@@ -72,8 +73,8 @@ export function Transcript({ lines }: { lines: Line[] }) {
   }, [at.line, follows, wanted]);
   return (
     <section class="transcript">
-      <label>Search the words<input type="search" value={search} onInput={(event) => setSearch(event.currentTarget.value)} /></label>
-      {wanted && <p class="meta" role="status">{found.length === 0 ? "Nobody says that in this episode." : `${found.length} ${found.length === 1 ? "line" : "lines"}`}</p>}
+      <label>{say`Search the words`}<input type="search" value={search} onInput={(event) => setSearch(event.currentTarget.value)} /></label>
+      {wanted && <p class="meta" role="status">{found.length === 0 ? say`Nobody says that in this episode.` : found.length === 1 ? say`1 line` : say`${found.length} lines`}</p>}
       <ol ref={list} onWheel={() => setFollows(false)} onTouchMove={() => setFollows(false)}>
         {found.map(({ line, i }) => (
           <li key={i} aria-current={i === at.line ? "true" : undefined}>
@@ -81,7 +82,7 @@ export function Transcript({ lines }: { lines: Line[] }) {
           </li>
         ))}
       </ol>
-      {!follows && !wanted && <button class="quiet" onClick={() => setFollows(true)}>Follow along</button>}
+      {!follows && !wanted && <button class="quiet" onClick={() => setFollows(true)}>{say`Follow along`}</button>}
     </section>
   );
 }
@@ -92,7 +93,7 @@ export function ReadWords({ episode, onPlay }: { episode: Episode; onPlay: (seco
   const { data, error, reload } = useApi<{ lines: Line[] }>(open ? `/episodes/${episode.id}/words?v=${episode.audioVersion}` : null);
   return (
     <details class="drawer" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary><span class="about"><strong>Transcript</strong><span class="meta">Read the words, or tap a line to hear it</span></span></summary>
+      <summary><span class="about"><strong>{say`Transcript`}</strong><span class="meta">{say`Read the words, or tap a line to hear it`}</span></span></summary>
       <div class="inside transcript whole">
         {error && <Problem message={error} retry={reload} />}
         <ol>{data?.lines.map((line, i) => <li key={i}><button dir="auto" onClick={() => onPlay(startOf(line) / 1000)}><span class="meta">{clock(startOf(line) / 1000)}</span><span class={isArabic(line) ? "arabic" : undefined}>{lineText(line)}</span></button></li>)}</ol>

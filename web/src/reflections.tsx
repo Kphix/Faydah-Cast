@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { brand } from "../../brand/brand";
-import { upgrade } from "../../brand/upgrade";
+import { upgrade } from "./wording";
 import { fold, searchWords } from "../../shared/fold";
 import type { Episode, Reflection, Reflections } from "../../shared/types";
 import { type Line, lineText, reached } from "../../shared/words";
@@ -13,6 +13,7 @@ import { play, player, seek } from "./player";
 import { Link } from "./router";
 import { me, Store } from "./state";
 import { Cover, Empty, Icon, Loading, Problem, useTitle } from "./ui";
+import { say } from "./say";
 
 /** Null until loaded. Only the listener who wrote them can ever load them. */
 export const reflections = new Store<Reflections | null>(null);
@@ -35,20 +36,20 @@ export function Note({ item, about, onPlay, onDone, startOpen = false, spoken = 
   };
   return (
     <li class="note">
-      <button class="moment" aria-label={`Play from ${clock(item.positionMs / 1000)}`} onClick={onPlay}><Icon name="play" size={16} />{clock(item.positionMs / 1000)}</button>
+      <button class="moment" aria-label={say`Play from ${clock(item.positionMs / 1000)}`} onClick={onPlay}><Icon name="play" size={16} />{clock(item.positionMs / 1000)}</button>
       <div class="about">
         {about && <p class="meta">{about}</p>}
-        {draft === null ? <p class="prose">{item.message || <span class="meta">No words yet</span>}</p> : (
-          <label>Your reflection<textarea rows={3} maxLength={5000} value={draft} onInput={(event) => setDraft(event.currentTarget.value)} /></label>
+        {draft === null ? <p class="prose">{item.message || <span class="meta">{say`No words yet`}</span>}</p> : (
+          <label>{say`Your reflection`}<textarea rows={3} maxLength={5000} value={draft} onInput={(event) => setDraft(event.currentTarget.value)} /></label>
         )}
-        {draft !== null && spoken && !draft.includes(spoken) && <button class="quiet" onClick={() => setDraft(`“${spoken}”\n${draft}`)}>Quote what was said</button>}
+        {draft !== null && spoken && !draft.includes(spoken) && <button class="quiet" onClick={() => setDraft(`“${spoken}”\n${draft}`)}>{say`Quote what was said`}</button>}
         <div class="actions">
-          {draft === null ? <button class="quiet" onClick={() => setDraft(item.message)}>{item.message ? "Edit" : "Write"}</button> : (
-            <><button class="primary" onClick={() => run(() => api(`/reflections/${item.id}`, { method: "PUT", body: { message: draft } }))}>Save</button><button class="quiet" onClick={() => { setDraft(null); onDone?.(); }}>Later</button></>
+          {draft === null ? <button class="quiet" onClick={() => setDraft(item.message)}>{item.message ? say`Edit` : say`Write`}</button> : (
+            <><button class="primary" onClick={() => run(() => api(`/reflections/${item.id}`, { method: "PUT", body: { message: draft } }))}>{say`Save`}</button><button class="quiet" onClick={() => { setDraft(null); onDone?.(); }}>{say`Later`}</button></>
           )}
           {draft === null && (removing
-            ? <><button class="quiet danger" onClick={() => run(() => api(`/reflections/${item.id}`, { method: "DELETE" }))}>Delete for good</button><button class="quiet" onClick={() => setRemoving(false)}>Keep</button></>
-            : <button class="quiet" onClick={() => setRemoving(true)}>Delete</button>)}
+            ? <><button class="quiet danger" onClick={() => run(() => api(`/reflections/${item.id}`, { method: "DELETE" }))}>{say`Delete for good`}</button><button class="quiet" onClick={() => setRemoving(false)}>{say`Keep`}</button></>
+            : <button class="quiet" onClick={() => setRemoving(true)}>{say`Delete`}</button>)}
         </div>
         {draft === null && <OwnTags kind="reflections" id={item.id} />}
         {error && <Problem message={error} />}
@@ -81,12 +82,12 @@ export function PlayerReflections({ episode, lines }: { episode: Episode; lines:
   return (
     <section class="player-notes">
       <div class="actions">
-        {mine.limit !== 0 && <button class="quiet" onClick={add}><Icon name="bookmark" size={20} />Reflect</button>}
+        {mine.limit !== 0 && <button class="quiet" onClick={add}><Icon name="bookmark" size={20} />{say`Reflect`}</button>}
         {here.length > 0 && (
           <button class="fold" aria-expanded={open} onClick={() => setOpen(!open)}>{here.length} {here.length === 1 ? "reflection" : "reflections"}<Icon name="down" size={18} /></button>
         )}
       </div>
-      {left !== null && left > 0 && left <= 3 && <p class="meta">{left} free {left === 1 ? "reflection" : "reflections"} left</p>}
+      {left !== null && left > 0 && left <= 3 && <p class="meta">{left === 1 ? say`1 free reflection left` : say`${left} free reflections left`}</p>}
       {full && <div class="problem calm" role="status"><p><strong>{full.headline}</strong></p><p>{full.body}</p></div>}
       {error && <Problem message={error} />}
       <ul>{(open ? here : here.filter((item) => item.id === fresh)).map((item) => <Note key={item.id} item={item} spoken={lineText(lines[reached(lines, (line) => line[0]![1], item.positionMs)] ?? [])} startOpen={item.id === fresh} onDone={() => setFresh(null)} onPlay={() => seek(item.positionMs / 1000)} />)}</ul>
@@ -105,7 +106,7 @@ function download(items: Reflection[]) {
 }
 
 export function ReflectionsPage() {
-  useTitle("Your reflections");
+  useTitle(say`Your reflections`);
   const mine = reflections.use();
   const tags = ownTags.use();
   const [search, setSearch] = useState("");
@@ -124,14 +125,14 @@ export function ReflectionsPage() {
   return (
     <>
       <HomeTabs here="/reflections" />
-      <header class="split"><h1>Your reflections</h1>{mine.items.length > 0 && <button class="quiet" onClick={() => download(mine.items)}>Download all</button>}</header>
+      <header class="split"><h1>{say`Your reflections`}</h1>{mine.items.length > 0 && <button class="quiet" onClick={() => download(mine.items)}>{say`Download all`}</button>}</header>
       {mine.items.length > 0 && <LookSuggestion reflecting />}
-      <p class="meta">Only you see these in {brand.name}. They aren't shown to the publisher.</p>
-      {mine.items.length === 0 ? <Empty title="No reflections yet">Open the player and tap Reflect.</Empty> : (
+      <p class="meta">{say`Only you see these in ${brand.name}. They aren't shown to the publisher.`}</p>
+      {mine.items.length === 0 ? <Empty title={say`No reflections yet`}>{say`Open the player and tap Reflect.`}</Empty> : (
         <>
-          <label>Search your reflections<input type="search" value={search} onInput={(event) => setSearch(event.currentTarget.value)} /></label>
+          <label>{say`Search your reflections`}<input type="search" value={search} onInput={(event) => setSearch(event.currentTarget.value)} /></label>
           {error && <Problem message={error} />}
-          {found.length === 0 && <p role="status">Nothing matches that.</p>}
+          {found.length === 0 && <p role="status">{say`Nothing matches that.`}</p>}
           {[...episodes.values()].map((items) => {
             const { episodeId, episodeTitle, showTitle, coverUrl } = items[0]!;
             return (

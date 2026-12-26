@@ -10,6 +10,7 @@ import { date, length } from "./format";
 import { play, player, progress, toggle } from "./player";
 import { Moon } from "./Moon";
 import { Link } from "./router";
+import { say } from "./say";
 
 const ICONS = {
   play: "M7 4.5v15l12.5-7.5z",
@@ -77,12 +78,12 @@ export function Problem({ message, retry }: { message: string; retry?: () => voi
   return (
     <div class="problem" role="alert">
       <p>{message}</p>
-      {retry && <button class="quiet" onClick={retry}>Try again</button>}
+      {retry && <button class="quiet" onClick={retry}>{say`Try again`}</button>}
     </div>
   );
 }
 
-export const Loading = () => <div class="loading" role="status"><span>Loading</span></div>;
+export const Loading = () => <div class="loading" role="status"><span>{say`Loading`}</span></div>;
 
 export function Empty({ title, children }: { title: string; children: ComponentChildren }) {
   return <div class="empty"><h2>{title}</h2><p>{children}</p></div>;
@@ -92,7 +93,7 @@ export function PlayButton({ episode, large = false, repeat }: { episode: Episod
   const state = player.use();
   const current = state.episode?.id === episode.id;
   const playing = current && state.playing;
-  const label = playing ? "Pause" : "Play";
+  const label = playing ? say`Pause` : say`Play`;
   return (
     <button class={large ? "primary" : "round"} aria-label={large ? undefined : `${label} ${episode.title}`} onClick={() => (current && (playing || repeat === undefined) ? toggle() : void play(episode, { repeat }))}>
       <Icon name={playing ? "pause" : "play"} />
@@ -102,9 +103,9 @@ export function PlayButton({ episode, large = false, repeat }: { episode: Episod
 }
 
 function place(episode: Episode, at: Progress | undefined): string {
-  if (episode.isInvocation) return length(episode.durationMs) + (episode.usualTimes ? ` · ${episode.usualTimes} times` : "");
-  if (at?.finished) return "Played";
-  if (at && at.positionMs > 5000) return `${length(episode.durationMs - at.positionMs)} left`;
+  if (episode.isInvocation) return length(episode.durationMs) + (episode.usualTimes ? say` · ${episode.usualTimes} times` : "");
+  if (at?.finished) return say`Played`;
+  if (at && at.positionMs > 5000) return say`${length(episode.durationMs - at.positionMs)} left`;
   return length(episode.durationMs);
 }
 
@@ -137,7 +138,7 @@ export function EpisodeCard({ episode }: { episode: Episode }) {
     <li class="card" data-fx={episode.isFree ? undefined : "dust"}>
       <div class="picture"><Cover src={episode.coverUrl} title={episode.showTitle} isDunes={!episode.isFree} /><PlayButton episode={episode} /></div>
       <Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link>
-      <p class="meta">{place(episode, at)}{!episode.isFree && " · Members"}</p>
+      <p class="meta">{place(episode, at)}{!episode.isFree && say` · Members`}</p>
     </li>
   );
 }
@@ -163,7 +164,7 @@ export function EpisodeRow({ episode, showName = true, picture = showName, rank,
       {picture && <Cover src={episode.coverUrl} title={episode.showTitle} isDunes={!episode.isFree} />}
       <div class="about">
         <Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link>
-        <p class="meta">{showName ? `${episode.showTitle} · ` : episode.isInvocation ? "" : `${date(episode.publishAt)} · `}{place(episode, at)}{!episode.isFree && " · Members"}</p>
+        <p class="meta">{showName ? `${episode.showTitle} · ` : episode.isInvocation ? "" : `${date(episode.publishAt)} · `}{place(episode, at)}{!episode.isFree && say` · Members`}</p>
         {part > 0.01 && <div class="bar"><span style={{ width: `${part * 100}%` }} /></div>}
       </div>
       <PlayButton episode={episode} repeat={repeat} />

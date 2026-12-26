@@ -3,6 +3,7 @@ import { api } from "./api";
 import { goSignIn } from "./router";
 import { me, Store } from "./state";
 import { Icon } from "./ui";
+import { say } from "./say";
 
 const EMPTY: Library = { history: [], favourites: [], saved: [], reminders: [], recommended: [], opened: [] };
 
@@ -14,8 +15,8 @@ export async function refreshLibrary(): Promise<void> {
 }
 
 const MARKS = {
-  favourites: { icon: "heart", off: "Favourite", on: "Favourited" },
-  saved: { icon: "bookmark", off: "Save for later", on: "Saved for later" },
+  favourites: { icon: "heart", off: say`Favourite`, on: say`Favourited` },
+  saved: { icon: "bookmark", off: say`Save for later`, on: say`Saved for later` },
 } as const;
 
 export function MarkButton({ list, episode, iconOnly = false, onProblem }: { list: keyof typeof MARKS; episode: Episode; iconOnly?: boolean; onProblem?: (message: string | null) => void }) {

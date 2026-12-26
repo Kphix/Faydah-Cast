@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { arabic } from "../../brand/arabic";
 import { EMAIL_CONSENT, EPISODES_CONSENT, NEWS_CONSENT, NOTICE_VERSION, NOTIFICATIONS_ASK, OFFERS_CONSENT, TARGETING_CONSENT } from "../../brand/wording";
 import { brand } from "../../brand/brand";
 import type { Achievements, Goal, Me } from "../../shared/types";
@@ -16,10 +17,15 @@ const MAX_GOAL = 120;
 const MAX_GOALS = 5;
 
 type Purpose = "email" | "targeting" | "episodes" | "news" | "offers";
-const WORDING: Record<Purpose, string> = { email: EMAIL_CONSENT, targeting: TARGETING_CONSENT,
+const inEnglish = (text: string) => text;
+const inArabic = (text: string) => String(arabic[text] ?? text);
+/** What someone read when they chose, in the language they read it in. */
+const wording = (say: (text: string) => string): Record<Purpose, string> => ({ email: say(EMAIL_CONSENT), targeting: say(TARGETING_CONSENT),
   // For these, what they read before turning notifications on is part of what they agreed to.
-  episodes: `${NOTIFICATIONS_ASK} ${EPISODES_CONSENT}.`, news: `${NOTIFICATIONS_ASK} ${NEWS_CONSENT}.`, offers: `Send me notifications: ${OFFERS_CONSENT}.`,
-};
+  episodes: `${say(NOTIFICATIONS_ASK)} ${say(EPISODES_CONSENT)}.`, news: `${say(NOTIFICATIONS_ASK)} ${say(NEWS_CONSENT)}.`,
+  offers: say("Send me notifications: {0}.").replace("{0}", say(OFFERS_CONSENT)),
+});
+const WORDING = { en: wording(inEnglish), ar: wording(inArabic) };
 
 async function consents(c: AppContext, userId: string): Promise<Record<Purpose, boolean>> {
   const { results } = await c.env.MAIN_DB.prepare(
@@ -30,9 +36,9 @@ async function consents(c: AppContext, userId: string): Promise<Record<Purpose, 
   return { email: given("email"), targeting: given("targeting"), episodes: given("episodes"), news: given("news"), offers: given("offers") };
 }
 
-function recordConsent(c: AppContext, userId: string, purpose: Purpose, given: boolean) {
+function recordConsent(c: AppContext, userId: string, purpose: Purpose, given: boolean, language: unknown) {
   return c.env.MAIN_DB.prepare("INSERT INTO marketing_consents (user_id, purpose, given, wording, created_at) VALUES (?, ?, ?, ?, ?)")
-    .bind(userId, purpose, given ? 1 : 0, WORDING[purpose], Date.now());
+    .bind(userId, purpose, given ? 1 : 0, WORDING[language === "ar" ? "ar" : "en"][purpose], Date.now());
 }
 
 function yesOrNo(value: unknown): boolean {
@@ -73,8 +79,8 @@ export const account = new Hono<AppEnv>()
       c.env.MAIN_DB.prepare(
         "INSERT INTO profiles (user_id, display_name, signup_source, notice_version, notice_accepted_at, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
       ).bind(listener.id, text(body.name, "Name", MAX_NAME, false) || null, text(body.source, "Source", 200, false) || null, NOTICE_VERSION, now, now, now),
-      recordConsent(c, listener.id, "email", email),
-      recordConsent(c, listener.id, "targeting", targeting),
+      recordConsent(c, listener.id, "email", email, body.language),
+      recordConsent(c, listener.id, "targeting", targeting, body.language),
       ...(listener.isAdmin ? [] : [welcomeThem(c.env.MAIN_DB, listener.id, now)]),
     ]);
     return c.json({ ok: true });
@@ -82,11 +88,11 @@ export const account = new Hono<AppEnv>()
   .put("/me/consents", async (c) => {
     const listener = signedIn(c);
     const body = await readJson(c);
-    const purpose = (Object.keys(WORDING) as Purpose[]).find((one) => one === body.purpose);
+    const purpose = (Object.keys(WORDING.en) as Purpose[]).find((one) => one === body.purpose);
     if (!purpose || (purpose === "targeting" && !brand.features.targeting)) fail(400, "That request was not understood.");
     const given = yesOrNo(body.given);
     await c.env.MAIN_DB.batch([
-      recordConsent(c, listener.id, purpose, given),
+      recordConsent(c, listener.id, purpose, given, body.language),
       ...(given ? [] : [stopWaiting(c.env.MAIN_DB, listener.id, purpose)]),
     ]);
     return c.json({ ok: true });
