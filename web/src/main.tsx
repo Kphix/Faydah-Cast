@@ -57,6 +57,7 @@ import { SearchPage } from "./pages/search";
 import { startLook } from "./look";
 import { LookPage } from "./LookPanel";
 import { PlayerBar } from "./PlayerBar";
+import { ArrangePage } from "./pages/arrange";
 import { ReflectionsPage, refreshReflections } from "./reflections";
 import { Back, go, Link, path } from "./router";
 import { me, refreshMe } from "./state";
@@ -85,6 +86,7 @@ const PAGES: PageEntry[] = [
   [/^\/updates$/, "listener", () => <UpdatesPage />],
   [/^\/post\/([\w-]+)$/, "anyone", (id) => <PostPage key={id} id={id} />],
   [/^\/account$/, "listener", () => <Account />],
+  [/^\/arrange$/, "listener", () => <ArrangePage />],
   [/^\/notifications$/, "listener", () => <NotificationsPage />],
   [/^\/messages$/, "listener", () => <MessagesPage />],
   [/^\/reflections$/, "listener", () => <ReflectionsPage />],

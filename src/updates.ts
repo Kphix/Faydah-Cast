@@ -2,7 +2,7 @@ import { brand } from "../brand/brand";
 import type { Post, Update } from "../shared/types";
 import { AGREED, wakingTime } from "./announcements";
 import type { Bindings, Listener } from "./env";
-import { IS_LIVE } from "./episodes";
+import { IS_LIVE, isFreeNow } from "./episodes";
 import { type Phone, sendTo } from "./push";
 import { DAY_MS } from "./util";
 
@@ -19,15 +19,15 @@ export const toPost = (row: PostRow): Post => ({
 });
 
 /** Everything new to a listener: live episodes and what the owner has shared. Takes the current time twice. */
-const NEWS = `SELECT 'episode' AS kind, e.id, e.title, s.title AS detail, e.is_free, e.publish_at AS at FROM episodes e JOIN shows s ON s.id = e.show_id WHERE ${IS_LIVE}
-  UNION ALL SELECT kind, id, title, '', is_free, published_at FROM posts WHERE published_at <= ?`;
+const NEWS = `SELECT 'episode' AS kind, e.id, e.title, s.title AS detail, e.is_free, e.paid_from, e.publish_at AS at FROM episodes e JOIN shows s ON s.id = e.show_id WHERE ${IS_LIVE}
+  UNION ALL SELECT kind, id, title, '', is_free, NULL, published_at FROM posts WHERE published_at <= ?`;
 
 export async function listUpdates(env: Bindings, listener: Listener): Promise<Update[]> {
   const now = Date.now();
   const { results } = await env.MAIN_DB.prepare(
     `SELECT n.*, n.at > (SELECT COALESCE(updates_seen_at, created_at) FROM profiles WHERE user_id = ?) AS unread FROM (${NEWS}) n ORDER BY n.at DESC LIMIT ${SHOWN}`,
-  ).bind(listener.id, now, now).all<{ kind: Update["kind"]; id: string; title: string; detail: string; is_free: number; at: number; unread: number }>();
-  return results.map((row) => ({ kind: row.kind, id: row.id, title: row.title, detail: row.detail, isFree: row.is_free === 1, at: row.at, unread: row.unread === 1 }));
+  ).bind(listener.id, now, now).all<{ kind: Update["kind"]; id: string; title: string; detail: string; is_free: number; paid_from: number | null; at: number; unread: number }>();
+  return results.map((row) => ({ kind: row.kind, id: row.id, title: row.title, detail: row.detail, isFree: isFreeNow(row), at: row.at, unread: row.unread === 1 }));
 }
 
 /** How many of those they haven't looked at. Someone new starts from none. */

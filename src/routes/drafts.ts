@@ -15,7 +15,7 @@ interface Row { has_words: number; is_free: number; now_title: string; used: num
 
 async function find(c: AppContext): Promise<Row> {
   const row = await c.env.MAIN_DB.prepare(
-    `SELECT EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.draft_key IS NOT NULL) AS has_words, e.is_free, e.title AS now_title, ${DRAFT_USED} AS used,
+    `SELECT EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.draft_key IS NOT NULL) AS has_words, e.is_free = 1 AND e.paid_from IS NULL AS is_free, e.title AS now_title, ${DRAFT_USED} AS used,
        d.status, d.problem, d.title, d.summary, d.description, d.hashtags
      FROM episodes e LEFT JOIN drafts d ON d.episode_id = e.id WHERE e.id = ?`,
   ).bind(c.req.param("id")).first<Row>();

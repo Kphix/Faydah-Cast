@@ -596,6 +596,25 @@ export const arabic: Record<string, string | Counted> = {
   "We can't send more codes today. Please try again tomorrow.": "لا يمكننا إرسال المزيد من الرموز اليوم. حاول غدًا.",
   "Enter a full email address.": "أدخل عنوان بريد إلكتروني كاملًا.",
 
+  // Mood buttons, and arranging the home page
+  "Grateful": "ممتن",
+  "Tired": "متعب",
+  "Need calm": "أحتاج إلى السكينة",
+  "Ready to learn": "مستعد للتعلم",
+  "How you are doing": "كيف حالك",
+  "Chosen because you said: {0}": "اخترناها لأنك قلت: {0}",
+  "Arrange this page": "رتّب هذه الصفحة",
+  "Your home page": "صفحتك الرئيسية",
+  "Choose what comes first, and what to hide": "اختر ما يظهر أولًا وما تخفيه",
+  "Move what you use most to the top, and hide what you don't need. A part with nothing in it stays out of the way by itself.": "انقل ما تستخدمه أكثر إلى الأعلى، وأخفِ ما لا تحتاج إليه. والقسم الفارغ لا يظهر أصلًا.",
+  "Show": "إظهار",
+  "Show {0}": "إظهار {0}",
+  "Hide {0}": "إخفاء {0}",
+  "Move {0} up": "نقل {0} إلى الأعلى",
+  "Move {0} down": "نقل {0} إلى الأسفل",
+  "Put it back as it was": "أعدها كما كانت",
+  "Free until {0}. After that, it's for members.": "مجانية حتى {0}، وبعد ذلك تصبح للأعضاء.",
+
   // The upgrade invitation's buttons
   "See membership": "تعرّف على العضوية",
 
@@ -693,6 +712,10 @@ export const share = {
 
 /** The upgrade invitation. Like the English in upgrade.ts, everything in it must be true. */
 export const upgrade = {
+  becomingPaid: (title: string, lastDay: string) => ({
+    headline: `هذه الحلقة مجانية حتى ${lastDay}`,
+    body: `بعد ذلك تصبح «${title}» للأعضاء. استمع إليها الآن، أو انضم واحتفظ بها في مكتبتك.`,
+  }),
   newEpisodes: (titles: string[]) => ({
     headline: "جديد هذا الأسبوع، وفي انتظارك",
     body: `صدر الآن للأعضاء: ${titles.slice(0, 2).map((title) => `«${title}»`).join(" و")}. انضم لتستمع هذا الأسبوع.`,

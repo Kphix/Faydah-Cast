@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 import { brand } from "../../brand/brand";
-import type { Library, LibraryItem, Progress } from "../../shared/types";
+import { moods } from "../../brand/moods";
+import type { Library, LibraryItem, MoodEpisodes, Progress } from "../../shared/types";
 import { heardAs, mustBeOpen, OPENED, openedValues } from "../access";
 import { readyListener } from "../auth";
 import type { AppContext, AppEnv } from "../env";
-import { EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
+import { EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, FOR_MEMBERS, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
 import { listReminders } from "../reminders";
 import { recommended } from "../suggest";
 import { fail, readJson, uuid, whole } from "../util";
@@ -16,6 +17,7 @@ const MARKS = { saved: "saved_episodes", favourites: "favourite_episodes" };
 const MAX_SPEED = 2;
 /** An episode counts as finished this close to its end, so nobody has to sit through the outro. */
 const END_FRACTION = 0.95;
+const MOOD_SHOWN = 6;
 const MAX_EPISODE_MS = 24 * 3_600_000;
 
 interface ProgressRow { episode_id: string; position_ms: number; finished: number }
@@ -92,6 +94,24 @@ export const listening = new Hono<AppEnv>()
       .bind(listener.id).all<ProgressRow>();
     return c.json(Object.fromEntries(results.map((row) => [row.episode_id, toProgress(row)])));
   })
+  /**
+   * Episodes for each mood the owner marked some for, unheard ones first. All moods come together,
+   * so what someone taps stays on their phone.
+   */
+  .get("/moods", async (c) => {
+    const listener = readyListener(c);
+    const [{ results }, { results: played }] = await Promise.all([
+      c.env.MAIN_DB.prepare(`SELECT m.mood, ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} JOIN episode_moods m ON m.episode_id = e.id WHERE ${IS_LIVE} ORDER BY e.publish_at DESC LIMIT 400`)
+        .bind(Date.now()).all<EpisodeRow & { mood: string }>(),
+      c.env.LISTENING_DB.prepare("SELECT episode_id FROM playback_progress WHERE user_id = ? ORDER BY updated_at DESC LIMIT 500").bind(listener.id).all<{ episode_id: string }>(),
+    ]);
+    const heard = new Set(played.map((row) => row.episode_id));
+    return c.json(moods.flatMap(({ id }): MoodEpisodes[] => {
+      const suits = results.filter((row) => row.mood === id);
+      const episodes = [...suits.filter((row) => !heard.has(row.id)), ...suits.filter((row) => heard.has(row.id))].slice(0, MOOD_SHOWN).map(toEpisode);
+      return episodes.length > 0 ? [{ id, episodes }] : [];
+    }));
+  })
   .get("/library", async (c) => {
     const listener = readyListener(c);
     const marked = (table: string) => c.env.MAIN_DB.prepare(`SELECT episode_id FROM ${table} WHERE user_id = ? ORDER BY created_at DESC LIMIT 90`)
@@ -110,8 +130,8 @@ export const listening = new Hono<AppEnv>()
       withProgress(c, listener.id, savedIds),
       withProgress(c, listener.id, favouriteIds),
       brand.features.recommended ? recommended(c.env, listener.id, playedIds, favouriteIds) : [],
-      c.env.MAIN_DB.prepare(`SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.is_free = 0 AND e.id IN (${OPENED}) ORDER BY e.publish_at DESC LIMIT 200`)
-        .bind(now, ...openedValues(listener, now)).all<EpisodeRow>().then(({ results }) => results.map(toEpisode)),
+      c.env.MAIN_DB.prepare(`SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND ${FOR_MEMBERS} AND e.id IN (${OPENED}) ORDER BY e.publish_at DESC LIMIT 200`)
+        .bind(now, now, ...openedValues(listener, now)).all<EpisodeRow>().then(({ results }) => results.map(toEpisode)),
     ]);
     const library: Library = { history, saved, favourites, reminders, recommended: suggested, opened };
     return c.json(library);

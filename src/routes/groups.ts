@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { EpisodeChoice, EpisodeGroup, Segment, Tag } from "../../shared/types";
 import { idList, lastDay, readOpens, setOpens } from "../access";
 import { adminOnly } from "../auth";
+import { isFreeNow } from "../episodes";
 import type { AppContext, AppEnv } from "../env";
 import { accountIds, matching, readFilter } from "../people";
 import { fail, readJson, text, uuid } from "../util";
@@ -29,9 +30,9 @@ const remove = (table: Table, what: string) => async (c: AppContext) => {
 /** Tags, segments and episode groups. All of it is only for the owner. */
 export const groups = new Hono<AppEnv>()
   .get("/admin/episode-choices", adminOnly, async (c) => {
-    const { results } = await c.env.MAIN_DB.prepare("SELECT e.id, e.title AS name, s.title AS showTitle, e.is_free FROM episodes e JOIN shows s ON s.id = e.show_id ORDER BY s.title, e.created_at DESC")
-      .all<{ id: string; name: string; showTitle: string; is_free: number }>();
-    return c.json(results.map(({ is_free, ...row }): EpisodeChoice => ({ ...row, isFree: is_free === 1 })));
+    const { results } = await c.env.MAIN_DB.prepare("SELECT e.id, e.title AS name, s.title AS showTitle, e.is_free, e.paid_from FROM episodes e JOIN shows s ON s.id = e.show_id ORDER BY s.title, e.created_at DESC")
+      .all<{ id: string; name: string; showTitle: string; is_free: number; paid_from: number | null }>();
+    return c.json(results.map(({ is_free, paid_from, ...row }): EpisodeChoice => ({ ...row, isFree: isFreeNow({ is_free, paid_from }) })));
   })
   .get("/admin/episode-groups", adminOnly, async (c) => {
     const { results } = await c.env.MAIN_DB.prepare("SELECT id, name, (SELECT json_group_array(episode_id) FROM group_episodes WHERE group_id = g.id) AS episodes FROM episode_groups g ORDER BY name").all<{ id: string; name: string; episodes: string }>();

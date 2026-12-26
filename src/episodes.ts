@@ -13,6 +13,7 @@ export interface EpisodeRow {
   summary: string;
   publish_at: number;
   is_free: number;
+  paid_from: number | null;
   duration_ms: number;
   audio_file_id: string;
   is_invocations: number;
@@ -22,7 +23,7 @@ export interface EpisodeRow {
 }
 
 export const EPISODE_COLUMNS = `e.id, e.show_id, s.title AS show_title, s.cover_key, e.picture_key, e.title, e.number,
-  e.description, e.summary, e.publish_at, e.is_free, a.duration_ms, e.audio_file_id, s.is_invocations, e.usual_times,
+  e.description, e.summary, e.publish_at, e.is_free, e.paid_from, a.duration_ms, e.audio_file_id, s.is_invocations, e.usual_times,
   EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.live_key IS NOT NULL) AS has_words,
   EXISTS (SELECT 1 FROM chapters h WHERE h.audio_file_id = e.audio_file_id AND h.live IS NOT NULL) AS has_chapters`;
 
@@ -32,6 +33,12 @@ export const EPISODE_TABLES = `episodes e
 
 /** What listeners can see. Takes the current time as its one value. */
 export const IS_LIVE = "s.published = 1 AND e.status = 'published' AND e.publish_at <= ?";
+
+/** Whether an episode is free now. One with a date is free until it arrives. */
+export const isFreeNow = (row: { is_free: number; paid_from: number | null }) => row.is_free === 1 && (row.paid_from === null || row.paid_from > Date.now());
+
+/** The opposite, for a search. Takes the current time as its one value. */
+export const FOR_MEMBERS = "(e.is_free = 0 OR e.paid_from <= ?)";
 
 export function toEpisode(row: EpisodeRow): Episode {
   return {
@@ -45,7 +52,8 @@ export function toEpisode(row: EpisodeRow): Episode {
     description: row.description,
     summary: row.summary,
     publishAt: row.publish_at,
-    isFree: row.is_free === 1,
+    isFree: isFreeNow(row),
+    paidFrom: isFreeNow(row) ? row.paid_from : null,
     durationMs: row.duration_ms,
     audioVersion: row.audio_file_id.slice(-8),
     isInvocation: row.is_invocations === 1,

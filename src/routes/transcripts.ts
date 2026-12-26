@@ -3,6 +3,7 @@ import type { TranscriptState } from "../../shared/types";
 import type { Line } from "../../shared/words";
 import { mustBeOpen } from "../access";
 import { adminOnly, readyListener } from "../auth";
+import { isFreeNow } from "../episodes";
 import type { AppContext, AppEnv } from "../env";
 import { queueTranscript } from "../transcripts";
 import { fail, readJson } from "../util";
@@ -63,11 +64,11 @@ export const transcripts = new Hono<AppEnv>()
   .get("/episodes/:id/words", async (c) => {
     const listener = readyListener(c);
     const row = await c.env.MAIN_DB.prepare(
-      `SELECT t.live_key, e.is_free, s.published = 1 AND e.status = 'published' AND e.publish_at <= ? AS live
+      `SELECT t.live_key, e.is_free, e.paid_from, s.published = 1 AND e.status = 'published' AND e.publish_at <= ? AS live
        FROM episodes e JOIN shows s ON s.id = e.show_id JOIN transcripts t ON t.audio_file_id = e.audio_file_id WHERE e.id = ?`,
-    ).bind(Date.now(), c.req.param("id")).first<{ live_key: string | null; is_free: number; live: number | null }>();
+    ).bind(Date.now(), c.req.param("id")).first<{ live_key: string | null; is_free: number; paid_from: number | null; live: number | null }>();
     if (!row || row.live_key === null || (row.live !== 1 && !listener.isAdmin)) fail(404, "This episode has no transcript.");
-    await mustBeOpen(c.env, listener, { id: c.req.param("id"), isFree: row.is_free === 1 });
+    await mustBeOpen(c.env, listener, { id: c.req.param("id"), isFree: isFreeNow(row) });
     return stored(c, row.live_key);
   })
 

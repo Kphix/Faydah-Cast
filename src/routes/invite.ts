@@ -6,7 +6,7 @@ import { isPaying } from "../access";
 import { readyListener } from "../auth";
 import { comeBackFor } from "../leaving";
 import type { AppEnv } from "../env";
-import { EPISODE_TABLES, IS_LIVE } from "../episodes";
+import { EPISODE_TABLES, FOR_MEMBERS, IS_LIVE } from "../episodes";
 import { DAY_MS, fail, readJson, whole } from "../util";
 import { freeLimit } from "./reflections";
 
@@ -21,15 +21,18 @@ export const invite = new Hono<AppEnv>()
     const listener = readyListener(c);
     if (!brand.features.upgradeInvite || !listener.canBuy || isPaying(listener) || (await comeBackFor(c.env, listener))) return c.json(null);
     const now = Date.now();
-    const [profile, fresh, last] = await c.env.MAIN_DB.batch([
+    const [profile, fresh, last, turning] = await c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare("SELECT reflections_written AS written FROM profiles WHERE user_id = ?").bind(listener.id),
-      c.env.MAIN_DB.prepare(`SELECT e.title FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.is_free = 0 AND e.publish_at > ? ORDER BY e.publish_at DESC LIMIT 2`).bind(now, now - WEEK_MS),
+      c.env.MAIN_DB.prepare(`SELECT e.title FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND ${FOR_MEMBERS} AND e.publish_at > ? ORDER BY e.publish_at DESC LIMIT 2`).bind(now, now, now - WEEK_MS),
       c.env.MAIN_DB.prepare("SELECT kind FROM upgrade_invites WHERE user_id = ? ORDER BY id DESC LIMIT 1").bind(listener.id),
+      c.env.MAIN_DB.prepare(`SELECT e.title, e.paid_from FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.is_free = 1 AND e.paid_from > ? AND e.paid_from <= ? ORDER BY e.paid_from LIMIT 1`).bind(now, now, now + WEEK_MS),
     ]);
     const titles = (fresh!.results as { title: string }[]).map((row) => row.title);
     const { written } = profile!.results[0] as { written: number };
     const left = freeLimit(listener) - written;
     const messages: InviteFacts[] = [];
+    const next = turning!.results[0] as { title: string; paid_from: number } | undefined;
+    if (next) messages.push({ kind: "becomingPaid", title: next.title, paidFrom: next.paid_from });
     if (titles.length > 0) messages.push({ kind: "newEpisodes", titles });
     if (left > 0 && left <= FEW_LEFT && written > 0) messages.push({ kind: "fewLeft", left, written });
     // Never the same message twice in a row. When no other one is true, there is nothing honest to say.

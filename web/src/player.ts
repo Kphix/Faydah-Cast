@@ -253,7 +253,7 @@ audio.addEventListener("ended", () => {
 audio.addEventListener("error", () => {
   if (!audio.getAttribute("src")) return;
   const { episode } = player.get();
-  if (episode && !episode.isFree && navigator.onLine) void leaveIfLocked(episode);
+  if (episode && (!episode.isFree || episode.paidFrom !== null) && navigator.onLine) void leaveIfLocked(episode);
   update({ playing: false, waiting: false, error: navigator.onLine ? say`This episode couldn't play. Tap play to try again.` : say`You're offline. Tap play when you're back.` });
 });
 /** A members' episode that isn't theirs won't play, so take them to its page, which says how to open it. */

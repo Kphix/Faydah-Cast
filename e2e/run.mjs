@@ -845,6 +845,56 @@ try {
     await looks(owner, "members");
   });
 
+  await step("a free episode says when it becomes one for members, and suits a mood", async () => {
+    await owner.goto(episodeUrl.replace("/episode/", "/admin/episode/"));
+    await owner.getByLabel("Who can play it").selectOption("turns");
+    await owner.getByRole("button", { name: "Save changes" }).click();
+    await owner.getByText("Choose the last free day first.").waitFor();
+    const day = new Date(Date.now() + 3 * 86_400_000);
+    const typed = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+    await owner.getByLabel(/^Last free day/).fill(typed);
+    await unfold(owner, "More options");
+    await owner.getByRole("button", { name: "Need calm" }).click();
+    await looks(owner, "turns-paid");
+    await owner.getByRole("button", { name: "Save changes" }).click();
+    await owner.getByText(/^Saved.*Free until/).waitFor();
+    await owner.reload();
+    assert.equal(await owner.getByLabel(/^Last free day/).inputValue(), typed);
+
+    await listener.goto(episodeUrl);
+    await listener.getByText(`${day.getDate()} ${day.toLocaleDateString("en", { month: "long" })} ${day.getFullYear()}. After that, it's for members.`).waitFor();
+    await looks(listener, "free-until");
+    await listener.goto(server.url);
+    const calm = listener.getByRole("button", { name: "Need calm" });
+    await calm.click();
+    await listener.getByText("Chosen because you said: Need calm").waitFor();
+    assert.equal(await listener.getByRole("button", { name: "Grateful" }).count(), 0);
+    await looks(listener, "moods");
+    await calm.click();
+    assert.equal(await listener.getByText("Chosen because you said").count(), 0);
+  });
+
+  await step("a listener arranges their home page, and it stays that way", async () => {
+    const headings = () => listener.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
+    await listener.getByRole("heading", { name: "Latest" }).waitFor();
+    assert.ok((await headings()).indexOf("Shows") > (await headings()).indexOf("Latest"));
+    await listener.getByRole("link", { name: "Arrange this page" }).click();
+    await listener.getByRole("button", { name: "Move Shows up" }).click();
+    await listener.getByRole("button", { name: "Hide Your journey" }).click();
+    await listener.getByRole("button", { name: "Show Your journey" }).waitFor();
+    await looks(listener, "arrange");
+    await listener.waitForLoadState("networkidle");
+    await listener.goto(server.url);
+    await listener.getByRole("heading", { name: "Latest" }).waitFor();
+    assert.ok((await headings()).indexOf("Shows") < (await headings()).indexOf("Latest"));
+    assert.ok(!(await headings()).includes("Your journey"));
+    await listener.goto(`${server.url}/arrange`);
+    const reset = listener.getByRole("button", { name: "Put it back as it was" });
+    await reset.click();
+    await reset.waitFor({ state: "detached" });
+    await listener.waitForLoadState("networkidle");
+  });
+
   await step("the owner tags someone, and the tag opens a members' episode", async () => {
     const title = "Starting with gratitude";
     await owner.goto(episodeUrl.replace("/episode/", "/admin/episode/"));

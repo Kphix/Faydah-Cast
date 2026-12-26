@@ -18,7 +18,8 @@ export const usual = (episode: Episode): Repeat | null => (episode.usualTimes &&
 
 /** Fetches the whole file once, so going round again uses no data. Only the track being repeated is held. If this fails, it streams as usual. */
 export async function holdForRepeats(episode: Episode): Promise<void> {
-  if (!episode.isFree || !("caches" in window) || !navigator.serviceWorker?.controller) return;
+  // One about to become a members' episode is streamed, so no copy outlasts its last free day.
+  if (!episode.isFree || episode.paidFrom !== null || !("caches" in window) || !navigator.serviceWorker?.controller) return;
   const url = audioUrl(episode);
   if (await caches.open(STORE).then((store) => store.match(url))) return;
   await letGo();

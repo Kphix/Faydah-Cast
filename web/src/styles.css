@@ -76,6 +76,15 @@ nav .brand { display: none; }
 .sheet hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0 0; }
 .topics { display: flex; gap: 8px; margin: 8px 0 12px; }
 .topics .quiet { border-radius: 22px; }
+.for-mood { margin-top: 0; }
+.until { font-weight: 600; }
+.arrange { margin: 16px 0; padding: 0; list-style: none; }
+.arrange li { display: flex; align-items: center; gap: 4px; min-height: 60px; margin-bottom: 8px; padding: 4px 6px 4px 16px; border-radius: 20px; background: var(--raised); }
+[dir="rtl"] .arrange li { padding: 4px 16px 4px 6px; }
+.arrange .name { flex: 1; min-width: 0; font-weight: 600; }
+.arrange .off .name { color: var(--soft); font-weight: 400; }
+.arrange .round:disabled { opacity: 0.35; }
+.arrange .up svg { transform: rotate(180deg); }
 .topics [aria-pressed="true"] { background: var(--fill); color: var(--on-fill); }
 .player-notes { margin-top: 24px; }
 .note { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; margin-top: 10px; border-radius: 20px; background: var(--raised); }

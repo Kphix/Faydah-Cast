@@ -1,12 +1,16 @@
+import { type ComponentChildren, Fragment } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import { share, welcome } from "../wording";
+import { homeLayout, type HomePart } from "../../../shared/home";
 import type { Episode, Home as HomeData, Offers, Show } from "../../../shared/types";
-import { date, length } from "../format";
+import { date, lastFreeDay, length } from "../format";
 import { Journey } from "../Goal";
 import { Greeting } from "../Greeting";
 import { library, MarkButton, refreshLibrary } from "../library";
 import { ComeBackCard } from "../leaving";
+import { Moods } from "../moods";
+import { homeParts } from "./arrange";
 import { LibraryTabs } from "./browse";
 import { HomeTabs } from "../HomeTabs";
 import { AskLink, MessageCard } from "./messages";
@@ -47,6 +51,27 @@ export function Home() {
   const due = mine.reminders.filter((item) => item.remindAt <= Date.now());
   const unfinished = mine.history.filter((item) => !item.progress?.finished && !item.isInvocation).slice(0, 3);
 
+  const { order: all, hidden } = who?.home ?? homeLayout(null);
+  const order = all.filter((part) => !hidden.includes(part));
+  const parts: Record<HomePart, ComponentChildren> = {
+    keep: <>{unfinished[0] && <section><h2>{homeParts.keep}</h2><LastListened episode={unfinished[0]} /></section>}<Cards title={say`Also started`} episodes={unfinished.slice(1)} /></>,
+    opened: <Cards title={homeParts.opened} episodes={mine.opened} />,
+    recommended: <Cards title={homeParts.recommended} episodes={mine.recommended} />,
+    trending: <Row title={homeParts.trending} episodes={data.trending} ranked />,
+    journey: who?.ready && <Journey />,
+    latest: data.latest.length === 0
+      ? <Empty title={say`No episodes yet`}>{say`New episodes will appear here as soon as they're published.`}</Empty>
+      : <Cards title={homeParts.latest} episodes={data.latest} />,
+    shows: data.shows.length > 0 && (
+      <section>
+        <h2>{homeParts.shows}</h2>
+        <ul class="shelf">
+          {data.shows.map((show) => <li class="card" key={show.id}><Link to={`/show/${show.id}`}><Cover src={show.coverUrl} title={show.title} /><span class="name">{show.title}</span></Link></li>)}
+        </ul>
+      </section>
+    ),
+  };
+
   return (
     <>
       <HomeTabs here="/" />
@@ -58,29 +83,13 @@ export function Home() {
         </section>
       )}
       {who && brand.features.greetings && <Greeting name={who.name} />}
+      {who?.ready && <Moods />}
       {who && <MessageCard />}
       {who && <ComeBackCard />}
       {who && <UpgradeInvite />}
       <Row title={say`You asked to be reminded`} episodes={due} />
-      {unfinished[0] && <section><h2>{say`Keep listening`}</h2><LastListened episode={unfinished[0]} /></section>}
-      {who && <HomeCard listened={mine.history.length > 0} />}
-      <Cards title={say`Also started`} episodes={unfinished.slice(1)} />
-      <Cards title={say`Opened for you`} episodes={mine.opened} />
-      <Cards title={say`Recommended for you`} episodes={mine.recommended} />
-      <Row title={say`Trending this week`} episodes={data.trending} ranked />
-      {who?.ready && <Journey />}
-      {data.latest.length === 0
-        ? <Empty title={say`No episodes yet`}>{say`New episodes will appear here as soon as they're published.`}</Empty>
-        : <Cards title={say`Latest`} episodes={data.latest} />}
-      {data.shows.length > 0 && (
-        <section>
-          <h2>{say`Shows`}</h2>
-          <ul class="shelf">
-            {data.shows.map((show) => <li class="card" key={show.id}><Link to={`/show/${show.id}`}><Cover src={show.coverUrl} title={show.title} /><span class="name">{show.title}</span></Link></li>)}
-          </ul>
-        </section>
-      )}
-      {who && <div class="actions foot">{brand.features.questions && !who.hasReply && <AskLink />}{brand.features.feedback && <Link to="/feedback" class="quiet">{say`Send feedback`}</Link>}</div>}
+      {order.map((part, i) => <Fragment key={part}>{parts[part]}{i === 0 && who && <HomeCard listened={mine.history.length > 0} />}</Fragment>)}
+      {who && <div class="actions foot">{brand.features.questions && !who.hasReply && <AskLink />}{brand.features.feedback && <Link to="/feedback" class="quiet">{say`Send feedback`}</Link>}<Link to="/arrange" class="quiet">{say`Arrange this page`}</Link></div>}
     </>
   );
 }
@@ -131,6 +140,7 @@ export function EpisodePage({ id }: { id: string }) {
           <p class="meta">{episode.number !== null && say`Episode ${episode.number} · `}{!episode.isInvocation && `${date(episode.publishAt)} · `}{length(episode.durationMs)}{episode.usualTimes && say` · usually ${episode.usualTimes} times`}{!episode.isFree && say` · Members`}</p>
         </div>
       </header>
+      {episode.paidFrom !== null && !who?.paying && <p class="until">{say`Free until ${lastFreeDay(episode.paidFrom)}. After that, it's for members.`}</p>}
       {isLocked ? <Locked offers={shop!.offers} /> : <PlayButton episode={episode} large repeat={episode.isInvocation ? usual(episode) : undefined} />}
       <div class="quick">
         <MarkButton list="favourites" episode={episode} onProblem={setProblem} />

@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { moods } from "../../brand/moods";
 import { fold } from "../../shared/fold";
 import type { AdminEpisode, AdminShow, AdminShowWithEpisodes, Feedback } from "../../shared/types";
 import { give, listGiven, takeBack } from "../access";
@@ -21,7 +22,7 @@ interface ShowRow { id: string; title: string; description: string; cover_key: s
 interface EpisodeRow {
   id: string; show_id: string; title: string; number: number | null; description: string; summary: string;
   status: "draft" | "published"; publish_at: number | null;
-  topic_ids: string; picture_key: string | null; is_free: number; usual_times: number | null;
+  topic_ids: string; moods: string; picture_key: string | null; is_free: number; paid_from: number | null; usual_times: number | null;
   bytes: number | null; duration_ms: number | null; content_type: string | null; audio_file_id: string | null; words_ready: number; chapters_ready: number; post: AdminEpisode["post"];
 }
 
@@ -31,13 +32,14 @@ const toShow = (row: ShowRow): AdminShow => ({
 
 const toEpisode = (row: EpisodeRow): AdminEpisode => ({
   id: row.id, showId: row.show_id, pictureUrl: pictureUrl(row.id, row.picture_key), title: row.title, number: row.number, description: row.description, summary: row.summary,
-  status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], isFree: row.is_free === 1, usualTimes: row.usual_times,
+  status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], moods: JSON.parse(row.moods) as string[], isFree: row.is_free === 1, paidFrom: row.paid_from, usualTimes: row.usual_times,
   audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type!, version: row.audio_file_id!.slice(-8) },
   wordsReady: row.words_ready === 1, post: row.post, chaptersReady: row.chapters_ready === 1,
 });
 
-const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.summary, e.status, e.publish_at, e.picture_key, e.is_free, e.usual_times,
-  (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids, a.bytes, a.duration_ms, a.content_type, e.audio_file_id,
+const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.summary, e.status, e.publish_at, e.picture_key, e.is_free, e.paid_from, e.usual_times,
+  (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids,
+  (SELECT json_group_array(mood) FROM episode_moods WHERE episode_id = e.id) AS moods, a.bytes, a.duration_ms, a.content_type, e.audio_file_id,
   EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.status = 'done' AND t.live_key IS NULL) AS words_ready,
   EXISTS (SELECT 1 FROM chapters h WHERE h.audio_file_id = e.audio_file_id AND ${CHAPTERS_WAIT}) AS chapters_ready,
   CASE WHEN d.status IN ('queued', 'writing') THEN 'writing'
@@ -178,15 +180,25 @@ export const admin = new Hono<AppEnv>()
     const publishAt = body.publishAt === null || body.publishAt === undefined
       ? body.status === "published" ? episode.publish_at ?? Date.now() : null
       : whole(body.publishAt, "Publish date", 0, 32_503_680_000_000);
+    const isFree = body.isFree === undefined ? episode.is_free === 1 : body.isFree === true;
+    const paidFrom = !isFree || body.paidFrom === null ? null : body.paidFrom === undefined ? episode.paid_from : whole(body.paidFrom, "Last free day", 0, 32_503_680_000_000);
+    // A date that has passed can stay, but not be chosen: listeners must hear about it while the episode is still free.
+    if (paidFrom !== null && paidFrom !== episode.paid_from && paidFrom <= Date.now()) fail(400, "Choose a last free day that hasn't passed.");
+    if (paidFrom !== null && publishAt !== null && publishAt >= paidFrom) fail(400, "The last free day comes before the episode goes live. Choose a later day.");
+    const suits = body.moods === undefined ? null : Array.isArray(body.moods) ? moods.filter(({ id }) => (body.moods as unknown[]).includes(id)).map(({ id }) => id) : fail(400, "Those moods were not understood.");
     const number = body.number === null || body.number === undefined ? null : whole(body.number, "Episode number", 0, 100_000);
     const usualTimes = body.usualTimes === null || body.usualTimes === undefined ? null : whole(body.usualTimes, "Usual count", 1, 9999);
     const title = text(body.title, "Title", 200);
     const description = text(body.description, "Description", 20_000, false);
     const summary = body.summary === undefined ? episode.summary : text(body.summary, "Short summary", 200, false);
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, is_free = ?, usual_times = ?, number = ?, description = ?, summary = ?, search_text = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
-        .bind(title, body.isFree === undefined ? episode.is_free : body.isFree === true ? 1 : 0, usualTimes, number, description, summary, fold(`${title} ${summary} ${description}`), body.status, publishAt, Date.now(), episode.id),
+      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, is_free = ?, paid_from = ?, usual_times = ?, number = ?, description = ?, summary = ?, search_text = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
+        .bind(title, isFree ? 1 : 0, paidFrom, usualTimes, number, description, summary, fold(`${title} ${summary} ${description}`), body.status, publishAt, Date.now(), episode.id),
       ...(body.topicIds === undefined ? [] : setTopics(c, "episode", episode.id, topicIds(body.topicIds))),
+      ...(suits === null ? [] : [
+        c.env.MAIN_DB.prepare("DELETE FROM episode_moods WHERE episode_id = ?").bind(episode.id),
+        c.env.MAIN_DB.prepare("INSERT INTO episode_moods (mood, episode_id) SELECT value, ? FROM json_each(?)").bind(episode.id, JSON.stringify(suits)),
+      ]),
       logged(c, `Saved episode (${body.status})`, episode.id),
     ]);
     return c.json(toEpisode(await findEpisode(c, episode.id)));

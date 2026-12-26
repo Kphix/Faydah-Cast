@@ -2,7 +2,7 @@ import { brand } from "../brand/brand";
 import type { MyMembership, Offer, Offers } from "../shared/types";
 import { isPaying, isOpen } from "./access";
 import type { Bindings, Listener } from "./env";
-import { EPISODE_TABLES, IS_LIVE } from "./episodes";
+import { EPISODE_TABLES, FOR_MEMBERS, IS_LIVE, isFreeNow } from "./episodes";
 import { isLiveKey, type Params, stripe, StripeError, VERSION } from "./stripe";
 import { DAY_MS, fail } from "./util";
 
@@ -39,15 +39,15 @@ export async function readSetup(db: D1Database): Promise<Setup | null> {
 /** The prices this listener can pay now. Without an episode or a show, only membership. */
 export async function offersFor(env: Bindings, listener: Listener, { episode, show }: { episode?: string; show?: string }): Promise<Offers> {
   const now = Date.now();
-  const live = episode ? await env.MAIN_DB.prepare(`SELECT e.show_id, e.is_free FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.id = ?`).bind(now, episode).first<{ show_id: string; is_free: number }>() : null;
+  const live = episode ? await env.MAIN_DB.prepare(`SELECT e.show_id, e.is_free, e.paid_from FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.id = ?`).bind(now, episode).first<{ show_id: string; is_free: number; paid_from: number | null }>() : null;
   if (episode && !live) fail(404, "That episode isn't here.");
   const showId = live?.show_id ?? show ?? "";
-  const open = episode ? await isOpen(env, listener, { id: episode, isFree: live!.is_free === 1 })
+  const open = episode ? await isOpen(env, listener, { id: episode, isFree: isFreeNow(live!) })
     : show ? isPaying(listener) || (await owns(env, listener.id, show)) : isPaying(listener);
   if (open || !listener.canBuy) return { open, offers: [] };
   const { results } = await env.MAIN_DB.prepare(
     `${PRICE} WHERE p.ended_at IS NULL AND (p.kind = 'tier' OR (p.kind = 'episode' AND p.target_id = ?1)
-       OR (p.kind = 'show' AND p.target_id = ?2 AND EXISTS (SELECT 1 FROM ${EPISODE_TABLES} WHERE e.show_id = ?2 AND e.is_free = 0 AND ${IS_LIVE.replace("?", "?3")})))
+       OR (p.kind = 'show' AND p.target_id = ?2 AND EXISTS (SELECT 1 FROM ${EPISODE_TABLES} WHERE e.show_id = ?2 AND ${FOR_MEMBERS.replace("?", "?3")} AND ${IS_LIVE.replace("?", "?3")})))
      ORDER BY p.kind = 'tier', p.kind = 'show', p.amount`,
   ).bind(episode ?? "", showId, now).all<Price>();
   const hadTrial = await env.MAIN_DB.prepare("SELECT 1 FROM subscriptions WHERE user_id = ?").bind(listener.id).first();

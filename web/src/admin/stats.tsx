@@ -6,7 +6,7 @@ import { Link } from "../router";
 import { useApi } from "../state";
 import { Empty, Loading, Problem, useTitle } from "../ui";
 
-const INVITES: Record<InviteFacts["kind"], string> = { fewLeft: "Few reflections left", newEpisodes: "New members' episodes" };
+const INVITES: Record<InviteFacts["kind"], string> = { becomingPaid: "Episode about to become paid", fewLeft: "Few reflections left", newEpisodes: "New members' episodes" };
 const RANGES = [7, 30, 90, 365];
 const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
 

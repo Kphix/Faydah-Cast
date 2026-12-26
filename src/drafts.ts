@@ -89,7 +89,7 @@ async function write(env: Bindings, job: Job, now: number): Promise<void> {
 export async function runDrafts(env: Bindings, now: number): Promise<void> {
   await env.MAIN_DB.prepare("UPDATE drafts SET status = 'failed', words = NULL, problem = 'Writing it was interrupted. Try again.', updated_at = ?1 WHERE status = 'writing' AND updated_at < ?2").bind(now, now - LOST_MS).run();
   const job = await env.MAIN_DB.prepare(
-    "SELECT d.episode_id, d.words, d.created_at, e.title, e.is_free, s.title AS show_title FROM drafts d JOIN episodes e ON e.id = d.episode_id JOIN shows s ON s.id = e.show_id WHERE d.status = 'queued' ORDER BY d.updated_at LIMIT 1",
+    "SELECT d.episode_id, d.words, d.created_at, e.title, e.is_free = 1 AND e.paid_from IS NULL AS is_free, s.title AS show_title FROM drafts d JOIN episodes e ON e.id = d.episode_id JOIN shows s ON s.id = e.show_id WHERE d.status = 'queued' ORDER BY d.updated_at LIMIT 1",
   ).first<Job>();
   if (job) await write(env, job, now);
 }

@@ -1,4 +1,5 @@
 import type { InviteFacts } from "../brand/upgrade";
+import type { HomeLayout } from "./home";
 
 export interface Me {
   email: string;
@@ -25,6 +26,8 @@ export interface Me {
   canBuy: boolean;
   /** The id of the font pairing they chose, or null for the app's own. Always null for someone who isn't paying. */
   font: string | null;
+  /** How they arranged their home page. */
+  home: HomeLayout;
   /** How many new things they haven't seen in What's new. */
   updates: number;
   /** They have turned every notification off for now. */
@@ -177,6 +180,8 @@ export interface Episode {
   description: string;
   publishAt: number;
   isFree: boolean;
+  /** When a free episode becomes one for members, or null if it stays as it is. */
+  paidFrom: number | null;
   durationMs: number;
   /** Changes when the recording is replaced. */
   audioVersion: string;
@@ -292,6 +297,9 @@ export interface Reflections {
 
 export type Invite = { id: number } & InviteFacts;
 
+/** What suits one mood, from brand/moods.ts. */
+export interface MoodEpisodes { id: string; episodes: Episode[] }
+
 export interface Home {
   shows: Show[];
   latest: Episode[];
@@ -324,6 +332,10 @@ export interface AdminEpisode {
   topicIds: string[];
   /** False means only members, and people it was opened for, can play it. */
   isFree: boolean;
+  /** When a free episode becomes one for members. Stays set after that day. */
+  paidFrom: number | null;
+  /** The moods it suits, from brand/moods.ts. */
+  moods: string[];
   usualTimes: number | null;
   audio: { bytes: number; durationMs: number; contentType: string; version: string } | null;
   /** Its transcript has come back and hasn't been approved yet. */

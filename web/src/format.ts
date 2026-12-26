@@ -30,6 +30,9 @@ export const percent = (fraction: number | null) => (fraction === null ? say`Non
 export const fullDay = (day: Date) =>
   say`${day.toLocaleDateString(locale ?? "en", { weekday: "long" })}, ${day.getDate()} ${day.toLocaleDateString(locale ?? "en", { month: "long" })} ${day.getFullYear()}`;
 
+/** The last day an episode is free, from the moment it becomes one for members. */
+export const lastFreeDay = (paidFrom: number) => fullDay(new Date(paidFrom - 1));
+
 const HIJRI_MONTHS = [say`Muharram`, say`Safar`, say`Rabi al-Awwal`, say`Rabi al-Thani`, say`Jumada al-Ula`, say`Jumada al-Akhirah`, say`Rajab`, say`Shaban`, say`Ramadan`, say`Shawwal`, say`Dhul Qadah`, say`Dhul Hijjah`];
 /**
  * 16 Rajab 1448 AH, by the Umm al-Qura calendar. Only the numbers come from the phone: some Android phones have no

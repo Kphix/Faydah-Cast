@@ -3,6 +3,7 @@ import type { Chapter, ChaptersState } from "../../shared/types";
 import { mustBeOpen } from "../access";
 import { adminOnly, readyListener } from "../auth";
 import { LONGEST_NAME, MOST_CHAPTERS, queueChapters, type SaidLine } from "../chapters";
+import { isFreeNow } from "../episodes";
 import type { AppContext, AppEnv } from "../env";
 import { fail, readJson, text, whole } from "../util";
 import { logged } from "./admin";
@@ -55,11 +56,11 @@ export const chapters = new Hono<AppEnv>()
     const listener = readyListener(c);
     const id = c.req.param("id");
     const row = await c.env.MAIN_DB.prepare(
-      `SELECT h.live, e.is_free, s.published = 1 AND e.status = 'published' AND e.publish_at <= ? AS open
+      `SELECT h.live, e.is_free, e.paid_from, s.published = 1 AND e.status = 'published' AND e.publish_at <= ? AS open
        FROM episodes e JOIN shows s ON s.id = e.show_id JOIN chapters h ON h.audio_file_id = e.audio_file_id WHERE e.id = ?`,
-    ).bind(Date.now(), id).first<{ live: string | null; is_free: number; open: number | null }>();
+    ).bind(Date.now(), id).first<{ live: string | null; is_free: number; paid_from: number | null; open: number | null }>();
     if (!row || row.live === null || (row.open !== 1 && !listener.isAdmin)) fail(404, "This episode has no chapters.");
-    await mustBeOpen(c.env, listener, { id, isFree: row.is_free === 1 });
+    await mustBeOpen(c.env, listener, { id, isFree: isFreeNow(row) });
     return c.json(JSON.parse(row.live) as Chapter[]);
   })
 

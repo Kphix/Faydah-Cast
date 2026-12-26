@@ -1,3 +1,4 @@
+import { moods } from "../../../brand/moods";
 import { Delete } from "./Delete";
 import { brand } from "../../../brand/brand";
 import { useEffect, useState } from "preact/hooks";
@@ -152,7 +153,7 @@ function InShow({ id }: { id: string }) {
 
 function status(episode: AdminEpisode): string {
   if (episode.status === "draft") return episode.audio ? "Not published yet" : "Not published, no audio yet";
-  return episode.publishAt! > Date.now() ? `Goes live ${dayAndTime(episode.publishAt!)}` : `Live since ${date(episode.publishAt!)}`;
+  return episode.publishAt! > Date.now() ? `Goes live ${dayAndTime(episode.publishAt!)}` : `Live since ${date(episode.publishAt!)}${episode.isFree && episode.paidFrom !== null ? (episode.paidFrom > Date.now() ? `. Free until ${date(episode.paidFrom - 1)}` : `. For members since ${date(episode.paidFrom)}`) : ""}`;
 }
 
 export function AdminShowPage({ id }: { id: string }) {
@@ -213,6 +214,12 @@ export function AdminShowPage({ id }: { id: string }) {
 const POST_LINKS = { possible: "Write a title and post", writing: "Writing the title and post…", ready: "Read the drafted title and post", used: "Copy the post" };
 
 /** Turns a stored time into what a date-and-time field expects, in the owner's own time zone. */
+/** The end of a day typed as 2027-01-01, by this device's clock. */
+function dayAfter(day: string): number | null {
+  const [year, month, date] = day.split("-").map(Number);
+  return year ? new Date(year, month! - 1, date! + 1).getTime() : null;
+}
+
 function localInput(ms: number | null): string {
   if (ms === null) return "";
   return new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -224,7 +231,8 @@ export function AdminEpisodePage({ id }: { id: string }) {
   const [form, setForm] = useState<AdminEpisode | null>(null);
   const [uploaded, setUploaded] = useState<number | null>(null);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
-  useEffect(() => { if (data) setForm(data); }, [data]);
+  const [turnsPaid, setTurnsPaid] = useState(false);
+  useEffect(() => { if (data) { setForm(data); setTurnsPaid(data.paidFrom !== null); } }, [data]);
   useEffect(() => {
     if (uploaded === null) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -237,9 +245,10 @@ export function AdminEpisodePage({ id }: { id: string }) {
 
   const save = async (state: AdminEpisode["status"]) => {
     setMessage(null);
+    if (turnsPaid && form.paidFrom === null) return setMessage({ text: "Choose the last free day first.", bad: true });
     try {
-      const { title, number, description, summary, publishAt, topicIds, usualTimes, isFree } = form;
-      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, summary, publishAt, topicIds, usualTimes, isFree, status: state } });
+      const { title, number, description, summary, publishAt, topicIds, usualTimes, isFree, paidFrom, moods } = form;
+      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, summary, publishAt, topicIds, usualTimes, isFree, paidFrom, moods, status: state } });
       setForm(saved);
       setMessage({ text: state === "draft" ? "Saved as a draft." : `Saved. ${status(saved)}.`, bad: false });
     } catch (problem) {
@@ -301,10 +310,12 @@ export function AdminEpisodePage({ id }: { id: string }) {
         <label>Title<input required maxLength={200} value={form.title} onInput={(event) => setForm({ ...form, title: event.currentTarget.value })} /></label>
         <label>Short summary<textarea rows={2} maxLength={200} value={form.summary} onInput={(event) => setForm({ ...form, summary: event.currentTarget.value })} /><span class="meta">One or two sentences. People see this when the episode is shared on WhatsApp and elsewhere.</span></label>
         <label>Description<textarea rows={6} maxLength={20000} value={form.description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
-        <label>Who can play it<select value={form.isFree ? "free" : "members"} onChange={(event) => setForm({ ...form, isFree: event.currentTarget.value === "free" })}><option value="free">Everyone who signs in</option><option value="members">Members, and people you open it for</option></select></label>
-        <Drawer title="More options" about="Episode number, topics, usual count and publish date">
+        <label>Who can play it<select value={!form.isFree ? "members" : turnsPaid ? "turns" : "free"} onChange={(event) => { const who = event.currentTarget.value; setTurnsPaid(who === "turns"); setForm({ ...form, isFree: who !== "members", paidFrom: null }); }}><option value="free">Everyone who signs in</option><option value="turns">Everyone at first, then members</option><option value="members">Members, and people you open it for</option></select></label>
+        {turnsPaid && <label>Last free day<input type="date" value={form.paidFrom === null ? "" : localInput(form.paidFrom - 1).slice(0, 10)} onInput={(event) => setForm({ ...form, paidFrom: dayAfter(event.currentTarget.value) })} /><span class="meta">{form.paidFrom !== null && form.paidFrom <= Date.now() ? "That day has passed, so this episode is for members now." : "Listeners see this date. It becomes a members' episode at the end of that day, by your clock."}</span></label>}
+        <Drawer title="More options" about="Episode number, topics, moods, usual count and publish date">
           <label>Episode number<input type="number" min={0} value={form.number ?? ""} onInput={(event) => setForm({ ...form, number: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /></label>
           {topics && topics.length > 0 && <fieldset><legend>Topics</legend><TopicPicker topics={topics} chosen={form.topicIds} onChange={(topicIds) => setForm({ ...form, topicIds })} /></fieldset>}
+          <fieldset><legend>Moods it suits</legend><TopicPicker topics={moods} chosen={form.moods} onChange={(moods) => setForm({ ...form, moods })} label="Moods" /><span class="meta">Listeners who tap one of these on Home are shown this episode.</span></fieldset>
           <label>Usual count<input type="number" min={1} max={9999} value={form.usualTimes ?? ""} onInput={(event) => setForm({ ...form, usualTimes: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /><span class="meta">For audio people repeat, such as 33. Leave empty for once.</span></label>
           <label>Publish date<input type="datetime-local" value={localInput(form.publishAt)} onInput={(event) => setForm({ ...form, publishAt: event.currentTarget.value ? new Date(event.currentTarget.value).getTime() : null })} /><span class="meta">Leave empty to go live as soon as you publish.</span></label>
         </Drawer>
@@ -315,7 +326,7 @@ export function AdminEpisodePage({ id }: { id: string }) {
         </div>
         {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
       </form>
-      {!form.isFree && (
+      {(!form.isFree || form.paidFrom !== null) && (
         <Drawer title="Price for this episode" about="People pay once, and it stays theirs">
           <PriceFields kind="episode" id={id} note="Members hear it anyway. Leave this empty if only members should." />
         </Drawer>

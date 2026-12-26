@@ -2,7 +2,7 @@ import { leaving } from "../brand/leaving";
 import type { ComeBack, Leaving } from "../shared/types";
 import { AGREED, wakingTime } from "./announcements";
 import type { Bindings, Listener } from "./env";
-import { EPISODE_TABLES, IS_LIVE } from "./episodes";
+import { EPISODE_TABLES, FOR_MEMBERS, IS_LIVE } from "./episodes";
 import { RUNNING, syncSubscription } from "./payments";
 import { type Phone, sendTo } from "./push";
 import { stripe } from "./stripe";
@@ -68,8 +68,8 @@ export async function comeBackFor(env: Bindings, listener: Listener): Promise<Co
   ).bind(JSON.stringify(RUNNING), listener.id, ...dueValues(now)).first<{ ends_at: number | null; cancelled_at: number; open: number }>();
   if (!due) return null;
   if (due.open) return { endsAt: due.ends_at, titles: [] };
-  const { results } = await env.MAIN_DB.prepare(`SELECT e.title FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.is_free = 0 AND e.publish_at > ? ORDER BY e.publish_at DESC LIMIT 2`)
-    .bind(now, due.cancelled_at).all<{ title: string }>();
+  const { results } = await env.MAIN_DB.prepare(`SELECT e.title FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND ${FOR_MEMBERS} AND e.publish_at > ? ORDER BY e.publish_at DESC LIMIT 2`)
+    .bind(now, now, due.cancelled_at).all<{ title: string }>();
   return { endsAt: null, titles: results.map(({ title }) => title) };
 }
 
