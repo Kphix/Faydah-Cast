@@ -58,6 +58,7 @@ import { startLook } from "./look";
 import { LookPage } from "./LookPanel";
 import { PlayerBar } from "./PlayerBar";
 import { ArrangePage } from "./pages/arrange";
+import { Tour, TourPage } from "./Tour";
 import { ReflectionsPage, refreshReflections } from "./reflections";
 import { Back, go, Link, path } from "./router";
 import { me, refreshMe } from "./state";
@@ -87,6 +88,7 @@ const PAGES: PageEntry[] = [
   [/^\/post\/([\w-]+)$/, "anyone", (id) => <PostPage key={id} id={id} />],
   [/^\/account$/, "listener", () => <Account />],
   [/^\/arrange$/, "listener", () => <ArrangePage />],
+  [/^\/tour$/, "listener", () => <TourPage />],
   [/^\/notifications$/, "listener", () => <NotificationsPage />],
   [/^\/messages$/, "listener", () => <MessagesPage />],
   [/^\/reflections$/, "listener", () => <ReflectionsPage />],
@@ -171,6 +173,7 @@ function App() {
       <PlayerBar />
       <FloatingGoal />
       <Cheer />
+      <Tour />
     </>
   );
 }

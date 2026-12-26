@@ -21,6 +21,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | To change | Edit |
 |---|---|
 | Name, business name, contact address, welcome line, optional features | `brand/brand.ts` |
+| The walkthrough for new listeners | `brand/tour.ts` |
 | Greetings and compliments | `brand/greetings.ts` |
 | The Daily tab: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
 | The reminder for someone who has been away | `away` in `brand/brand.ts` |

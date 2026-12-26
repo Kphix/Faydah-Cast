@@ -25,6 +25,7 @@ import { startStorm } from "../scene";
 import { ShareButton } from "../Share";
 import { me, useApi } from "../state";
 import { BuyShow, Locked } from "../shop";
+import { tourComesFirst } from "../Tour";
 import { UpgradeInvite } from "../UpgradeInvite";
 import { Cover, Empty, EpisodeCard, EpisodeRow, Icon, LastListened, Loading, PlayButton, Problem, useTitle } from "../ui";
 import { ReadWords } from "../words";
@@ -86,7 +87,7 @@ export function Home() {
       {who?.ready && <Moods />}
       {who && <MessageCard />}
       {who && <ComeBackCard />}
-      {who && <UpgradeInvite />}
+      {who && !tourComesFirst() && <UpgradeInvite />}
       <Row title={say`You asked to be reminded`} episodes={due} />
       {order.map((part, i) => <Fragment key={part}>{parts[part]}{i === 0 && who && <HomeCard listened={mine.history.length > 0} />}</Fragment>)}
       {who && <div class="actions foot">{brand.features.questions && !who.hasReply && <AskLink />}{brand.features.feedback && <Link to="/feedback" class="quiet">{say`Send feedback`}</Link>}<Link to="/arrange" class="quiet">{say`Arrange this page`}</Link></div>}

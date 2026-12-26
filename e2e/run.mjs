@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, statSync } from "node:fs";
-import { launch } from "./browser.mjs";
+import { launch, withoutTour } from "./browser.mjs";
 import { readable } from "./readable.mjs";
 import { OWNER, startServer } from "./server.mjs";
 import { startSoniox } from "./soniox.mjs";
@@ -23,8 +23,9 @@ const server = await startServer(8791, { PUSH_KEY: pushKey, SONIOX_API_KEY: "pre
 const browser = await launch();
 const problems = [];
 
-async function visitor(name) {
+async function visitor(name, { tour = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  if (!tour) await withoutTour(context);
   const page = await context.newPage();
   page.on("pageerror", (error) => problems.push(`${name}: ${error.message}`));
   page.on("console", (message) => { if (message.type() === "error" && !message.text().includes("ERR_INTERNET_DISCONNECTED")) problems.push(`${name}: ${message.text()}`); });
@@ -1305,6 +1306,66 @@ try {
     await owner.getByRole("button", { name: "إيقاف", exact: true }).click();
     await owner.evaluate(() => localStorage.removeItem("language"));
     console.log([...new Set(missed)].join("\n"));
+  });
+
+  await step("someone new is shown around, and can find the walkthrough again", async () => {
+    const newcomer = await visitor("newcomer", { tour: true });
+    const card = newcomer.getByRole("dialog", { name: "Walkthrough" });
+    const title = (name) => card.getByRole("heading", { name, exact: true }).waitFor();
+    const press = (name) => card.getByRole("button", { name }).click();
+    await newcomer.goto(`${server.url}/sign-in`);
+    await signIn(newcomer, "newcomer@example.com");
+    await newcomer.getByRole("button", { name: "Continue" }).click();
+    await title("Welcome! Shall we show you around?");
+    await shot(newcomer, "tour-offer");
+    await press("Remind me later");
+    await title("We'll ask you again tomorrow");
+    await shot(newcomer, "tour-later");
+    await press("Got it");
+    await newcomer.reload();
+    await newcomer.getByRole("heading", { name: "Latest" }).waitFor();
+    assert.equal(await card.count(), 0);
+
+    await newcomer.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "You" }).click();
+    await newcomer.getByRole("link", { name: /^Show me around/ }).click();
+    await title("Home");
+    const seen = [];
+    while (await card.getByRole("button", { name: "Next" }).count()) {
+      const name = await card.getByRole("heading").innerText();
+      seen.push(name);
+      // The card and the button it points at are both on the screen, and neither covers the other.
+      const [step, ring] = await Promise.all([card.locator(".step").boundingBox(), card.locator(".ring").count().then((n) => (n ? card.locator(".ring").boundingBox() : null))]);
+      assert.ok(step.y >= 0 && step.y + step.height <= 844, `${name}: card off the screen`);
+      if (ring) assert.ok(ring.y > -10 && ring.y + ring.height < 855 && (step.y >= ring.y + ring.height || step.y + step.height <= ring.y), `${name}: card over its button`);
+      assert.equal(ring === null, name === "The player", name);
+      await shot(newcomer, `tour-${seen.length}`);
+      await press("Next");
+      await newcomer.waitForTimeout(100);
+    }
+    assert.deepEqual(seen, ["Home", "Listening", "The player", "Quick buttons", "Library", "Daily", "You"]);
+    await title("It's here when you need it");
+    await shot(newcomer, "tour-end");
+    await press("Got it");
+    await newcomer.goto(`${server.url}/tour`);
+    await press("Hide");
+    await title("It's here when you need it");
+    await press("Got it");
+    assert.equal(await card.count(), 0);
+
+    await newcomer.evaluate(() => localStorage.setItem("language", "ar"));
+    await newcomer.goto(`${server.url}/tour`);
+    await newcomer.getByRole("heading", { name: "الرئيسية" }).waitFor();
+    // Arabic lines are taller, and this is about the smallest phone people use.
+    await newcomer.setViewportSize({ width: 360, height: 640 });
+    for (let i = 1; i <= seen.length; i++) {
+      await newcomer.waitForTimeout(200);
+      const step = await newcomer.locator(".tour .step").boundingBox();
+      assert.ok(step.y >= 0 && step.y + step.height <= 640, `Arabic step ${i} is off the screen`);
+      assert.doesNotMatch(await newcomer.getByRole("dialog").innerText(), /[a-z]{2}/i);
+      await shot(newcomer, `tour-arabic-${i}`);
+      await newcomer.getByRole("button", { name: "التالي" }).click();
+    }
+    await newcomer.context().close();
   });
 
   await step("the listener deletes their account", async () => {

@@ -84,6 +84,22 @@ describe("moods", () => {
   });
 });
 
+describe("the walkthrough", () => {
+  it("is offered to someone new, waits a day when put off, and stays away once hidden", async () => {
+    const [ada, grace] = [await signIn("ada@example.com"), await signIn("grace@example.com")];
+    const isOffered = async (cookie: string) => (await read("/me", cookie)).tour;
+    expect(await isOffered(ada)).toBe(true);
+    expect((await send("/me/tour", "PUT", ada, { again: true })).status).toBe(200);
+    expect(await isOffered(ada)).toBe(false);
+    await env.MAIN_DB.prepare("UPDATE profiles SET tour_from = tour_from - 86400000 WHERE user_id = ?").bind(await userId("ada@example.com")).run();
+    expect(await isOffered(ada)).toBe(true);
+    await send("/me/tour", "PUT", ada, { again: false });
+    expect(await isOffered(ada)).toBe(false);
+    expect(await isOffered(grace)).toBe(true);
+    expect((await call("/api/me/tour", { method: "PUT", body: { again: false } })).status).toBe(401);
+  });
+});
+
 describe("arranging the home page", () => {
   it("keeps each listener's own order, and ignores parts it doesn't know", async () => {
     const [ada, grace] = [await signIn("ada@example.com"), await signIn("grace@example.com")];

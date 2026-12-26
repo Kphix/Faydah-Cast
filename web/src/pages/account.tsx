@@ -227,7 +227,8 @@ export function Account() {
       <Drawer group="you" title={say`Install the app`} about={say`Keep it on your home screen`}>
         <p>{say`On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open your browser's menu, then tap Install app or Add to Home screen.`}</p>
       </Drawer>
-      <h2>{say`Talk to us`}</h2>
+      <h2>{say`Help`}</h2>
+      <Row to="/tour" title={say`Show me around`} about={say`A short walk through what each button does`} />
       {brand.features.questions && <Row to="/messages" title={who.hasReply ? say`You have a reply` : say`Ask a question`} about={say`Replies come back here`} />}
       {brand.features.feedback && <Row to="/feedback" title={say`Send feedback`} about={say`Tell us what to make better`} />}
       <div class="actions foot">

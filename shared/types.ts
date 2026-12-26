@@ -28,6 +28,8 @@ export interface Me {
   font: string | null;
   /** How they arranged their home page. */
   home: HomeLayout;
+  /** The walkthrough is waiting to be offered. */
+  tour: boolean;
   /** How many new things they haven't seen in What's new. */
   updates: number;
   /** They have turned every notification off for now. */
