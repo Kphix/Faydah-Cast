@@ -8,18 +8,17 @@ const DRAFT = {
 };
 const VIEWS = { gratitude: 1_200_000, Dhikr: 84_000, "الحمد_لله": 310_000, Islam: 9_400_000, reminder: 52_000, shukr: 7_100 };
 
-/** Stands in for Claude and for YouTube. */
+/** Stands in for Cloudflare's AI and for YouTube. */
 export async function startWriter(port) {
   const seen = { asked: null };
   const server = createServer(async (request, response) => {
     const send = (status, body) => { response.writeHead(status, { "content-type": "application/json" }); response.end(JSON.stringify(body)); };
     const { pathname, searchParams } = new URL(request.url, "http://localhost");
-    if (pathname === "/v1/messages") {
-      if (request.headers.authorization !== "Bearer pretend-claude") return send(401, { type: "error", error: { type: "authentication_error", message: "Bad key" } });
+    if (pathname === "/ai") {
       let body = "";
       for await (const part of request) body += part;
       seen.asked = JSON.parse(body);
-      return send(200, { id: "msg_1", type: "message", role: "assistant", model: seen.asked.model, stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(DRAFT) }], usage: { input_tokens: 1, output_tokens: 1 } });
+      return send(200, { choices: [{ finish_reason: "stop", message: { content: JSON.stringify(DRAFT) } }] });
     }
     if (request.headers["x-goog-api-key"] !== "pretend-youtube") return send(403, {});
     if (pathname.endsWith("/search")) {

@@ -17,6 +17,7 @@
     { "binding": "LISTENING_DB", "database_name": "faydah-cast-listening", "database_id": "00000000-0000-0000-0000-000000000002", "migrations_dir": "migrations/listening" }
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "faydah-cast-media" }],
+  "ai": { "binding": "AI" },
   "triggers": { "crons": ["10 8 * * *", "* * * * *"] },
   "vars": {
     "BASE_URL": "http://localhost:8787",

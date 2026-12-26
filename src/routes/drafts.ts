@@ -23,7 +23,6 @@ async function find(c: AppContext): Promise<Row> {
 }
 
 const toState = (c: AppContext, row: Row): DraftState => ({
-  canStart: Boolean(c.env.ANTHROPIC_API_KEY),
   hasWords: row.has_words === 1,
   isFree: row.is_free === 1,
   titleNow: row.now_title,
@@ -43,7 +42,6 @@ export const postDrafts = new Hono<AppEnv>()
   .get("/admin/episodes/:id/draft", async (c) => c.json(toState(c, await find(c))))
   .post("/admin/episodes/:id/draft", async (c) => {
     await find(c);
-    if (!c.env.ANTHROPIC_API_KEY) fail(400, "Save your Claude key in Cloudflare first, as ANTHROPIC_API_KEY.");
     const words = text((await readJson(c)).words, "The transcript", MAX_WORDS);
     await c.env.MAIN_DB.batch([queueDraft(c.env, c.req.param("id"), words), logged(c, "Asked for a title and summary", c.req.param("id"))]);
     return c.json(toState(c, await find(c)));

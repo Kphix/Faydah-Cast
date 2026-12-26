@@ -19,7 +19,7 @@ execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequenc
 const pushKey = execFileSync("node", [new URL("../src/make-push-key.mjs", import.meta.url).pathname], { encoding: "utf8" }).trim();
 const soniox = await startSoniox(8795);
 const writer = await startWriter(8796);
-const server = await startServer(8791, { PUSH_KEY: pushKey, SONIOX_API_KEY: "pretend-key", SONIOX_URL: soniox.url, ANTHROPIC_API_KEY: "pretend-claude", ANTHROPIC_URL: writer.url, YOUTUBE_API_KEY: "pretend-youtube", YOUTUBE_URL: writer.url });
+const server = await startServer(8791, { PUSH_KEY: pushKey, SONIOX_API_KEY: "pretend-key", SONIOX_URL: soniox.url, AI_URL: `${writer.url}/ai`, YOUTUBE_API_KEY: "pretend-youtube", YOUTUBE_URL: writer.url });
 const browser = await launch();
 const problems = [];
 
@@ -189,9 +189,9 @@ try {
 
   await step("the owner gets a title, summary and post from the words, corrects them and uses them", async () => {
     await owner.getByRole("button", { name: "Write a draft" }).click();
-    await owner.getByText(/Claude is reading the words/).waitFor();
+    await owner.getByText(/The AI is reading the words/).waitFor();
     assert.equal((await fetch(`${server.url}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`)).status, 200);
-    assert.match(writer.seen.asked.messages[0].content, /Bismillah\. This is line 1 about gratitude/);
+    assert.match(writer.seen.asked.messages[1].content, /Bismillah\. This is line 1 about gratitude/);
     await owner.reload();
     await owner.getByRole("link", { name: "Open the draft" }).click();
     await owner.getByRole("button", { name: /#gratitude/ }).waitFor();

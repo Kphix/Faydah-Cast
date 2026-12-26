@@ -150,8 +150,6 @@ export interface DraftHashtag { tag: string; views: number | null; chosen: boole
 
 /** The title, summary and post drafted for an episode, for the owner. */
 export interface DraftState {
-  /** False until the copy of the app has a Claude key. */
-  canStart: boolean;
   /** There is a transcript to write from. */
   hasWords: boolean;
   isFree: boolean;

@@ -37,11 +37,10 @@ function useDraft(id: string) {
 }
 
 function where(state: DraftState): string {
-  if (state.status === "working") return "Claude is reading the words and writing. This usually takes a minute or two, and you can leave this page.";
+  if (state.status === "working") return "The AI is reading the words and writing. This usually takes a minute or two, and you can leave this page.";
   if (state.status === "done") return "Your draft is ready. Listeners see nothing until you use it.";
-  if (!state.hasWords) return "Once the words of this recording are written down, Claude can draft these from them.";
-  if (!state.canStart) return "To have these drafted for you, save your Claude key in Cloudflare as ANTHROPIC_API_KEY. You can also type your own above.";
-  return "Claude can draft these from the words of this recording, for you to check.";
+  if (!state.hasWords) return "Once the words of this recording are written down, Cloudflare's AI can draft these from them.";
+  return "Cloudflare's AI can draft these from the words of this recording, for you to check.";
 }
 
 function Start({ draft }: { draft: ReturnType<typeof useDraft> }) {
@@ -50,7 +49,7 @@ function Start({ draft }: { draft: ReturnType<typeof useDraft> }) {
     <>
       {state!.status === "failed" && state!.problem && <Problem message={state!.problem} />}
       {problem && <Problem message={problem} />}
-      {state!.canStart && state!.hasWords && (state!.status === "none" || state!.status === "failed") && <div class="actions"><button class="primary" disabled={asking} onClick={start}>{state!.status === "failed" ? "Try again" : "Write a draft"}</button></div>}
+      {state!.hasWords && (state!.status === "none" || state!.status === "failed") && <div class="actions"><button class="primary" disabled={asking} onClick={start}>{state!.status === "failed" ? "Try again" : "Write a draft"}</button></div>}
     </>
   );
 }
@@ -144,7 +143,7 @@ export function DraftPage({ id }: { id: string }) {
             <p class="prose" dir="auto">{post}</p>
             <div class="actions"><button class="primary" onClick={copy}><span aria-live="polite">{copied ? "Copied" : "Copy the post"}</span></button></div>
           </section>
-          {state.canStart && state.hasWords && <div class="actions">{again
+          {state.hasWords && <div class="actions">{again
             ? <><button class="quiet danger" disabled={draft.asking} onClick={() => { setAgain(false); setUnsaved(false); void draft.start(); }}>Yes, replace this draft</button><button class="quiet" onClick={() => setAgain(false)}>Keep it</button></>
             : <button class="quiet" onClick={() => setAgain(true)}>Write it again</button>}</div>}
         </>

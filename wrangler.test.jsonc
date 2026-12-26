@@ -16,6 +16,7 @@
   "routes": [{ "pattern": "faydahcast.maarifconnect.com", "custom_domain": true }],
   // The first address still works, and sends people to the one above.
   "workers_dev": true,
+  "ai": { "binding": "AI" },
   "triggers": { "crons": ["10 8 * * *", "* * * * *"] },
   "vars": {
     "BASE_URL": "https://faydahcast.maarifconnect.com",

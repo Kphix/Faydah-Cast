@@ -16,7 +16,7 @@ export async function startServer(port, vars = {}) {
     execFileSync("npx", ["wrangler", "d1", "migrations", "apply", db, "--local", "--persist-to", folder], { stdio: "pipe" });
   }
 
-  const child = spawn("npx", ["wrangler", "dev", "--port", String(port), "--persist-to", folder, "--env-file", envFile, "--test-scheduled", "--show-interactive-dev-session=false"], { detached: true });
+  const child = spawn("npx", ["wrangler", "dev", "--local", "--port", String(port), "--persist-to", folder, "--env-file", envFile, "--test-scheduled", "--show-interactive-dev-session=false"], { detached: true });
   let log = "";
   const codes = new Map();
   for (const stream of [child.stdout, child.stderr]) {

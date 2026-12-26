@@ -12,23 +12,23 @@ const VIDEOS = [
   { id: "c", snippet: { title: "درس", description: "#الصبر" }, statistics: { viewCount: "7000" } },
 ];
 
-let claude: () => Response;
+let ai: () => Response;
 let youtube = 200;
 let asked: Request[] = [];
 let bodies: any[] = [];
-const reply = (text: string, stop_reason = "end_turn") => Response.json({ id: "m", type: "message", role: "assistant", model: "claude-opus-5-6", stop_reason, content: [{ type: "text", text }], usage: { input_tokens: 1, output_tokens: 1 } });
-const refuse = (status: number, type: string, message = "no") => Response.json({ type: "error", error: { type, message } }, { status, headers: { "x-should-retry": "false" } });
+const reply = (content: string, finish_reason = "stop") => Response.json({ choices: [{ finish_reason, message: { content } }] });
+const refuse = (code: number) => new Response(`${code}: no`, { status: 429 });
 
 beforeEach(() => {
-  [claude, youtube, asked, bodies] = [() => reply(JSON.stringify(DRAFT)), 200, [], []];
+  [ai, youtube, asked, bodies] = [() => reply(JSON.stringify(DRAFT)), 200, [], []];
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, options) => {
     const request = new Request(input as RequestInfo, options as RequestInit);
     asked.push(request);
     const url = new URL(request.url);
-    if (url.origin === "https://api.anthropic.com") {
+    if (url.origin === "https://ai.test") {
       bodies.push(await request.json());
-      return claude();
+      return ai();
     }
     expect(url.origin).toBe("https://www.googleapis.com");
     if (youtube !== 200) return Response.json({}, { status: youtube });
@@ -53,10 +53,8 @@ test("a draft is written once, with its hashtags checked, and nobody sees it unt
   await Promise.all([runDrafts(env, Date.now()), runDrafts(env, Date.now())]);
 
   expect(bodies).toHaveLength(1);
-  expect(asked[0]!.headers.get("authorization")).toBe("Bearer a-claude-key");
-  expect(bodies[0]).toMatchObject({ model: "claude-opus-5-6", fallbacks: "default" });
-  expect(bodies[0].messages[0].content).toContain("<transcript>\nPatience is light.\n</transcript>");
-  expect(bodies[0].system).toContain("everything you write is public");
+  expect(bodies[0].messages[1].content).toContain("<transcript>\nPatience is light.\n</transcript>");
+  expect(bodies[0].messages[0].content).toContain("everything you write is public");
   // Keys never go in an address, where they could end up in a log.
   expect(asked.every(({ url }) => !url.includes("key="))).toBe(true);
 
@@ -91,17 +89,18 @@ test("problems are explained, and a busy service is asked again", async () => {
   const owner = await signIn(OWNER);
   const id = await addEpisode();
   const run = async (answer: () => Response) => {
-    claude = answer;
+    ai = answer;
     await ask(id, owner);
     await runDrafts(env, Date.now());
     return state(id, owner);
   };
-  expect((await run(() => refuse(401, "authentication_error"))).problem).toMatch(/didn't accept the key/);
-  expect((await run(() => refuse(400, "invalid_request_error", "Your credit balance is too low"))).problem).toMatch(/out of credit/);
-  expect((await run(() => reply("", "refusal"))).problem).toMatch(/couldn't write this one/);
-  expect((await run(() => reply('{"title":'))).status).toBe("failed");
-  expect((await run(() => refuse(529, "overloaded_error"))).status).toBe("working");
-  claude = () => reply(JSON.stringify(DRAFT));
+  expect((await run(() => refuse(3036))).problem).toMatch(/Try again tomorrow/);
+  expect((await run(() => refuse(5006))).problem).toMatch(/couldn't write this one/);
+  expect((await run(() => reply(""))).status).toBe("failed");
+  expect((await run(() => reply('{"title":"Only a title"}'))).status).toBe("failed");
+  expect((await run(() => reply('{"title":', "length"))).status).toBe("failed");
+  expect((await run(() => refuse(3040))).status).toBe("working");
+  ai = () => reply(JSON.stringify(DRAFT));
   await runDrafts(env, Date.now());
   expect((await state(id, owner)).status).toBe("done");
 });

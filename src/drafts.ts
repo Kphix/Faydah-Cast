@@ -1,24 +1,61 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { z } from "zod";
 import { brand } from "../brand/brand";
 import { drafts } from "../brand/drafts";
 import type { DraftHashtag } from "../shared/types";
 import type { Bindings } from "./env";
 import { cleanTag, topViews } from "./hashtags";
 
-/** A draft that was being written when the app stopped isn't started again by itself, because it may already have cost money. */
+/** A draft that was being written when the app stopped isn't started again by itself, because it may already have used some of the day's allowance. */
 const LOST_MS = 10 * 60_000;
 const GIVE_UP_MS = 60 * 60_000;
-const TIMEOUT_MS = 5 * 60_000;
 export const LONGEST = { title: 200, summary: 200, description: 5000 };
 
-const Draft = z.object({
-  title: z.string().describe("Under 70 characters"),
-  summary: z.string().describe("One or two sentences, under 160 characters in all"),
-  description: z.string().describe("Two or three short paragraphs, with no hashtags and no links"),
-  hashtags: z.array(z.string()).describe("Ten hashtags without the # sign, the most fitting first"),
-});
+/** Runs on Cloudflare's free plan. See developers.cloudflare.com/workers-ai/models before changing it, because some need the paid plan. */
+const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+
+interface Written { title: string; summary: string; description: string; hashtags: string[] }
+const SCHEMA = {
+  type: "object",
+  properties: {
+    title: { type: "string", description: "Under 70 characters" },
+    summary: { type: "string", description: "One or two sentences, under 160 characters in all" },
+    description: { type: "string", description: "Two or three short paragraphs, with no hashtags and no links" },
+    hashtags: { type: "array", items: { type: "string" }, description: "Ten hashtags without the # sign, the most fitting first" },
+  },
+  required: ["title", "summary", "description", "hashtags"],
+  additionalProperties: false,
+};
+
+/** Reads the answer, or gives null if the model didn't keep to the shape it was asked for. */
+function read(answer: string): Written | null {
+  try {
+    const value = JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1));
+    const filled = [value.title, value.summary, value.description].every((one) => typeof one === "string" && one.trim() !== "");
+    return filled && Array.isArray(value.hashtags) && value.hashtags.every((one: unknown) => typeof one === "string") ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+async function ask(env: Bindings, system: string, content: string): Promise<Written | null> {
+  const input = {
+    messages: [{ role: "system" as const, content: system }, { role: "user" as const, content }],
+    max_completion_tokens: 8000,
+    chat_template_kwargs: { enable_thinking: true },
+    response_format: { type: "json_schema" as const, json_schema: { name: "draft", schema: SCHEMA } },
+  };
+  let output: ChatCompletionsOutput;
+  if (env.AI_URL) {
+    const response = await fetch(env.AI_URL, { method: "POST", body: JSON.stringify(input) });
+    if (!response.ok) throw new Error(await response.text());
+    output = await response.json();
+  } else {
+    output = await env.AI.run(MODEL, input) as ChatCompletionsOutput;
+  }
+  const [choice] = output.choices;
+  const draft = read(choice?.message?.content ?? "");
+  if (!draft) console.error(`The AI's answer couldn't be used. It ended with: ${choice?.finish_reason}`);
+  return draft;
+}
 
 interface Job { episode_id: string; words: string; created_at: number; title: string; show_title: string; is_free: number }
 
@@ -59,38 +96,21 @@ function choose(tags: string[], views: (number | null)[]): DraftHashtag[] {
 
 async function write(env: Bindings, job: Job, now: number): Promise<void> {
   const id = job.episode_id;
-  // Claimed first, so two runs can't both pay for it.
+  // Claimed first, so two runs can't both write it.
   const { meta } = await env.MAIN_DB.prepare("UPDATE drafts SET status = 'writing', updated_at = ? WHERE episode_id = ? AND status = 'queued'").bind(now, id).run();
   if (meta.changes === 0) return;
-  if (now - job.created_at > GIVE_UP_MS) return void await failed(env, id, "Claude has been too busy to write this. Try again.", now);
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_URL || "https://api.anthropic.com", timeout: TIMEOUT_MS, maxRetries: 1 });
-  let draft: z.infer<typeof Draft> | null = null;
+  if (now - job.created_at > GIVE_UP_MS) return void await failed(env, id, "Cloudflare's AI has been too busy to write this. Try again.", now);
+  let draft: Written | null = null;
   try {
-    const response = await client.beta.messages.parse({
-      model: "claude-opus-5-6",
-      max_tokens: 16_000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium", format: betaZodOutputFormat(Draft) },
-      system: instructions(job.is_free === 1),
-      messages: [{ role: "user", content: `Show: ${job.show_title}\nWorking title: ${job.title}\n\n<transcript>\n${job.words}\n</transcript>` }],
-    });
-    if (response.stop_reason === "end_turn") draft = response.parsed_output;
-    else console.error(`Claude stopped early: ${response.stop_reason}`);
+    draft = await ask(env, instructions(job.is_free === 1), `Show: ${job.show_title}\nWorking title: ${job.title}\n\n<transcript>\n${job.words}\n</transcript>`);
   } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-      return void await failed(env, id, "Claude didn't accept the key. Check ANTHROPIC_API_KEY in Cloudflare, then try again.", now);
-    }
-    if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.InternalServerError || error instanceof Anthropic.APIConnectionError) {
-      console.error(`Claude is busy: ${error.status ?? "no connection"}`);
-      return void await env.MAIN_DB.prepare("UPDATE drafts SET status = 'queued', updated_at = ? WHERE episode_id = ?").bind(now, id).run();
-    }
-    console.error("Claude couldn't write a draft:", error instanceof Anthropic.APIError ? `${error.status} ${error.type}` : error);
-    if (error instanceof Anthropic.APIError && (error.type === "billing_error" || /credit balance/i.test(error.message))) {
-      return void await failed(env, id, "Your Claude account is out of credit. Add some, then try again.", now);
-    }
+    const message = String(error);
+    console.error("Cloudflare's AI couldn't write a draft:", message);
+    // The codes are listed at developers.cloudflare.com/workers-ai/platform/errors
+    if (/\b3036\b/.test(message)) return void await failed(env, id, "Today's free amount of Cloudflare's AI is used up. Try again tomorrow.", now);
+    if (/\b(3007|3008|3040)\b/.test(message)) return void await env.MAIN_DB.prepare("UPDATE drafts SET status = 'queued', updated_at = ? WHERE episode_id = ?").bind(now, id).run();
   }
-  if (!draft) return void await failed(env, id, "Claude couldn't write this one. Try again.", now);
+  if (!draft) return void await failed(env, id, "The AI couldn't write this one. Try again.", now);
 
   const seen = new Set<string>();
   const tags = draft.hashtags.map(cleanTag).filter((tag) => tag && !seen.has(tag.toLowerCase()) && seen.add(tag.toLowerCase())).slice(0, 10);
@@ -101,7 +121,6 @@ async function write(env: Bindings, job: Job, now: number): Promise<void> {
 
 /** Runs every minute, one draft at a time. */
 export async function runDrafts(env: Bindings, now: number): Promise<void> {
-  if (!env.ANTHROPIC_API_KEY) return;
   await env.MAIN_DB.prepare("UPDATE drafts SET status = 'failed', words = NULL, problem = 'Writing it was interrupted. Try again.', updated_at = ?1 WHERE status = 'writing' AND updated_at < ?2").bind(now, now - LOST_MS).run();
   const job = await env.MAIN_DB.prepare(
     "SELECT d.episode_id, d.words, d.created_at, e.title, e.is_free, s.title AS show_title FROM drafts d JOIN episodes e ON e.id = d.episode_id JOIN shows s ON s.id = e.show_id WHERE d.status = 'queued' ORDER BY d.updated_at LIMIT 1",
