@@ -5,6 +5,7 @@ import { api } from "./api";
 import { date } from "./format";
 import { refreshLibrary } from "./library";
 import { refreshReflections } from "./reflections";
+import { KeepButton } from "./leaving";
 import { go, Link } from "./router";
 import { locale, rich, say, translate } from "./say";
 import { me, refreshMe, useApi } from "./state";
@@ -18,7 +19,7 @@ export const money = (amount: number, currency: string) => {
 };
 
 /** What a price buys, and how often it is paid. */
-function price({ amount, currency, period }: Pick<Offer, "amount" | "currency" | "period">): string {
+export function price({ amount, currency, period }: Pick<Offer, "amount" | "currency" | "period">): string {
   const cost = money(amount, currency);
   return period === "month" ? say`${cost} a month` : period === "year" ? say`${cost} a year` : cost;
 }
@@ -46,7 +47,7 @@ function useStripePage() {
   return { busy, error, open };
 }
 
-const RefundRule = () => <p class="meta">{rich`You can ask for your money back within ${brand.payments.refundDays} working days of paying. ${<Link to="/messages">{say`Send us a message`}</Link>}.`}</p>;
+export const RefundRule = () => <p class="meta">{rich`Need your money back? ${<Link to="/messages">{say`Send us a message`}</Link>}, and we'll send it back within ${brand.payments.refundDays} working days. Your bank can take longer to show it.`}</p>;
 
 function OfferList({ offers }: { offers: Offer[] }) {
   const stripe = useStripePage();
@@ -120,7 +121,10 @@ export function Membership() {
         : isLate ? say`Your last payment didn't go through. Please check your card.`
         : isTrial && nextAt !== null ? say`Free until ${date(nextAt)}, then ${cost}.`
         : nextAt !== null ? say`${cost}. The next payment is on ${date(nextAt)}.` : cost}</p>
-      <div class="actions"><button class="quiet" disabled={stripe.busy} onClick={() => stripe.open("/billing")}>{say`Change card or cancel`}</button></div>
+      <div class="actions">
+        <button class="quiet" disabled={stripe.busy} onClick={() => stripe.open("/billing")}>{say`Card and receipts`}</button>
+        {endsAt === null ? <Link to="/cancel" class="quiet">{say`Cancel membership`}</Link> : <KeepButton primary />}
+      </div>
       {!isTrial && <RefundRule />}
       {stripe.error && <Problem message={stripe.error} />}
     </section>

@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { brand } from "../brand/brand";
+import { leaving } from "../brand/leaving";
+import worker from "../src/index";
 import { checkMemberships } from "../src/payments";
 import { FakeStripe, signature } from "./fakeStripe";
-import { addEpisode, call, count, env, OWNER, signIn } from "./helpers";
+import { addEpisode, call, count, env, OWNER, PHONE_KEYS, signIn } from "./helpers";
 
 const DAY = 86_400_000;
 let shop: FakeStripe;
@@ -255,6 +257,134 @@ describe("membership", () => {
     shop.subscriptions.get(subscription)!.status = "active";
     await tell("customer.subscription.updated", { id: subscription });
     expect(shop.subscriptions.get(subscription)!.status).toBe("canceled");
+  });
+});
+
+describe("leaving a membership", () => {
+  const tier = brand.tiers[0]!.id;
+  const NOON = Date.UTC(2027, 0, 20, 12);
+  const later = (days: number) => vi.setSystemTime(NOON + days * DAY);
+  const member = async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOON });
+    const ada = await signIn("ada@example.com");
+    await price("tier", tier, 1000, "month");
+    return { ada, subscription: (await buy(ada)).subscription as string };
+  };
+
+  it("is one request, needs no reason, and keeps what was paid for", async () => {
+    const [id, { ada, subscription }] = [await addEpisode({ isFree: false }), await member()];
+    expect((await send("/membership/cancel", "POST", ada)).status).toBe(200);
+    expect(shop.subscriptions.get(subscription)).toMatchObject({ status: "active", cancel_at_period_end: true });
+    expect((await read("/me", ada)).membership.endsAt).toBe(shop.subscriptions.get(subscription)!.cancel_at * 1000);
+    expect(await listen(ada, id)).toBe(200);
+    // Again changes nothing, and isn't counted twice.
+    expect((await send("/membership/cancel", "POST", ada, { reason: "price" })).status).toBe(200);
+    expect((await read("/admin/payments", owner)).leaving).toMatchObject({ reasons: [{ reason: "", cancelled: 1, stayed: 0 }], cameBack: 0 });
+
+    expect((await send("/membership/keep", "POST", ada)).status).toBe(200);
+    expect((await read("/me", ada)).membership.endsAt).toBeNull();
+    expect((await read("/admin/payments", owner)).leaving.cameBack).toBe(1);
+  });
+
+  it("can be taken back when Stripe holds a date instead", async () => {
+    const { ada, subscription } = await member();
+    Object.assign(shop.subscriptions.get(subscription)!, { cancel_at: Math.floor(NOON / 1000) + 86_400, canceled_at: Math.floor(NOON / 1000), cancellation_details: { reason: "cancellation_requested" } });
+    await tell("customer.subscription.updated", { id: subscription });
+    expect((await read("/me", ada)).membership.endsAt).toBe(NOON + DAY);
+    await send("/membership/keep", "POST", ada);
+    expect((await read("/me", ada)).membership.endsAt).toBeNull();
+  });
+
+  it("tells the owner why, including from people who stayed", async () => {
+    const { ada } = await member();
+    await send("/membership/concern", "POST", ada, { reason: "content", note: " More on patience " });
+    await send("/membership/concern", "POST", ada, {});
+    await send("/membership/cancel", "POST", ada, { reason: "price", note: "Too much for me" });
+    const { leaving: why } = await read("/admin/payments", owner);
+    expect(why.reasons).toHaveLength(2);
+    expect(why.answers).toMatchObject([{ reason: "price", note: "Too much for me", cancelled: true }, { reason: "content", note: "More on patience", cancelled: false }]);
+    expect((await call("/api/admin/payments", { cookie: ada })).status).toBe(403);
+    expect((await send("/membership/cancel", "POST", ada, { reason: "made up" })).status).toBe(400);
+
+    await send("/me", "DELETE", ada);
+    expect((await read("/admin/payments", owner)).leaving.answers).toMatchObject([{ reason: "price", note: "", userId: null, who: null }, { reason: "content", note: "" }]);
+  });
+
+  it("says so when Stripe can't be reached, and records nothing", async () => {
+    const { ada } = await member();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    shop.isDown = true;
+    const reply = await send("/membership/cancel", "POST", ada, { reason: "price" });
+    expect([reply.status, (await reply.json<{ message: string }>()).message]).toEqual([502, "We couldn't cancel just now, so your membership is still running. Please try again."]);
+    shop.isDown = false;
+    expect((await read("/me", ada)).membership.endsAt).toBeNull();
+    expect((await read("/admin/payments", owner)).leaving.reasons).toEqual([]);
+    expect((await send("/membership/cancel", "POST", await signIn("grace@example.com"))).status).toBe(404);
+  });
+
+  it("invites them once a few days later, to keep it or to come back", async () => {
+    const { ada, subscription } = await member();
+    const comeBack = async () => (await read("/me", ada)).comeBack;
+    await send("/membership/cancel", "POST", ada);
+    later(leaving.comeBackAfterDays - 0.1);
+    expect(await comeBack()).toBeNull();
+    later(leaving.comeBackAfterDays);
+    expect(await comeBack()).toEqual({ endsAt: shop.subscriptions.get(subscription)!.cancel_at * 1000, titles: [] });
+    // Once it has ended, it names only what really came out since.
+    shop.subscriptions.get(subscription)!.status = "canceled";
+    await tell("customer.subscription.deleted", { id: subscription });
+    expect(await comeBack()).toEqual({ endsAt: null, titles: [] });
+    await addEpisode({ isFree: false, publishAt: NOON + DAY });
+    expect(await comeBack()).toEqual({ endsAt: null, titles: ["An episode"] });
+    await send("/membership/come-back/answered", "POST", ada);
+    expect(await comeBack()).toBeNull();
+  });
+
+  it("doesn't invite someone who came back, was refunded, or whose card failed", async () => {
+    const { ada, subscription } = await member();
+    const comeBack = async () => (await read("/me", ada)).comeBack;
+    const plan = shop.subscriptions.get(subscription)!;
+    await send("/membership/cancel", "POST", ada);
+    later(4);
+    expect(await comeBack()).not.toBeNull();
+    const payment = shop.invoices.get(plan.latest_invoice)!.payments.data[0].payment.payment_intent;
+    shop.refund(payment);
+    await tell("charge.refunded", { id: "ch_1", payment_intent: payment });
+    expect(await comeBack()).toBeNull();
+    shop.refund(payment, 0);
+    await tell("charge.refunded", { id: "ch_1", payment_intent: payment });
+    expect(await comeBack()).not.toBeNull();
+    await send("/membership/keep", "POST", ada);
+    expect(await comeBack()).toBeNull();
+    Object.assign(plan, { status: "canceled", canceled_at: Math.floor(NOON / 1000), cancellation_details: { reason: "payment_failed" } });
+    await tell("customer.subscription.deleted", { id: subscription });
+    expect(await comeBack()).toBeNull();
+  });
+
+  it("notifies only those who agreed to offers, once, and tells the owner someone left", async () => {
+    const { ada } = await member();
+    const reached: string[] = [];
+    const toStripe = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (!url.startsWith("https://fcm.")) return toStripe(input, init);
+      reached.push(url.split("/").at(-1)!);
+      return new Response(null, { status: 201 });
+    });
+    const run = (days: number) => worker.scheduled({ cron: "* * * * *", scheduledTime: NOON + days * DAY, noRetry() {} } as ScheduledController, env);
+    for (const [name, cookie] of [["ada", ada], ["owner", owner]] as const) await send("/phones", "POST", cookie, { endpoint: `https://fcm.googleapis.com/${name}`, ...PHONE_KEYS, timeZone: "UTC" });
+    await read("/admin/news", owner);
+    await env.MAIN_DB.prepare("UPDATE owner_alerts SET signups = 0, sales_told_at = ?").bind(NOON).run();
+    vi.setSystemTime(NOON + 1000);
+    await send("/membership/cancel", "POST", ada);
+    await run(0.01);
+    expect(reached).toEqual(["owner"]);
+    await run(3.1);
+    expect(reached).toEqual(["owner"]);
+    await send("/me/consents", "PUT", ada, { purpose: "offers", given: true });
+    await run(3.1);
+    await run(3.2);
+    expect(reached).toEqual(["owner", "ada"]);
   });
 });
 

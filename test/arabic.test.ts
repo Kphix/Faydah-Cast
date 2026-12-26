@@ -6,6 +6,7 @@ import { daily } from "../brand/daily";
 import { encouragement } from "../brand/encouragement";
 import { greetings, hello, specialDay } from "../brand/greetings";
 import { suggestions } from "../brand/looks";
+import { leaving } from "../brand/leaving";
 import { share } from "../brand/share";
 import { upgrade } from "../brand/upgrade";
 import * as wording from "../brand/wording";
@@ -16,7 +17,7 @@ const { NOTICE_VERSION, ...agreed } = wording;
 const settings = {
   // What a reminder's notification says is sent by the server, in English for now.
   daily: { ...daily, reminders: daily.reminders.map(({ name }) => name) },
-  encouragement, greetings, hello, specialDay, suggestions, share, upgrade, agreed,
+  encouragement, greetings, hello, specialDay, suggestions, share, leaving: leaving.reasons, upgrade, agreed,
   brand: { invocations: brand.invocations, tiers: brand.tiers, welcome: brand.welcome },
 };
 const used = new Set([...Object.values(pages).flatMap((code) => keysIn(code)), ...textsIn(settings)]);

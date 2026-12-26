@@ -14,7 +14,7 @@ export interface Setup { live: boolean; webhook_id: string; webhook_secret: stri
 interface Price { id: string; kind: Offer["kind"]; target_id: string; period: Offer["period"]; amount: number; currency: string; trial_days: number; title: string }
 
 /** Statuses in which a membership is running, so it could still charge someone. */
-const RUNNING = ["trialing", "active", "past_due"];
+export const RUNNING = ["trialing", "active", "past_due"];
 const DISPUTED = ["needs_response", "under_review", "appeal_needs_response", "appeal_under_review", "lost"];
 const EVENTS = [
   "checkout.session.completed", "checkout.session.async_payment_succeeded", "invoice.paid",
@@ -107,7 +107,7 @@ export async function startCheckout(env: Bindings, listener: Listener, priceId: 
   }
 }
 
-/** Stripe's own page for changing a card, seeing receipts or cancelling. */
+/** Stripe's own page for changing a card and seeing receipts. It can cancel there too. */
 export async function billingPage(env: Bindings, listener: Listener): Promise<string> {
   const setup = await readSetup(env.MAIN_DB);
   const customer = await env.MAIN_DB.prepare("SELECT customer_id FROM payers WHERE user_id = ?").bind(listener.id).first<string>("customer_id");
@@ -131,6 +131,7 @@ export async function membershipOf(db: D1Database, userId: string): Promise<MyMe
 interface Session { id: string; mode: string; payment_status: string; client_reference_id: string | null; metadata: Record<string, string> | null; amount_total: number; currency: string; payment_intent: string | null; subscription: string | null; invoice: string | null }
 interface Subscription {
   id: string; status: string; metadata: Record<string, string>; created: number; trial_end: number | null; cancel_at: number | null; cancel_at_period_end: boolean;
+  canceled_at: number | null; cancellation_details: { reason: string | null } | null;
   latest_invoice: string | null; items: { data: { current_period_end: number }[] };
 }
 interface Invoice {
@@ -195,10 +196,13 @@ export async function syncSubscription(env: Bindings, id: string): Promise<void>
   const at = (seconds: number | null | undefined) => (seconds ? seconds * 1000 : null);
   const periodEnd = at(now.items.data[0]?.current_period_end);
   await env.MAIN_DB.prepare(
-    `INSERT INTO subscriptions (id, user_id, price_id, status, trial_ends_at, period_ends_at, ends_at, latest_invoice, created_at)
-     VALUES (?1, (SELECT "id" FROM "user" WHERE "id" = ?2), ?3, ?4, ?5, ?6, ?7, ?8, ?9)
-     ON CONFLICT (id) DO UPDATE SET status = ?4, trial_ends_at = ?5, period_ends_at = ?6, ends_at = ?7, latest_invoice = ?8`,
-  ).bind(id, user_id!, price_id!, now.status, at(now.trial_end), periodEnd, at(now.cancel_at) ?? (now.cancel_at_period_end ? periodEnd : null), now.latest_invoice, now.created * 1000).run();
+    `INSERT INTO subscriptions (id, user_id, price_id, status, trial_ends_at, period_ends_at, ends_at, latest_invoice, created_at, cancelled_at)
+     VALUES (?1, (SELECT "id" FROM "user" WHERE "id" = ?2), ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+     ON CONFLICT (id) DO UPDATE SET status = ?4, trial_ends_at = ?5, period_ends_at = ?6, ends_at = ?7, latest_invoice = ?8, cancelled_at = ?10,
+       come_back_told_at = iif(cancelled_at IS ?10, come_back_told_at, NULL), come_back_answered_at = iif(cancelled_at IS ?10, come_back_answered_at, NULL)`,
+  ).bind(id, user_id!, price_id!, now.status, at(now.trial_end), periodEnd, at(now.cancel_at) ?? (now.cancel_at_period_end ? periodEnd : null), now.latest_invoice, now.created * 1000,
+    // Only when someone chose it. One that ended because a card kept failing wasn't cancelled by anyone.
+    now.cancellation_details?.reason === "cancellation_requested" ? at(now.canceled_at) : null).run();
 }
 
 async function syncPayment(env: Bindings, id: string | null): Promise<void> {

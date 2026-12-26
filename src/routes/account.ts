@@ -10,6 +10,7 @@ import { stopWaiting } from "../announcements";
 import { readyListener, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { fail, readJson, text } from "../util";
+import { comeBackFor } from "../leaving";
 import { countUnread, wasHere } from "../updates";
 import { clearVoices, voicesOf, welcomeThem } from "../voice";
 
@@ -52,7 +53,7 @@ export const account = new Hono<AppEnv>()
     const listener = c.get("listener");
     if (!listener) return c.json(null);
     if (listener.ready) await wasHere(c.env, listener.id, Date.now());
-    const [choice, reply, news, updates, settings, goals, membership] = await Promise.all([
+    const [choice, reply, news, updates, settings, goals, membership, comeBack] = await Promise.all([
       consents(c, listener.id),
       c.env.MAIN_DB.prepare("SELECT EXISTS (SELECT 1 FROM conversations WHERE user_id = ?1 AND unread = 1) OR EXISTS (SELECT 1 FROM voice_people WHERE user_id = ?1 AND seen_at IS NULL) AS unread").bind(listener.id).first<{ unread: number }>(),
       listener.isAdmin && listener.ready ? ownerNews(c.env, listener.id) : null,
@@ -60,11 +61,12 @@ export const account = new Hono<AppEnv>()
       c.env.MAIN_DB.prepare("SELECT muted FROM profiles WHERE user_id = ?").bind(listener.id).first<{ muted: number }>(),
       c.env.MAIN_DB.prepare("SELECT id, message FROM goals WHERE user_id = ? ORDER BY created_at").bind(listener.id).all<Goal>(),
       membershipOf(c.env.MAIN_DB, listener.id),
+      listener.ready ? comeBackFor(c.env, listener) : null,
     ]);
     const me: Me = {
       email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready, name: listener.name,
       emailConsent: choice.email, targetingConsent: choice.targeting, episodesConsent: choice.episodes, newsConsent: choice.news, offersConsent: choice.offers,
-      paying: isPaying(listener), access: listener.access, membership, canBuy: listener.canBuy, font: isPaying(listener) ? listener.font : null,
+      paying: isPaying(listener), access: listener.access, membership, comeBack, canBuy: listener.canBuy, font: isPaying(listener) ? listener.font : null,
       updates, muted: settings?.muted === 1, goals: goals.results, hasReply: reply?.unread === 1, waiting: news ? news.joinedCount + news.questions : 0,
     };
     return c.json(me);
@@ -160,6 +162,8 @@ export const account = new Hono<AppEnv>()
     const voices = await voicesOf(c.env, listener.id);
     await c.env.MAIN_DB.batch([
       ...forgetGiven(c.env.MAIN_DB, listener.email),
+      // The reason is still counted. What they wrote goes with them.
+      c.env.MAIN_DB.prepare("UPDATE leaving_reasons SET note = '' WHERE user_id = ?").bind(listener.id),
       c.env.MAIN_DB.prepare('DELETE FROM "user" WHERE id = ?').bind(listener.id),
     ]);
     // The nightly run tidies up if this doesn't finish.

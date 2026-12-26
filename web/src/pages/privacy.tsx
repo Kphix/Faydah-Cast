@@ -35,6 +35,7 @@ export function Privacy() {
         <li><strong>Your choices about marketing,</strong> with the date and the words you agreed to.</li>
         <li><strong>Access given to you without payment,</strong> with your email address, the level and any end date. This can be saved before you join.</li>
         <li><strong>What you buy,</strong> with the amount, the date, and whether it renews, was cancelled or was refunded. Your card details go to Stripe and never to us.</li>
+        <li><strong>Why you cancel a membership,</strong> if you choose to tell us, so we can reply and learn what to improve.</li>
         <li><strong>Where you came from,</strong> such as the site that linked here, when you sign up.</li>
         <li><strong>Your internet address and browser type</strong> while you're signed in, to protect accounts from misuse.</li>
       </ul>
@@ -56,7 +57,7 @@ export function Privacy() {
       )}
       {features.tasbih && <><h2>Tasbih</h2><p>Your counts stay on your device. We never see them.</p></>}
       <h2>How long we keep it</h2>
-      <p>We keep your information while you have an account. Deleting your account on the You page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, notes, goals, tags, messages, voice messages sent only to you, feedback, notification records and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay. If you paid for something, any membership ends, and we keep the amount, date and what it was for, without your name or email. Stripe keeps its own record of payments for as long as the law asks it to.</p>
+      <p>We keep your information while you have an account. Deleting your account on the You page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, notes, goals, tags, messages, voice messages sent only to you, feedback, notification records and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay. If you paid for something, any membership ends, and we keep the amount, date and what it was for, without your name or email. If you told us why you cancelled, we keep only which reason you picked, without what you wrote or who you are. Stripe keeps its own record of payments for as long as the law asks it to.</p>
       <h2>Your rights</h2>
       <p>
         You can ask to see, correct or delete what we hold about you, or complain to us or to your privacy regulator.

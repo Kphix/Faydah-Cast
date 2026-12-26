@@ -51,6 +51,7 @@ import { refreshOwnTags } from "./ownTags";
 import { Cheer } from "./Cheer";
 import { cameBack, FloatingGoal } from "./Goal";
 
+import { CancelPage } from "./leaving";
 import { BoughtPage, UpgradePage } from "./shop";
 import { SearchPage } from "./pages/search";
 import { startLook } from "./look";
@@ -88,6 +89,7 @@ const PAGES: PageEntry[] = [
   [/^\/messages$/, "listener", () => <MessagesPage />],
   [/^\/reflections$/, "listener", () => <ReflectionsPage />],
   [/^\/upgrade$/, "listener", () => <UpgradePage />],
+  [/^\/cancel$/, "listener", () => <CancelPage />],
   [/^\/bought$/, "listener", () => <BoughtPage />],
   [/^\/feedback$/, "listener", () => <FeedbackPage />],
   [/^\/admin$/, "owner", () => <DashboardPage />],

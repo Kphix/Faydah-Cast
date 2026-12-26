@@ -33,6 +33,7 @@ import { nightly } from "./stats";
 import { runTranscripts } from "./transcripts";
 import { runDrafts } from "./drafts";
 import { runChapters } from "./chapters";
+import { inviteBack } from "./leaving";
 import { remindAway } from "./updates";
 import { fail } from "./util";
 
@@ -94,7 +95,7 @@ app.onError((error, c) => {
 async function sendToMany(env: Bindings, now: number): Promise<void> {
   const most = Number(env.NOTIFICATIONS_PER_RUN);
   let left = most;
-  for (const send of [sendDaily, remindAway]) {
+  for (const send of [sendDaily, inviteBack, remindAway]) {
     left -= await send(env, now, left - Math.floor(most / 2)).catch((error) => {
       console.error(error);
       return 0;

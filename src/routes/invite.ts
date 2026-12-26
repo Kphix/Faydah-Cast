@@ -4,6 +4,7 @@ import type { InviteFacts } from "../../brand/upgrade";
 import type { Invite } from "../../shared/types";
 import { isPaying } from "../access";
 import { readyListener } from "../auth";
+import { comeBackFor } from "../leaving";
 import type { AppEnv } from "../env";
 import { EPISODE_TABLES, IS_LIVE } from "../episodes";
 import { DAY_MS, fail, readJson, whole } from "../util";
@@ -18,7 +19,7 @@ export const invite = new Hono<AppEnv>()
   /** Asks whether to invite this listener now. A yes counts as shown, so another device won't show it again straight away. */
   .post("/invite", async (c) => {
     const listener = readyListener(c);
-    if (!brand.features.upgradeInvite || !listener.canBuy || isPaying(listener)) return c.json(null);
+    if (!brand.features.upgradeInvite || !listener.canBuy || isPaying(listener) || (await comeBackFor(c.env, listener))) return c.json(null);
     const now = Date.now();
     const [profile, fresh, last] = await c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare("SELECT reflections_written AS written FROM profiles WHERE user_id = ?").bind(listener.id),

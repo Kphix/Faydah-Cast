@@ -2,6 +2,7 @@ import { brand as settings } from "../../brand/brand";
 import { daily as dailyWords } from "../../brand/daily";
 import { encouragement as cheers } from "../../brand/encouragement";
 import * as greetingWords from "../../brand/greetings";
+import { leaving as leavingWords } from "../../brand/leaving";
 import { suggestions as offers } from "../../brand/looks";
 import { share as shareWords } from "../../brand/share";
 import { upgrade as upgradeWords } from "../../brand/upgrade";
@@ -12,6 +13,8 @@ import { inArabic, localize } from "./say";
 export const daily = localize(dailyWords);
 export const encouragement = localize(cheers);
 export const { hello, greetings, specialDay } = localize({ ...greetingWords });
+// The notification is sent by the server, in English for now.
+export const leaving = localize({ reasons: leavingWords.reasons });
 export const suggestions = localize(offers);
 export const share = { ...localize(shareWords), ...inArabic?.share };
 export const upgrade = { ...localize(upgradeWords), ...inArabic?.upgrade };

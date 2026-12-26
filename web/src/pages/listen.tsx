@@ -6,6 +6,7 @@ import { date, length } from "../format";
 import { Journey } from "../Goal";
 import { Greeting } from "../Greeting";
 import { library, MarkButton, refreshLibrary } from "../library";
+import { ComeBackCard } from "../leaving";
 import { LibraryTabs } from "./browse";
 import { HomeTabs } from "../HomeTabs";
 import { AskLink, MessageCard } from "./messages";
@@ -58,6 +59,7 @@ export function Home() {
       )}
       {who && brand.features.greetings && <Greeting name={who.name} />}
       {who && <MessageCard />}
+      {who && <ComeBackCard />}
       {who && <UpgradeInvite />}
       <Row title={say`You asked to be reminded`} episodes={due} />
       {unfinished[0] && <section><h2>{say`Keep listening`}</h2><LastListened episode={unfinished[0]} /></section>}

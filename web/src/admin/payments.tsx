@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
-import type { AdminPrice, PaymentsPage, Sale } from "../../../shared/types";
+import { leaving } from "../../../brand/leaving";
+import type { AdminPrice, Leaving, PaymentsPage, Sale } from "../../../shared/types";
 import { api } from "../api";
 import { date } from "../format";
 import { Link } from "../router";
@@ -93,6 +94,34 @@ function outcome({ status, refunded, amount, currency }: Sale): string {
   return refunded > 0 && refunded < amount ? ` · ${money(refunded, currency)} refunded` : "";
 }
 
+const reasonName = (id: string) => leaving.reasons.find((one) => one.id === id)?.name ?? (id ? "An older reason" : "Didn't say");
+
+function WhyTheyLeave({ data }: { data: Leaving }) {
+  return (
+    <>
+      <h2>Why members leave</h2>
+      {data.reasons.length === 0 ? <p class="meta">Nobody has cancelled in the app yet. Their reasons will appear here.</p> : (
+        <>
+          <div class="scroll"><table>
+            <thead><tr><th>Reason</th><th>Cancelled</th><th>Stayed</th></tr></thead>
+            <tbody>{data.reasons.map((row) => <tr key={row.reason}><th scope="row">{reasonName(row.reason)}</th><td>{row.cancelled.toLocaleString()}</td><td>{row.stayed.toLocaleString()}</td></tr>)}</tbody>
+          </table></div>
+          <p class="meta">Stayed means they told you a concern and kept their membership. {data.cameBack === 1 ? "1 person" : `${data.cameBack.toLocaleString()} people`} cancelled and came back.</p>
+          <ul class="episodes">
+            {data.answers.map((one) => (
+              <li class="episode" key={one.id}><div class="about">
+                <span class="name">{reasonName(one.reason)}</span>
+                {one.note && <p dir="auto">{one.note}</p>}
+                <p class="meta">{one.userId ? <Link to={`/admin/members/${one.userId}`}>{one.who}</Link> : "Deleted account"} · {date(one.at)} · {one.cancelled ? "cancelled" : "stayed"}</p>
+              </div>{one.userId && <Link to={`/admin/messages/${one.userId}`} class="quiet" aria-label={`Write to ${one.who}`}>Write</Link>}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}
+
 export function AdminPaymentsPage() {
   useTitle("Payments");
   const { data, error, reload } = useApi<PaymentsPage>("/admin/payments");
@@ -111,6 +140,7 @@ export function AdminPaymentsPage() {
       {brand.tiers.map(({ id, name }) => <section key={id}><h2>Membership: {name}</h2><PriceFields kind="tier" id={id} note="A new price is for new members. People who already pay keep theirs. Leave a box empty to not offer it." /></section>)}
       <h2>One episode or show</h2>
       <p>Open it from <Link to="/admin/shows">your shows</Link> to set its price.</p>
+      <WhyTheyLeave data={data.leaving} />
       <h2>Payments received</h2>
       {data.sales.length === 0 ? <p class="meta">None yet.</p> : (
         <ul class="episodes">
@@ -122,7 +152,7 @@ export function AdminPaymentsPage() {
           ))}
         </ul>
       )}
-      <p class="meta">Listeners are told they can ask for their money back within {brand.payments.refundDays} working days of paying. To give a refund, open the payment in Stripe. A full refund locks what it opened. To stop a membership from charging again, cancel it in Stripe too.</p>
+      <p class="meta">Listeners are told you send their money back within {brand.payments.refundDays} working days of them asking. To give a refund, open the payment in Stripe. A full refund locks what it opened. To stop a membership from charging again, cancel it in Stripe too.</p>
     </>
   );
 }

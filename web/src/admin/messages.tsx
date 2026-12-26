@@ -121,7 +121,7 @@ export function NewForYou() {
         <summary>Choose your phone alerts</summary>
         {alert("signups", "Someone joins")}
         {alert("questions", "Someone asks a question")}
-        {alert("sales", "A payment comes in")}
+        {alert("sales", "A payment comes in, or a member cancels")}
         <p class="meta">They come to devices where you've <Link to="/notifications">turned on notifications</Link>. At night they wait until morning.</p>
       </details>
       {problem && <Problem message={problem} />}

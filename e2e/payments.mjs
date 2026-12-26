@@ -108,7 +108,7 @@ try {
     await buyer.goto(episodeUrl);
     await buyer.getByText("This episode is for members").waitFor();
     assert.equal(await buyer.getByRole("main").getByRole("button", { name: "Play", exact: true }).count(), 0);
-    await buyer.getByText("within 3 working days of paying").waitFor();
+    await buyer.getByText("send it back within 3 working days").waitFor();
     await looks(buyer, "locked");
     await buyer.evaluate(() => localStorage.setItem("language", "ar"));
     await buyer.reload();
@@ -155,8 +155,43 @@ try {
     await member.goto(`${server.url}/account`);
     await member.getByText(/^Free until/).waitFor();
     await looks(member, "membership");
-    await member.getByRole("button", { name: "Change card or cancel" }).click();
+    await member.getByRole("button", { name: "Card and receipts" }).click();
     await member.getByRole("link", { name: "Back", exact: true }).click();
+    await member.getByText(/^Free until/).waitFor();
+  });
+
+  await step("the member shares a concern and stays, then cancels, and changes their mind", async () => {
+    const member = paying[1];
+    await member.getByRole("link", { name: "Cancel membership" }).click();
+    await member.getByLabel("I'm not finding what I want").check();
+    await member.getByText("What would you like to hear?").waitFor();
+    await member.getByLabel("Is there anything that would make it better for you?").fill("More episodes about patience, please.");
+    await looks(member, "cancel");
+    await member.evaluate(() => scrollTo(0, 0));
+    await shot(member, "cancel-top");
+    await member.getByRole("button", { name: "Keep my membership" }).click();
+    await member.getByText("We'll read what you told us.").waitFor();
+    await member.goto(`${server.url}/cancel`);
+    await member.getByLabel("It costs too much").check();
+    await member.getByRole("button", { name: "Cancel membership" }).click();
+    await member.getByRole("heading", { name: "Your membership is cancelled" }).waitFor();
+    await looks(member, "cancelled");
+    await member.goto(`${server.url}/account`);
+    await member.getByText(/^Cancelled\. It stays open until/).waitFor();
+    // A few days pass, as far as the page knows.
+    const endsAt = await member.evaluate(async () => (await (await fetch("/api/me")).json()).membership.endsAt);
+    await member.route("**/api/me", async (route) => { const reply = await route.fetch(); await route.fulfill({ response: reply, json: { ...(await reply.json()), comeBack: { endsAt, titles: [] } } }); });
+    await member.goto(`${server.url}/`);
+    await member.getByRole("heading", { name: /^Your membership ends on/ }).waitFor();
+    await looks(member, "come-back");
+    await member.evaluate(() => localStorage.setItem("language", "ar"));
+    await member.reload();
+    await member.getByRole("heading", { name: /^تنتهي عضويتك/ }).waitFor();
+    await shot(member, "come-back-arabic");
+    await member.evaluate(() => localStorage.removeItem("language"));
+    await member.unroute("**/api/me");
+    await member.goto(`${server.url}/account`);
+    await member.getByRole("button", { name: "Keep my membership" }).click();
     await member.getByText(/^Free until/).waitFor();
   });
 
@@ -164,7 +199,12 @@ try {
     await owner.goto(`${server.url}/admin/payments`);
     await owner.getByText("refunded, so it is locked").waitFor();
     await owner.getByText("Trying it free").waitFor();
+    await owner.getByText("More episodes about patience, please.").waitFor();
+    await owner.getByText("1 person cancelled and came back.").waitFor();
     await looks(owner, "payments");
+    await owner.getByRole("heading", { name: "Why members leave" }).scrollIntoViewIfNeeded();
+    await owner.evaluate(() => scrollBy(0, 500));
+    await shot(owner, "why-leave");
   });
 
   await step("the owner finds people by how they pay", async () => {

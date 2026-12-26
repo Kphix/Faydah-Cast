@@ -1,28 +1,31 @@
 import { Hono } from "hono";
 import { brand } from "../../brand/brand";
+import { leaving } from "../../brand/leaving";
 import type { AdminPrice, Offer, PaymentsPage, Sale } from "../../shared/types";
 import { adminOnly, readyListener } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { billingPage, connect, handleEvent, offersFor, readSetup, startCheckout, type StripeEvent, syncSession } from "../payments";
+import { answerComeBack, leave, readLeaving, saveReason, stay } from "../leaving";
 import { isLiveKey, signedByStripe, StripeError } from "../stripe";
 import { logged } from "./admin";
-import { emailAddress, fail, readJson, uuid, whole } from "../util";
+import { emailAddress, fail, readJson, text, uuid, whole } from "../util";
 
 const SHOWN = 100;
 const MAX_TESTERS = 20;
 /** Stripe refuses less than 50 cents. */
 const LEAST = 50;
 const MOST = 1_000_000;
+const LONGEST_NOTE = 2000;
 const PERIODS = { episode: ["once"], show: ["once"], tier: ["month", "year"] } as const;
 
 /** Turns a refusal from Stripe into something a listener can act on. The details go to the log. */
-async function asking<T>(work: Promise<T>): Promise<T> {
+async function asking<T>(work: Promise<T>, otherwise = "We couldn't reach the payment page. Nothing was charged. Please try again."): Promise<T> {
   try {
     return await work;
   } catch (error) {
     if (!(error instanceof StripeError || (error as Error).name === "TimeoutError")) throw error;
     console.error(error);
-    fail(502, "We couldn't reach the payment page. Nothing was charged. Please try again.");
+    fail(502, otherwise);
   }
 }
 
@@ -35,6 +38,12 @@ export const stripeWebhook = new Hono<AppEnv>().post("/stripe/webhook", async (c
   if (event.livemode === setup.live) await handleEvent(c.env, event);
   return c.json({ ok: true });
 });
+
+function reasonIn(body: Record<string, unknown>) {
+  const reason = body.reason ?? "";
+  if (reason !== "" && !leaving.reasons.some(({ id }) => id === reason)) fail(400, "That request was not understood.");
+  return { reason: reason as string, note: text(body.note, "What you wrote", LONGEST_NOTE, false) };
+}
 
 const kindOf = (value: unknown): Offer["kind"] => (Object.keys(PERIODS) as Offer["kind"][]).find((kind) => kind === value) ?? fail(400, "That request was not understood.");
 
@@ -72,6 +81,28 @@ export const payments = new Hono<AppEnv>()
     return c.json({ paid: session.payment_status !== "unpaid", kind: price.kind, to: price.kind === "tier" ? "/" : `/${price.kind}/${price.target_id}` });
   })
   .post("/billing", async (c) => c.json({ url: await asking(billingPage(c.env, readyListener(c))) }))
+  /** Cancels straight away, whether or not they say why. */
+  .post("/membership/cancel", async (c) => {
+    const listener = readyListener(c);
+    const said = reasonIn(await readJson(c));
+    const isNew = await asking(leave(c.env, listener), "We couldn't cancel just now, so your membership is still running. Please try again.");
+    if (isNew) await saveReason(c.env, listener, { ...said, cancelled: true });
+    return c.json({ ok: true });
+  })
+  /** Someone thought about leaving, told us why, and stayed. */
+  .post("/membership/concern", async (c) => {
+    const listener = readyListener(c);
+    await saveReason(c.env, listener, { ...reasonIn(await readJson(c)), cancelled: false });
+    return c.json({ ok: true });
+  })
+  .post("/membership/keep", async (c) => {
+    await asking(stay(c.env, readyListener(c)), "We couldn't change your membership just now. Please try again.");
+    return c.json({ ok: true });
+  })
+  .post("/membership/come-back/answered", async (c) => {
+    await answerComeBack(c.env, readyListener(c).id);
+    return c.json({ ok: true });
+  })
 
   .get("/admin/payments", adminOnly, async (c) => {
     const db = c.env.MAIN_DB;
@@ -85,10 +116,11 @@ export const payments = new Hono<AppEnv>()
          FROM sales s JOIN prices p ON p.id = s.price_id LEFT JOIN "user" u ON u."id" = s.user_id LEFT JOIN profiles f ON f.user_id = s.user_id ORDER BY s.paid_at DESC LIMIT ${SHOWN}`,
       ),
     ]);
+    const left = await readLeaving(db);
     const key = !c.env.STRIPE_SECRET_KEY ? "none" : isLiveKey(c.env) ? "live" : "test";
     return c.json<PaymentsPage>({
       key, connected: setup !== null && key !== "none" && setup.live === (key === "live"), testers: setup?.testers ?? [], currency: brand.payments.currency,
-      ...(counts!.results[0] as { subscribers: number; trials: number }), ...(money!.results[0] as { inAll: number; thisMonth: number }), sales: sales!.results as Sale[],
+      ...(counts!.results[0] as { subscribers: number; trials: number }), ...(money!.results[0] as { inAll: number; thisMonth: number }), sales: sales!.results as Sale[], leaving: left,
     });
   })
   .post("/admin/payments/connect", adminOnly, async (c) => {

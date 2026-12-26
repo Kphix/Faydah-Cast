@@ -32,7 +32,7 @@ export async function ownerNews(env: Bindings, userId: string): Promise<OwnerNew
   };
 }
 
-/** Tells each owner's phones about new listeners, questions and payments. At night it waits, and the morning alert covers everything. */
+/** Tells each owner's phones about new listeners, questions, payments and cancellations. At night it waits, and the morning alert covers everything. */
 export async function sendOwnerAlerts(env: Bindings, now: number): Promise<void> {
   const db = env.MAIN_DB;
   const { results: owners } = await db.prepare(
@@ -64,8 +64,13 @@ export async function sendOwnerAlerts(env: Bindings, now: number): Promise<void>
       if (row!.n > 0) await tell("questions_told_at", { title: row!.n === 1 ? `${row!.name ?? "A listener"} asked a question` : `${row!.n} people asked a question`, body: "Read it and reply in the app.", path: "/admin/messages" });
     }
     if (owner.sales) {
-      const row = await db.prepare("SELECT COUNT(*) AS n FROM sales WHERE paid_at > ? AND paid_at <= ?").bind(owner.sales_told_at, now).first<{ n: number }>();
-      if (row!.n > 0) await tell("sales_told_at", { title: row!.n === 1 ? "A payment came in" : `${row!.n} payments came in`, body: "See it on your payments page.", path: "/admin/payments" });
+      const row = await db.prepare(
+        `SELECT (SELECT COUNT(*) FROM sales WHERE paid_at > ?1 AND paid_at <= ?2) AS paid, COUNT(CASE WHEN cancelled THEN 1 END) AS cancelled, COUNT(CASE WHEN NOT cancelled THEN 1 END) AS concerns
+         FROM leaving_reasons WHERE created_at > ?1 AND created_at <= ?2`,
+      ).bind(owner.sales_told_at, now).first<{ paid: number; cancelled: number; concerns: number }>();
+      const news = [[row!.paid, "A payment came in", "payments came in"], [row!.cancelled, "A member cancelled", "members cancelled"], [row!.concerns, "A member shared a concern", "members shared a concern"]] as const;
+      const title = news.filter(([n]) => n > 0).map(([n, one, more]) => (n === 1 ? one : `${n} ${more}`)).join(". ");
+      if (title) await tell("sales_told_at", { title, body: "See it on your payments page.", path: "/admin/payments" });
     }
   }
 }

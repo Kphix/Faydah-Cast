@@ -49,7 +49,18 @@ export class FakeStripe {
     }
     if (kind === "subscriptions" && method === "DELETE") {
       const found = this.subscriptions.get(id!);
-      if (found) found.status = "canceled";
+      if (found) Object.assign(found, { status: "canceled", canceled_at: Math.floor(Date.now() / 1000), cancellation_details: { reason: "cancellation_requested" } });
+      return give(found);
+    }
+    if (kind === "subscriptions" && method === "POST") {
+      const found = this.subscriptions.get(id!);
+      const atEnd = values.get("cancel_at_period_end");
+      if (atEnd !== null && values.has("cancel_at")) return [400, { error: { message: "Send only one of these" } }];
+      const isCancelled = atEnd === "true";
+      if (found) Object.assign(found, {
+        cancel_at_period_end: isCancelled, cancel_at: isCancelled ? found.items.data[0].current_period_end : null,
+        canceled_at: isCancelled ? Math.floor(Date.now() / 1000) : null, cancellation_details: { reason: isCancelled ? "cancellation_requested" : null },
+      });
       return give(found);
     }
     if (kind === "subscriptions") return give(this.subscriptions.get(id!));
@@ -95,7 +106,7 @@ export class FakeStripe {
     const { trial, inner } = session.kept;
     const now = Math.floor(Date.now() / 1000);
     const subscription = this.#keep(this.subscriptions, "sub", {
-      status: trial ? "trialing" : "active", metadata: inner, created: now, trial_end: trial ? now + trial * 86_400 : null, cancel_at: null, cancel_at_period_end: false,
+      status: trial ? "trialing" : "active", metadata: inner, created: now, trial_end: trial ? now + trial * 86_400 : null, cancel_at: null, cancel_at_period_end: false, canceled_at: null, cancellation_details: { reason: null },
       latest_invoice: null, items: { data: [{ current_period_end: now + (trial || 30) * 86_400 }] },
     });
     this.bill(subscription.id, trial ? 0 : session.amount_total, session.currency);

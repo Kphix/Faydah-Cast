@@ -19,6 +19,8 @@ export interface Me {
   access: MyAccess | null;
   /** What they pay for, or null. */
   membership: MyMembership | null;
+  /** Set a few days after they cancel, until they answer it. */
+  comeBack: ComeBack | null;
   /** Payments are open to them. */
   canBuy: boolean;
   /** The id of the font pairing they chose, or null for the app's own. Always null for someone who isn't paying. */
@@ -33,6 +35,17 @@ export interface Me {
   hasReply: boolean;
   /** For the owner only: how many new listeners and unanswered questions there are. Always 0 for anyone else. */
   waiting: number;
+}
+
+/** An invitation to keep a membership that still runs, or to join again once it has ended and endsAt is null. titles are members' episodes that came out since. */
+export interface ComeBack { endsAt: number | null; titles: string[] }
+
+/** What people said as they cancelled, or thought about it. A reason is an id from brand/leaving.ts, or empty when they didn't say. */
+export interface Leaving {
+  reasons: { reason: string; cancelled: number; stayed: number }[];
+  answers: { id: number; reason: string; note: string; cancelled: boolean; at: number; userId: string | null; who: string | null }[];
+  /** How many people cancelled and now have a membership again. */
+  cameBack: number;
 }
 
 /** A membership someone pays for. Times are when things happen next, in milliseconds. */
@@ -67,6 +80,7 @@ export interface PaymentsPage {
   /** Money in, less refunds and disputes, before Stripe's fees. */
   thisMonth: number; inAll: number;
   sales: Sale[];
+  leaving: Leaving;
 }
 
 /** Access the owner gave someone without payment. */
