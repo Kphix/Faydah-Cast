@@ -9,6 +9,7 @@ export const drafts = {
     "Keep Arabic terms in Latin letters, spelled this way where they come up: Qur'an, Hadith, Dhikr, Adhkar, Salawat, Du'a, Qiblah, Assalamu Alaykum, in shaa Allah.",
     "Write ﷺ after the Prophet's name.",
     "Never quote or paraphrase a verse of the Qur'an or a hadith. Say what the talk covers instead, because the recording was written down by a machine and may be wrong.",
+    "Name the subject when a talk makes claims about Allah or the Prophet ﷺ, and leave the claims themselves to the recording.",
     "Promise no reward, cure or result.",
   ],
   /** Hashtags may be in these languages. */

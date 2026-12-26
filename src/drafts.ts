@@ -17,8 +17,8 @@ const SCHEMA = {
   type: "object",
   properties: {
     title: { type: "string", description: "Under 70 characters" },
-    summary: { type: "string", description: "One or two sentences, under 160 characters in all" },
-    description: { type: "string", description: "Two or three short paragraphs, with no hashtags and no links" },
+    summary: { type: "string", description: "One sentence of 25 words or fewer" },
+    description: { type: "string", description: "Two or three short paragraphs with a blank line between them, no hashtags and no links" },
     hashtags: { type: "array", items: { type: "string" }, description: "Ten hashtags without the # sign, the most fitting first" },
   },
   required: ["title", "summary", "description", "hashtags"],
@@ -65,11 +65,11 @@ You get a transcript that a machine made from one recording, so names and terms 
 
 Write for ${drafts.audience}, in ${drafts.language}.
 - The title says what this episode is about, so someone can decide to listen. Plain words, no clickbait, no show name.
-- The summary is what people read when a friend shares the episode on WhatsApp. Say what they will hear and why it is worth their time.
-- The description is for a social media post and the episode's page. Open with its strongest idea, because apps cut a post off after the first line or two.
+- The summary is one sentence of 25 words or fewer. It is what people read when a friend shares the episode on WhatsApp. Say what they will hear and why it is worth their time.
+- The description is two or three short paragraphs, for a social media post and the episode's page. Open with its strongest idea, because apps cut a post off after the first line or two.
 - The hashtags are in ${drafts.hashtagLanguages}. Choose ones people really use for this subject. Mix a few broad ones with ones close to this episode.
 - State only what the transcript supports. Leave out a name you are unsure of. If the recording is mostly recitation or singing, describe that simply instead of guessing at a lesson.
-${drafts.rules.map((rule) => `- ${rule}`).join("\n")}${isFree ? "" : "\n- This episode is for paying members, but everything you write is public. Say what it covers without giving away its teaching."}`;
+${drafts.rules.map((rule) => `- ${rule}`).join("\n")}${isFree ? "" : "\n- This episode is for paying members, but everything you write is public. Say what it covers without giving away its teaching, and don't mention membership or payment."}`;
 
 /** Asks for a draft. The words come from the owner's own page, which has already put them together. */
 export function queueDraft(env: Bindings, episodeId: string, words: string): D1PreparedStatement {
@@ -82,9 +82,11 @@ export function queueDraft(env: Bindings, episodeId: string, words: string): D1P
 const failed = (env: Bindings, id: string, problem: string, now: number) =>
   env.MAIN_DB.prepare("UPDATE drafts SET status = 'failed', words = NULL, problem = ?, updated_at = ? WHERE episode_id = ?").bind(problem, now, id).run();
 
-/** Cuts at a word, for the rare draft that runs over. */
+/** For the rare draft that runs over: ends at the last whole sentence that fits, or at a word if there is none. */
 function within(value: string, most: number): string {
   const trimmed = value.trim();
+  const sentences = trimmed.slice(0, most).match(/^[^]*[.!?؟](?=\s)/)?.[0];
+  if (trimmed.length > most && sentences) return sentences;
   return trimmed.length <= most ? trimmed : `${trimmed.slice(0, most - 1).replace(/\s+\S*$/, "")}…`;
 }
 
