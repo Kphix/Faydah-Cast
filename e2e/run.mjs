@@ -1189,10 +1189,19 @@ try {
     assert.equal(await owner.getByText("A mistake").count(), 0);
   });
 
-  await step("only the owner can choose Arabic, and every listener page is then in Arabic from right to left", async () => {
+  await step("anyone can choose Arabic, and every listener page is then in Arabic from right to left", async () => {
     await listener.goto(`${server.url}/account`);
     await listener.getByRole("heading", { name: "You", exact: true }).waitFor();
-    assert.equal(await listener.getByRole("button", { name: "العربية" }).count(), 0);
+    await listener.getByRole("button", { name: "العربية" }).click();
+    await listener.getByRole("heading", { name: "حسابي" }).waitFor();
+    const visitor = await listener.context().browser().newPage();
+    await visitor.goto(`${server.url}/sign-in`);
+    await visitor.getByRole("button", { name: "العربية" }).click();
+    await visitor.waitForFunction(() => document.documentElement.dir === "rtl");
+    await visitor.getByRole("button", { name: "English" }).waitFor();
+    await visitor.waitForTimeout(700);
+    await visitor.screenshot({ path: new URL("./.tmp/arabic-sign-in.png", import.meta.url).pathname });
+    await visitor.close();
 
     await owner.goto(`${server.url}/account`);
     await owner.getByRole("button", { name: "العربية" }).click();
@@ -1207,7 +1216,6 @@ try {
     await owner.getByRole("heading", { name: "You", exact: true }).waitFor();
 
     // The listener has something on every page, so they show whether any wording was missed.
-    await listener.evaluate(() => localStorage.setItem("language", "ar"));
     const post = await listener.evaluate(() => fetch("/api/updates").then((answer) => answer.json()).then((all) => all.find((one) => one.kind !== "episode").id));
     const places = ["/", "/invocations", "/reflections", "/updates", "/search", "/look", "/library", "/library/shows", "/library/books", "/library/notes", "/library/answers", "/library/my-notes",
       "/daily", "/daily/tasbih", "/daily/prayer", "/daily/qibla", "/account", "/notifications", "/messages", "/feedback", "/privacy", "/nowhere", `/post/${post}`];
