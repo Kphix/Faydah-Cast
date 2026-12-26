@@ -39,8 +39,8 @@ function parentOf(here: string): string | null {
     return ({ tags: "/admin/members", segments: "/admin/members", groups: "/admin/access" } as Record<string, string>)[second] ?? "/admin";
   }
   if (first === "daily" && second) return "/daily";
-  if (["notifications", "messages", "feedback"].includes(first!)) return "/account";
-  return ["", "invocations", "reflections", "library", "daily", "account", "welcome"].includes(first!) ? null : "/";
+  if (["notifications", "messages", "feedback", "upgrade"].includes(first!)) return "/account";
+  return ["", "invocations", "reflections", "library", "daily", "account", "welcome", "bought"].includes(first!) ? null : "/";
 }
 
 /** Returns to wherever they came from. Someone who arrived straight here, such as from a notification, goes up a level. */

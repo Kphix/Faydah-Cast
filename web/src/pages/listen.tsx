@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import { share, welcome } from "../wording";
-import type { Episode, Home as HomeData, Show } from "../../../shared/types";
+import type { Episode, Home as HomeData, Offers, Show } from "../../../shared/types";
 import { date, length } from "../format";
 import { Journey } from "../Goal";
 import { Greeting } from "../Greeting";
@@ -19,6 +19,7 @@ import { goSignIn, Link } from "../router";
 import { startStorm } from "../scene";
 import { ShareButton } from "../Share";
 import { me, useApi } from "../state";
+import { BuyShow, Locked } from "../shop";
 import { UpgradeInvite } from "../UpgradeInvite";
 import { Cover, Empty, EpisodeCard, EpisodeRow, Icon, LastListened, Loading, PlayButton, Problem, useTitle } from "../ui";
 import { ReadWords } from "../words";
@@ -91,6 +92,7 @@ export function ShowPage({ id }: { id: string }) {
     <>
       <header class="masthead"><Cover src={data.show.coverUrl} title={data.show.title} /><h1>{data.show.title}</h1></header>
       <p class="prose">{data.show.description}</p>
+      <BuyShow id={id} />
       {data.episodes.length === 0
         ? <Empty title={say`No episodes yet`}>{say`The first one will appear here.`}</Empty>
         : <ul class="episodes">{data.episodes.map((episode) => <EpisodeRow key={episode.id} episode={episode} showName={false} picture={data.episodes.some((each) => each.hasPicture)} />)}</ul>}
@@ -102,6 +104,9 @@ export function EpisodePage({ id }: { id: string }) {
   const { data: episode, error, reload } = useApi<Episode>(`/episodes/${id}`);
   const [problem, setProblem] = useState<string | null>(null);
   const who = me.use();
+  // Only a members' episode can be locked, and only for someone who isn't a member.
+  const { data: shop } = useApi<Offers>(episode && !episode.isFree && who?.ready && !who.paying ? `/offers?episode=${id}` : null);
+  const isLocked = shop?.open === false;
   const asked = wanted.use();
   useTitle(episode?.title);
   // Members' episodes have the desert behind them.
@@ -124,7 +129,7 @@ export function EpisodePage({ id }: { id: string }) {
           <p class="meta">{episode.number !== null && say`Episode ${episode.number} · `}{!episode.isInvocation && `${date(episode.publishAt)} · `}{length(episode.durationMs)}{episode.usualTimes && say` · usually ${episode.usualTimes} times`}{!episode.isFree && say` · Members`}</p>
         </div>
       </header>
-      <PlayButton episode={episode} large repeat={episode.isInvocation ? usual(episode) : undefined} />
+      {isLocked ? <Locked offers={shop!.offers} /> : <PlayButton episode={episode} large repeat={episode.isInvocation ? usual(episode) : undefined} />}
       <div class="quick">
         <MarkButton list="favourites" episode={episode} onProblem={setProblem} />
         <MarkButton list="saved" episode={episode} onProblem={setProblem} />
@@ -135,8 +140,8 @@ export function EpisodePage({ id }: { id: string }) {
       {who?.ready && <OwnTags kind="episodes" id={episode.id} />}
       {episode.summary && <p class="summary">{episode.summary}</p>}
       <p class="prose">{episode.description}</p>
-      {episode.hasChapters && who?.ready && <ReadChapters episode={episode} onPlay={(from) => void play(episode, { from })} />}
-      {episode.hasWords && who?.ready && <ReadWords episode={episode} onPlay={(from) => void play(episode, { from })} />}
+      {episode.hasChapters && who?.ready && !isLocked && <ReadChapters episode={episode} onPlay={(from) => void play(episode, { from })} />}
+      {episode.hasWords && who?.ready && !isLocked && <ReadWords episode={episode} onPlay={(from) => void play(episode, { from })} />}
       {who?.isAdmin && !episode.hasWords && <TranscriptCard key={episode.audioVersion} id={episode.id} />}
       {who?.isAdmin && !episode.hasChapters && <ChaptersCard key={`chapters-${episode.audioVersion}`} id={episode.id} nudge />}
       {who?.isAdmin && <DraftCard key={`draft-${episode.audioVersion}`} id={episode.id} untilUsed />}

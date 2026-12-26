@@ -93,7 +93,7 @@ describe("owner alerts", () => {
     const [owner, ada] = [await signIn(OWNER), await signIn("ada@example.com")];
     await phone(ada, "ada");
     await phone(owner, "owner");
-    expect((await send("/admin/alerts", owner, { signups: false, questions: false }, "PUT")).status).toBe(200);
+    expect((await send("/admin/alerts", owner, { signups: false, questions: false, sales: false }, "PUT")).status).toBe(200);
     const reached = delivery();
     await send("/messages", ada, { message: "One" });
     await sendOwnerAlerts(env, Date.parse("2027-01-01T12:00:00Z"));

@@ -3,7 +3,7 @@ import { brand } from "../../brand/brand";
 import type { Reflection, Reflections } from "../../shared/types";
 import { isPaying, mustBeOpen } from "../access";
 import { readyListener } from "../auth";
-import type { AppContext, AppEnv } from "../env";
+import type { AppContext, AppEnv, Listener } from "../env";
 import { coverUrl, liveEpisode, pictureUrl } from "../episodes";
 import { fail, readJson, text, whole } from "../util";
 
@@ -11,8 +11,8 @@ import { fail, readJson, text, whole } from "../util";
 const MAX_WRITTEN = 20_000;
 const MAX_LENGTH = 5000;
 
-/** What a listener who does not pay may write. */
-export const freeLimit = () => (brand.features.freeReflections ? brand.freeReflections : 0);
+/** What a listener who does not pay may write. Until they can pay for more, reflections stay closed rather than lead nowhere. */
+export const freeLimit = (listener: Listener) => (brand.features.freeReflections && listener.canBuy ? brand.freeReflections : 0);
 
 interface ReflectionRow { id: string; episode_id: string; title: string; show_id: string; show_title: string; cover_key: string | null; picture_key: string | null; position_ms: number; message: string; created_at: number }
 
@@ -27,7 +27,7 @@ export const reflections = new Hono<AppEnv>()
        WHERE r.user_id = ? ORDER BY r.created_at DESC`,
     ).bind(listener.id).all<ReflectionRow>();
     const reply: Reflections = {
-      limit: isPaying(listener) ? null : freeLimit(),
+      limit: isPaying(listener) ? null : freeLimit(listener),
       written: written!.n,
       items: results.map((row): Reflection => ({
         id: row.id, episodeId: row.episode_id, episodeTitle: row.title, showTitle: row.show_title, coverUrl: pictureUrl(row.episode_id, row.picture_key) ?? coverUrl(row.show_id, row.cover_key),
@@ -45,7 +45,7 @@ export const reflections = new Hono<AppEnv>()
     const message = text(body.message, "Your reflection", MAX_LENGTH, false);
     const paying = isPaying(listener);
     await mustBeOpen(c.env, listener, episode);
-    const limit = paying ? MAX_WRITTEN : freeLimit();
+    const limit = paying ? MAX_WRITTEN : freeLimit(listener);
     const id = crypto.randomUUID();
     // Checked, added and counted together, so tapping twice can't slip past the limit.
     const [added] = await c.env.MAIN_DB.batch([

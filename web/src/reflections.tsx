@@ -88,7 +88,7 @@ export function PlayerReflections({ episode, lines }: { episode: Episode; lines:
         )}
       </div>
       {left !== null && left > 0 && left <= 3 && <p class="meta">{left === 1 ? say`1 free reflection left` : say`${left} free reflections left`}</p>}
-      {full && <div class="problem calm" role="status"><p><strong>{full.headline}</strong></p><p>{full.body}</p></div>}
+      {full && <div class="problem calm" role="status"><p><strong>{full.headline}</strong></p><p>{full.body}</p><p><Link to="/upgrade">{upgrade.accept}</Link></p></div>}
       {error && <Problem message={error} />}
       <ul>{(open ? here : here.filter((item) => item.id === fresh)).map((item) => <Note key={item.id} item={item} spoken={lineText(lines[reached(lines, (line) => line[0]![1], item.positionMs)] ?? [])} startOpen={item.id === fresh} onDone={() => setFresh(null)} onPlay={() => seek(item.positionMs / 1000)} />)}</ul>
     </section>

@@ -16,6 +16,7 @@ import { refreshProgress, stop } from "../player";
 import { refreshReflections } from "../reflections";
 import { go, Link, nextPage } from "../router";
 import { me, refreshMe, useApi } from "../state";
+import { Membership } from "../shop";
 import { TopicPicker } from "../topics";
 import { Drawer, Problem, useTitle } from "../ui";
 import { language, rich, say } from "../say";
@@ -201,6 +202,7 @@ export function Account() {
       <h1>{say`You`}</h1>
       <p>{rich`You're signed in as ${<strong dir="ltr">{who.email}</strong>}.`}</p>
       {who.access && who.paying && <p>{who.access.expiresAt === null ? say`You've been given ${levelName} access, at no cost.` : say`You've been given ${levelName} access until ${date(who.access.expiresAt)}, at no cost.`}</p>}
+      <Membership />
       <LanguageChoice />
       <h2>{say`Your look`}</h2>
       <LookPanel />
@@ -235,6 +237,7 @@ export function Account() {
       {deleting && (
         <div class="problem">
           <p>{say`This deletes your account, favourites, saved episodes, reminders, reflections, notes, goals, messages, feedback and listening history for good.`}</p>
+          {who.membership && <p>{say`Your membership ends straight away too, and nothing more is charged.`}</p>}
           <div class="actions">
             <button class="primary danger" disabled={remove.busy} onClick={() => remove.submit()}>{say`Delete my account`}</button>
             <button class="quiet" onClick={() => setDeleting(false)}>{say`Keep it`}</button>

@@ -5,7 +5,7 @@ import { publicKey } from "../src/push";
 import { sendDueReminders } from "../src/reminders";
 import { nightly } from "../src/stats";
 import { sunIsUp, timeOfDay } from "../web/src/dawn";
-import { addEpisode, call, count, PHONE_KEYS, DURATION_MS, env, OWNER, signIn } from "./helpers";
+import { addEpisode, call, count, PHONE_KEYS, DURATION_MS, env, openShop, OWNER, signIn } from "./helpers";
 
 const DAY = 86_400_000;
 const send = (path: string, method: string, cookie: string, body: unknown = {}) => call(`/api${path}`, { method, cookie, body });
@@ -149,7 +149,7 @@ describe("reminders", () => {
 describe("reflections", () => {
   const add = (cookie: string, id: string, message = "Mine alone", positionMs = 61_000) => send(`/episodes/${id}/reflections`, "POST", cookie, { positionMs, message });
 
-  it("are for the owner alone until switched on", async () => {
+  it("are for the owner alone until someone can buy", async () => {
     const [id, ada, owner] = [await addEpisode(), await signIn("ada@example.com"), await signIn(OWNER)];
     expect((await add(ada, id)).status).toBe(402);
     expect(await read("/reflections", ada)).toMatchObject({ limit: 0 });
@@ -157,7 +157,7 @@ describe("reflections", () => {
   });
 
   it("limits free listeners for good, even when they tap quickly, and not the owner", async () => {
-    brand.features.freeReflections = true;
+    await openShop("ada@example.com");
     const [id, paid, ada, owner] = [await addEpisode(), await addEpisode({ isFree: false }), await signIn("ada@example.com"), await signIn(OWNER)];
     expect((await add(ada, paid)).status).toBe(402);
     const replies = await Promise.all(Array.from({ length: brand.freeReflections + 3 }, () => add(ada, id)));
@@ -172,7 +172,7 @@ describe("reflections", () => {
 
   it("are readable only by the person who wrote them", async () => {
     const [id, ada, grace, owner] = [await addEpisode(), await signIn("ada@example.com"), await signIn("grace@example.com"), await signIn(OWNER)];
-    brand.features.freeReflections = true;
+    await openShop("ada@example.com", "grace@example.com");
     const { id: note } = await (await add(ada, id, "A private thought")).json<{ id: string }>();
     for (const other of [grace, owner]) {
       expect((await read("/reflections", other)).items).toEqual([]);
@@ -189,7 +189,7 @@ describe("reflections", () => {
   it("tells the owner about a moment only once three people mark it", async () => {
     const [id, owner] = [await addEpisode(), await signIn(OWNER)];
     await env.LISTENING_DB.prepare("INSERT INTO episode_totals VALUES (?, 3, 0)").bind(id).run();
-    brand.features.freeReflections = true;
+    await openShop("ada@example.com", "grace@example.com", "alan@example.com");
     const moment = async () => (await read("/admin/stats?days=7", owner)).episodes[0].topMoment;
     for (const name of ["ada", "grace"]) {
       const cookie = await signIn(`${name}@example.com`);
@@ -229,7 +229,7 @@ describe("feedback, names and invitations", () => {
     const start = Date.now() + 3 * DAY;
     const day = (n: number) => vi.setSystemTime(start + n * DAY);
     vi.useFakeTimers({ toFake: ["Date"], now: start });
-    brand.features.upgradeInvite = brand.features.freeReflections = true;
+    await openShop("ada@example.com");
     await addEpisode({ isFree: false, publishAt: start - 1000 });
     const first = await ask();
     expect(first).toMatchObject({ kind: "newEpisodes" });
@@ -258,8 +258,8 @@ describe("feedback, names and invitations", () => {
     const ada = await signIn("ada@example.com");
     const ask = async (cookie: string) => (await send("/invite", "POST", cookie)).json<{ id: number; kind: string } | null>();
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 3 * DAY });
-    expect(await ask(ada)).toBeNull(); // Off until payments exist.
-    brand.features.upgradeInvite = brand.features.freeReflections = true;
+    expect(await ask(ada)).toBeNull(); // Nobody is invited to what they can't buy.
+    await openShop("ada@example.com", "new@example.com", OWNER);
     expect(await ask(ada)).toBeNull(); // Nothing true to say yet.
     await addEpisode({ isFree: false });
     const shown = (await Promise.all([ask(ada), ask(ada)])).filter(Boolean);
@@ -282,7 +282,7 @@ describe("feedback, names and invitations", () => {
     await send(`/favourites/${id}`, "PUT", ada);
     await send(`/reminders/${id}`, "PUT", ada, { at: Date.now() + DAY });
     await send("/phones", "POST", ada, { endpoint: "https://fcm.googleapis.com/x", ...PHONE_KEYS });
-    brand.features.freeReflections = true;
+    await openShop("ada@example.com", "grace@example.com", "alan@example.com");
     expect((await send(`/episodes/${id}/reflections`, "POST", ada, { positionMs: 0, message: "x" })).status).toBe(201);
     await send("/feedback", "POST", ada, { message: "x" });
     await env.MAIN_DB.batch([env.MAIN_DB.prepare("INSERT INTO topics VALUES ('t', 'T', 0)"), env.MAIN_DB.prepare('INSERT INTO listener_topics SELECT "id", \'t\' FROM "user"'), env.MAIN_DB.prepare('INSERT INTO upgrade_invites (user_id, kind, shown_at) SELECT "id", \'fewLeft\', 0 FROM "user"')]);

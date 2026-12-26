@@ -28,7 +28,7 @@ export function InviteCard({ invite, onAnswer }: { invite: InviteFacts; onAnswer
 export function UpgradeInvite() {
   const [invite, setInvite] = useState<Invite | null>(null);
   useEffect(() => {
-    if (!brand.features.upgradeInvite || !me.get()?.ready || player.get().playing || player.get().waiting) return;
+    if (!brand.features.upgradeInvite || !me.get()?.canBuy || player.get().playing || player.get().waiting) return;
     api<Invite | null>("/invite", { method: "POST", body: {} }).then(setInvite, (error) => console.warn("No invitation:", error));
   }, []);
   if (!invite) return null;

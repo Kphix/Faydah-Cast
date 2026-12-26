@@ -18,6 +18,11 @@ export const brand = {
    * An id is saved with people's access, so don't change it later. The names can change.
    */
   tiers: [{ id: "member", name: "Member" }],
+  /**
+   * What prices are in, as a three-letter code. `live` allows real payments: until it is true the app only accepts a Stripe test key,
+   * and only the testers you name in Manage can buy. Before turning it on, settle sales tax and your refund rules.
+   */
+  payments: { currency: "cad", live: false },
   /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
   quietHours: { from: 22, until: 6 },
   /** Shown to visitors who haven't signed in. */
@@ -70,9 +75,9 @@ export const brand = {
     feedback: true,
     /** Lets listeners ask you questions privately, and get your reply in the app. */
     questions: true,
-    /** Lets free listeners write reflections, up to the number above. Turn on when payments exist. Until then only the owner can. */
-    freeReflections: false,
-    /** Invites free listeners to upgrade, as often as `invites` allows. Turn on only when the /upgrade page and payments exist. */
-    upgradeInvite: false,
+    /** Lets free listeners write reflections, up to the number above. Only those who could pay for more see this. */
+    freeReflections: true,
+    /** Invites free listeners to upgrade, as often as `invites` allows. Only those who can pay see it. */
+    upgradeInvite: true,
   },
 };

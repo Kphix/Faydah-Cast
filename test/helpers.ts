@@ -80,3 +80,8 @@ export const count = async (db: D1Database, sql: string, ...values: unknown[]) =
 
 /** The example phone in RFC 8291, which publishes its private key too. */
 export const PHONE_KEYS = { p256dh: "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", auth: "BTBZMqHH6r4Tts7J_aSIgg" };
+
+/** Lets these people buy, as if payments were connected in test mode. */
+export async function openShop(...emails: string[]): Promise<void> {
+  await env.MAIN_DB.prepare("INSERT INTO stripe_setup (id, live, webhook_id, webhook_secret, portal_id, testers, connected_at) VALUES (1, 0, 'we', 'whsec', 'bpc', ?, 0)").bind(JSON.stringify(emails)).run();
+}

@@ -3,6 +3,7 @@ import { arabic } from "../../brand/arabic";
 import { EMAIL_CONSENT, EPISODES_CONSENT, NEWS_CONSENT, NOTICE_VERSION, NOTIFICATIONS_ASK, OFFERS_CONSENT, TARGETING_CONSENT } from "../../brand/wording";
 import { brand } from "../../brand/brand";
 import type { Achievements, Goal, Me } from "../../shared/types";
+import { endMemberships, membershipOf } from "../payments";
 import { forgetGiven, isPaying } from "../access";
 import { ownerNews } from "../alerts";
 import { stopWaiting } from "../announcements";
@@ -51,18 +52,19 @@ export const account = new Hono<AppEnv>()
     const listener = c.get("listener");
     if (!listener) return c.json(null);
     if (listener.ready) await wasHere(c.env, listener.id, Date.now());
-    const [choice, reply, news, updates, settings, goals] = await Promise.all([
+    const [choice, reply, news, updates, settings, goals, membership] = await Promise.all([
       consents(c, listener.id),
       c.env.MAIN_DB.prepare("SELECT EXISTS (SELECT 1 FROM conversations WHERE user_id = ?1 AND unread = 1) OR EXISTS (SELECT 1 FROM voice_people WHERE user_id = ?1 AND seen_at IS NULL) AS unread").bind(listener.id).first<{ unread: number }>(),
       listener.isAdmin && listener.ready ? ownerNews(c.env, listener.id) : null,
       listener.ready ? countUnread(c.env, listener.id) : 0,
       c.env.MAIN_DB.prepare("SELECT muted FROM profiles WHERE user_id = ?").bind(listener.id).first<{ muted: number }>(),
       c.env.MAIN_DB.prepare("SELECT id, message FROM goals WHERE user_id = ? ORDER BY created_at").bind(listener.id).all<Goal>(),
+      membershipOf(c.env.MAIN_DB, listener.id),
     ]);
     const me: Me = {
       email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready, name: listener.name,
       emailConsent: choice.email, targetingConsent: choice.targeting, episodesConsent: choice.episodes, newsConsent: choice.news, offersConsent: choice.offers,
-      paying: isPaying(listener), access: listener.access, font: isPaying(listener) ? listener.font : null,
+      paying: isPaying(listener), access: listener.access, membership, canBuy: listener.canBuy, font: isPaying(listener) ? listener.font : null,
       updates, muted: settings?.muted === 1, goals: goals.results, hasReply: reply?.unread === 1, waiting: news ? news.joinedCount + news.questions : 0,
     };
     return c.json(me);
@@ -149,6 +151,7 @@ export const account = new Hono<AppEnv>()
   })
   .delete("/me", async (c) => {
     const listener = signedIn(c);
+    await endMemberships(c.env, listener.id);
     // Listening history goes first: if anything fails, the account still exists and they can try again.
     await c.env.LISTENING_DB.batch(
       ["play_events", "playback_progress", "listener_stats"].map((table) =>

@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json && tsc -p web/tsconfig.json",
     "test": "vitest run",
     "test:e2e": "node e2e/run.mjs",
+    "test:payments": "node e2e/payments.mjs",
     "test:stress": "node e2e/stress.mjs",
     "db:local": "wrangler d1 migrations apply MAIN_DB --local && wrangler d1 migrations apply LISTENING_DB --local",
     "db:remote": "wrangler d1 migrations apply MAIN_DB --remote && wrangler d1 migrations apply LISTENING_DB --remote",

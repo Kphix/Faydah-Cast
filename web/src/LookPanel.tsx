@@ -1,5 +1,4 @@
 import { useState } from "preact/hooks";
-import { brand } from "../../brand/brand";
 import { pairings } from "../../brand/fonts";
 import { suggestions } from "./wording";
 import { type Mode, mode, MODES, notNow, setFonts, setMode, useSuggestion } from "./look";
@@ -13,9 +12,9 @@ function Fonts() {
   const who = me.use();
   const [error, setError] = useState<string | null>(null);
   // Until there is a way to pay, a locked choice would lead nowhere.
-  if (!who?.paying && !brand.features.upgradeInvite) return null;
+  if (!who?.paying && !who?.canBuy) return null;
   const choose = (id: string | null) => {
-    if (!who?.paying) return go(who ? "/upgrade" : "/sign-in");
+    if (!who?.paying) return go("/upgrade");
     setFonts(id).then(() => setError(null), (problem: Error) => setError(problem.message));
   };
   return (

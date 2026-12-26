@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { brand } from "../../brand/brand";
 import type { Library, LibraryItem, Progress } from "../../shared/types";
-import { mustBeOpen, OPENED, openedValues } from "../access";
+import { heardAs, mustBeOpen, OPENED, openedValues } from "../access";
 import { readyListener } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
@@ -75,8 +75,7 @@ export const listening = new Hono<AppEnv>()
            repeats = MAX(repeats, MIN(?10, (?4 - started_at) * ${MAX_SPEED} / duration_ms))
          WHERE user_id = ?2 AND episode_id = ?3`,
       ).bind(listenId, listener.id, episodeId, now, Math.min(startMs, episode.durationMs), position, episode.durationMs, reachedEnd, claimed, repeats,
-        // Kept apart from paid listening, so gifts don't change what your stats say about buyers.
-        episode.isFree ? "free" : "gift"),
+        await heardAs(c.env, listener, episode)),
       db.prepare(
         `INSERT INTO playback_progress (user_id, episode_id, position_ms, finished, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
          ON CONFLICT (user_id, episode_id) DO UPDATE SET position_ms = ?3, finished = MAX(finished, ?4), updated_at = ?5`,

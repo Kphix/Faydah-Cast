@@ -55,6 +55,12 @@ async function findEpisode(c: AppContext, id: string): Promise<EpisodeRow> {
   return row ?? fail(404, "That episode isn't here.");
 }
 
+/** Someone who paid must be able to keep listening, so what they bought can be hidden from new listeners but not deleted. */
+async function refuseIfSold(c: AppContext, kind: "episode" | "show", id: string): Promise<void> {
+  const sold = await c.env.MAIN_DB.prepare("SELECT 1 FROM sales s JOIN prices p ON p.id = s.price_id WHERE p.kind = ? AND p.target_id = ? AND s.status = 'paid' AND s.user_id IS NOT NULL LIMIT 1").bind(kind, id).first();
+  if (sold) fail(409, `People have paid for this ${kind}, so it can't be deleted. You can still remove its price, so nobody new buys it.`);
+}
+
 export function logged(c: AppContext, action: string, target: string) {
   return c.env.MAIN_DB.prepare("INSERT INTO admin_log (admin_email, action, target, created_at) VALUES (?, ?, ?, ?)")
     .bind(signedIn(c).email, action, target, Date.now());
@@ -133,6 +139,7 @@ export const admin = new Hono<AppEnv>()
   .delete("/shows/:id", async (c) => {
     const show = await findShow(c, c.req.param("id"));
     // Checked again inside the delete, so an episode added a moment ago is never lost.
+    await refuseIfSold(c, "show", show.id);
     const { meta } = await c.env.MAIN_DB.prepare("DELETE FROM shows WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM episodes WHERE show_id = ?1)").bind(show.id).run();
     if (meta.changes === 0) fail(409, "Delete its episodes first.");
     await logged(c, `Deleted show: ${show.title}`, show.id).run();
@@ -186,6 +193,7 @@ export const admin = new Hono<AppEnv>()
   })
   .delete("/episodes/:id", async (c) => {
     const episode = await findEpisode(c, c.req.param("id"));
+    await refuseIfSold(c, "episode", episode.id);
     const { results: files } = await c.env.MAIN_DB.prepare("SELECT id, storage_key, upload_id FROM audio_files WHERE episode_id = ?")
       .bind(episode.id).all<{ id: string; storage_key: string; upload_id: string | null }>();
     const words = await wordFiles(c, files.map((file) => file.id));

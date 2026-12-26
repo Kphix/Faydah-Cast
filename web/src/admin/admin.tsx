@@ -9,6 +9,7 @@ import { useApi } from "../state";
 import { InviteCard } from "../UpgradeInvite";
 import { TopicPicker } from "../topics";
 import { Cover, Drawer, Loading, Problem, useTitle } from "../ui";
+import { PriceFields } from "./payments";
 import { PictureInput } from "./PictureInput";
 import { TranscriptCard } from "./transcript";
 import { ChaptersCard } from "./chapters";
@@ -183,6 +184,9 @@ export function AdminShowPage({ id }: { id: string }) {
         const episode = await api<AdminEpisode>(`/admin/shows/${id}/episodes`, { method: "POST", body: { title: episodeTitle } });
         go(`/admin/episode/${episode.id}`);
       }} />
+      <Drawer title="Price for the whole show" about="People pay once, and hear every members' episode in it">
+        <PriceFields kind="show" id={id} note="It opens the members' episodes in this show, including ones you add later." />
+      </Drawer>
       <Drawer title="Show settings" about="Title, cover, description and who can see it" open={data.episodes.length === 0}>
       <form class="stack" onSubmit={(event) => {
         event.preventDefault();
@@ -311,6 +315,11 @@ export function AdminEpisodePage({ id }: { id: string }) {
         </div>
         {message && (message.bad ? <Problem message={message.text} /> : <p role="status">{message.text}</p>)}
       </form>
+      {!form.isFree && (
+        <Drawer title="Price for this episode" about="People pay once, and it stays theirs">
+          <PriceFields kind="episode" id={id} note="Members hear it anyway. Leave this empty if only members should." />
+        </Drawer>
+      )}
       {form.audio && uploaded === null && <TranscriptCard key={form.audio.version} id={id} />}
       {form.audio && uploaded === null && <ChaptersCard key={`chapters-${form.audio.version}`} id={id} />}
       {form.audio && uploaded === null && <DraftCard key={`draft-${form.audio.version}`} id={id} />}

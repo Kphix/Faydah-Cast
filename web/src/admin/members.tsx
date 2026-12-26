@@ -12,9 +12,11 @@ import { ANYONE, Filters, peopleCount } from "./pick";
 
 const PER_PAGE = 50;
 
-function level({ access: given }: Member): string {
+function level({ access: given, paid }: Member): string {
+  const nameOf = (id: string) => brand.tiers.find((tier) => tier.id === id)?.name;
+  if (paid) return `${nameOf(paid.tier)}, ${paid.isTrial ? "on a free trial" : "paying"}`;
   if (!given) return "Free";
-  const name = brand.tiers.find((tier) => tier.id === given.tier)?.name;
+  const name = nameOf(given.tier);
   return `${name}, given by you${given.expiresAt === null ? "" : ` until ${date(given.expiresAt)}`}`;
 }
 

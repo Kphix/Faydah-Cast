@@ -12,6 +12,7 @@ import { groups } from "./routes/groups";
 import { audio } from "./routes/audio";
 import { catalogue } from "./routes/catalogue";
 import { feedback } from "./routes/feedback";
+import { payments, stripeWebhook } from "./routes/payments";
 import { invite } from "./routes/invite";
 import { listening } from "./routes/listening";
 import { ownNotes } from "./routes/ownNotes";
@@ -40,6 +41,9 @@ const NIGHTLY = "10 8 * * *";
 
 export const app = new Hono<AppEnv>().basePath("/api");
 
+// Stripe has no Origin or sign-in. Its signature is checked instead.
+app.route("/", stripeWebhook);
+
 app.use(async (c, next) => {
   // Browsers send Origin with every change, so another website can't act as a signed-in listener.
   if (!["GET", "HEAD"].includes(c.req.method) && c.req.header("origin") !== new URL(c.env.BASE_URL).origin) {
@@ -64,6 +68,7 @@ app.route("/", reminders);
 app.route("/", feedback);
 app.route("/", topics);
 app.route("/", invite);
+app.route("/", payments);
 app.route("/", reflections);
 app.route("/", announcements);
 app.route("/", members);

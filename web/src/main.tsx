@@ -22,6 +22,7 @@ import { GroupPage, GroupsPage, SegmentPage, SegmentsPage, TagPage, TagsPage } f
 import { AdminMembersPage, MemberPageFor } from "./admin/members";
 import { AdminConversationPage, AdminMessagesPage } from "./admin/messages";
 import { AdminNotificationsPage } from "./admin/notifications";
+import { AdminPaymentsPage } from "./admin/payments";
 import { AdminTabs } from "./admin/tabs";
 import { AdminTopicsPage } from "./admin/topics";
 import { AdminPostPage, AdminPostsPage } from "./admin/posts";
@@ -50,6 +51,7 @@ import { refreshOwnTags } from "./ownTags";
 import { Cheer } from "./Cheer";
 import { cameBack, FloatingGoal } from "./Goal";
 
+import { BoughtPage, UpgradePage } from "./shop";
 import { SearchPage } from "./pages/search";
 import { startLook } from "./look";
 import { LookPage } from "./LookPanel";
@@ -85,6 +87,8 @@ const PAGES: PageEntry[] = [
   [/^\/notifications$/, "listener", () => <NotificationsPage />],
   [/^\/messages$/, "listener", () => <MessagesPage />],
   [/^\/reflections$/, "listener", () => <ReflectionsPage />],
+  [/^\/upgrade$/, "listener", () => <UpgradePage />],
+  [/^\/bought$/, "listener", () => <BoughtPage />],
   [/^\/feedback$/, "listener", () => <FeedbackPage />],
   [/^\/admin$/, "owner", () => <DashboardPage />],
   [/^\/admin\/shows$/, "owner", () => <AdminShowsPage />],
@@ -105,6 +109,7 @@ const PAGES: PageEntry[] = [
   [/^\/admin\/tags\/([\w-]+)$/, "owner", (id) => <TagPage key={id} id={id} />],
   [/^\/admin\/segments$/, "owner", () => <SegmentsPage />],
   [/^\/admin\/segments\/([\w-]+)$/, "owner", (id) => <SegmentPage key={id} id={id} />],
+  [/^\/admin\/payments$/, "owner", () => <AdminPaymentsPage />],
   [/^\/admin\/topics$/, "owner", () => <AdminTopicsPage />],
   [/^\/admin\/feedback$/, "owner", () => <AdminFeedbackPage />],
   [/^\/admin\/show\/([\w-]+)$/, "owner", (id) => <AdminShowPage key={id} id={id} />],

@@ -57,7 +57,7 @@ The privacy notice is in `web/src/pages/privacy.tsx`. Update it whenever the app
    ```
 2. Copy the two database ids into `wrangler.jsonc`. Set `BASE_URL` to the app's address and `EMAIL_FROM` to a sender on a domain verified in Resend.
 3. Fill in `businessName` and `contactEmail` in `brand/brand.ts`.
-4. Run `npx wrangler secret put` for `BETTER_AUTH_SECRET` (a long random string), `ADMIN_EMAILS` and `RESEND_API_KEY`. For phone notifications, run `npm run push-key` and save what it prints as `PUSH_KEY`. Without it, reminders go by email and the Notifications page in Manage can't send. Keep the same key afterwards: a new one disconnects every phone. For captions, save a key from soniox.com as `SONIOX_API_KEY`. The languages, subject and spellings it is told about are in `brand/captions.ts`. To have titles, summaries and descriptions drafted from the words, the app uses Cloudflare's own AI, which needs no key and has a free daily amount. It drafts chapters the same way. The wording rules are in `brand/drafts.ts`, and the model is named in `src/ai.ts`. To check the hashtags against YouTube, save a YouTube Data API key as `YOUTUBE_API_KEY`.
+4. Run `npx wrangler secret put` for `BETTER_AUTH_SECRET` (a long random string), `ADMIN_EMAILS` and `RESEND_API_KEY`. For phone notifications, run `npm run push-key` and save what it prints as `PUSH_KEY`. Without it, reminders go by email and the Notifications page in Manage can't send. Keep the same key afterwards: a new one disconnects every phone. For captions, save a key from soniox.com as `SONIOX_API_KEY`. The languages, subject and spellings it is told about are in `brand/captions.ts`. To have titles, summaries and descriptions drafted from the words, the app uses Cloudflare's own AI, which needs no key and has a free daily amount. It drafts chapters the same way. The wording rules are in `brand/drafts.ts`, and the model is named in `src/ai.ts`. To take payments, save a Stripe secret key as `STRIPE_SECRET_KEY`, then tap Connect Stripe in Manage, Payments. A key that starts with `sk_test_` moves no real money, and only the testers named there can buy. For real payments, set `payments.live` to true in `brand/brand.ts`, save the live key and connect again, which clears the test purchases. The currency is there too. To check the hashtags against YouTube, save a YouTube Data API key as `YOUTUBE_API_KEY`.
 5. Run `npm run db:remote`, then `npm run deploy`.
 
 `DAILY_CODE_LIMIT` keeps sign-in emails under Resend's free allowance. Raise it when you move to a paid email plan.
@@ -87,6 +87,7 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm run typecheck` | Finds mismatched code |
 | `npm test` | Sign-in, access, privacy, uploads, stats, reminders and reflections rules |
 | `npm run build && npm run test:e2e` | The whole owner and listener journey in Chrome |
+| `npm run build && npm run test:payments` | Buying, membership and refunds in Chrome, with a stand-in for Stripe |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |
 
 ## Licences

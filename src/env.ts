@@ -12,10 +12,13 @@ export interface Secrets {
   SONIOX_API_KEY?: string;
   /** Checks hashtags against YouTube's recent videos. Without it, they come with no numbers. */
   YOUTUBE_API_KEY?: string;
+  /** Takes payments, at stripe.com. A key that starts with sk_test_ never moves real money. Without it, nothing is for sale. */
+  STRIPE_SECRET_KEY?: string;
   /** Only for tests, which use stand-ins for these services. */
   SONIOX_URL?: string;
   AI_URL?: string;
   YOUTUBE_URL?: string;
+  STRIPE_URL?: string;
 }
 
 /** `ASSETS` serves the app's own pages. The test copy keeps them in R2 instead. */
@@ -28,6 +31,10 @@ export interface Listener {
   font: string | null;
   /** What the owner gave them without payment, or null. */
   access: MyAccess | null;
+  /** The level they pay for, or null. */
+  paid: { tier: string; isTrial: boolean } | null;
+  /** Payments are open to them, so prices and invitations to upgrade lead somewhere. Never true for the owner, who has everything. */
+  canBuy: boolean;
   isAdmin: boolean;
   /** True once they have seen the listening notice and finished signing up. */
   ready: boolean;

@@ -17,6 +17,10 @@ export interface Me {
   paying: boolean;
   /** What they were given privately, or null. */
   access: MyAccess | null;
+  /** What they pay for, or null. */
+  membership: MyMembership | null;
+  /** Payments are open to them. */
+  canBuy: boolean;
   /** The id of the font pairing they chose, or null for the app's own. Always null for someone who isn't paying. */
   font: string | null;
   /** How many new things they haven't seen in What's new. */
@@ -29,6 +33,40 @@ export interface Me {
   hasReply: boolean;
   /** For the owner only: how many new listeners and unanswered questions there are. Always 0 for anyone else. */
   waiting: number;
+}
+
+/** A membership someone pays for. Times are when things happen next, in milliseconds. */
+export interface MyMembership {
+  tier: string; amount: number; currency: string; period: "month" | "year";
+  isTrial: boolean;
+  /** The last payment failed, and Stripe is still trying. */
+  isLate: boolean;
+  /** The next payment. */
+  nextAt: number | null;
+  /** Set once they cancel: when it stops. */
+  endsAt: number | null;
+}
+
+/** Something that can be bought now. title is the episode, the show or the level. */
+export interface Offer { priceId: string; kind: "episode" | "show" | "tier"; period: "once" | "month" | "year"; title: string; amount: number; currency: string; trialDays: number }
+/** open: there is nothing to buy, because it is already theirs. */
+export interface Offers { open: boolean; offers: Offer[] }
+
+/** A price the owner set. An amount of null means it isn't sold that way. */
+export interface AdminPrice { period: Offer["period"]; amount: number | null; trialDays: number }
+export interface Sale { id: string; title: string; period: Offer["period"]; amount: number; refunded: number; currency: string; status: "paid" | "refunded" | "disputed"; paidAt: number; userId: string | null; who: string | null }
+export interface PaymentsPage {
+  /** Which Stripe key is saved. */
+  key: "none" | "test" | "live";
+  /** That key has been connected, so payments work. */
+  connected: boolean;
+  testers: string[];
+  currency: string;
+  /** How many people have a membership running now, and how many of those are trying it free. */
+  subscribers: number; trials: number;
+  /** Money in, less refunds and disputes, before Stripe's fees. */
+  thisMonth: number; inAll: number;
+  sales: Sale[];
 }
 
 /** Access the owner gave someone without payment. */
@@ -348,6 +386,7 @@ export interface Member extends Person {
   tags: Named[];
   joinedAt: number;
   access: MyAccess | null;
+  paid: { tier: string; isTrial: boolean } | null;
   /** The rest is added up overnight. */
   lastActiveAt: number | null;
   minutes: number;
@@ -392,5 +431,5 @@ export interface OwnerNews {
   /** The newest few. */
   joined: { email: string; name: string | null; joinedAt: number }[];
   questions: number;
-  alerts: { signups: boolean; questions: boolean };
+  alerts: { signups: boolean; questions: boolean; sales: boolean };
 }

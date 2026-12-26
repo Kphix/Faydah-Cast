@@ -1,5 +1,5 @@
 import type { PeopleFilter } from "../shared/types";
-import { currentTiers, HAS_ACCESS } from "./access";
+import { accessValues, HAS_ACCESS } from "./access";
 import type { Bindings } from "./env";
 import { DAY_MS, fail, uuid } from "./util";
 
@@ -37,7 +37,7 @@ export async function matching(env: Bindings, filter: PeopleFilter, now: number)
     add(`(instr(lower(u."email"), ?) > 0 OR instr(lower((SELECT coalesce(display_name, '') FROM profiles WHERE user_id = u."id")), ?) > 0
       OR EXISTS (SELECT 1 FROM user_tags JOIN tags ON tags.id = tag_id WHERE user_id = u."id" AND instr(lower(tags.name), ?) > 0))`, filter.find, filter.find, filter.find);
   }
-  if (filter.level) add(filter.level === "members" ? HAS_ACCESS : `NOT ${HAS_ACCESS}`, now, currentTiers());
+  if (filter.level) add(filter.level === "members" ? HAS_ACCESS : `NOT ${HAS_ACCESS}`, ...accessValues(now));
   if (filter.tagId) add('EXISTS (SELECT 1 FROM user_tags WHERE user_id = u."id" AND tag_id = ?)', filter.tagId);
   if (filter.topicId) add('EXISTS (SELECT 1 FROM listener_topics WHERE user_id = u."id" AND topic_id = ?)', filter.topicId);
   if (filter.activity) {

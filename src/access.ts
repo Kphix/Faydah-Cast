@@ -7,18 +7,17 @@ import { emailAddress, fail, uuid, whole } from "./util";
 const levelOf = (tier: string) => brand.tiers.findIndex((one) => one.id === tier) + 1;
 const MAX_PEOPLE = 5000;
 
-/**
- * Whether member extras and every paid episode are open to someone. The owner has everything.
- * When payments arrive, change HAS_ACCESS below as well: a listener's access is the highest of what they pay for and what they were given.
- */
+/** Whether member extras and every paid episode are open to someone, because they pay or were given it. The owner has everything. */
 export function isPaying(listener: Listener): boolean {
-  return listener.isAdmin || (listener.access !== null && levelOf(listener.access.tier) > 0);
+  return listener.isAdmin || [listener.access, listener.paid].some((one) => one !== null && levelOf(one.tier) > 0);
 }
 
-/** The same rule as isPaying, for choosing many listeners at once. Takes the current time and currentTiers(), with "user" as u. */
-export const HAS_ACCESS = `EXISTS (SELECT 1 FROM given_access g WHERE g.email = lower(u."email")
-  AND (g.expires_at IS NULL OR g.expires_at > ?) AND g.tier IN (SELECT value FROM json_each(?)))`;
+/** The same rule as isPaying, for choosing many listeners at once. Takes accessValues(), with "user" as u. */
+export const HAS_ACCESS = `(EXISTS (SELECT 1 FROM given_access g WHERE g.email = lower(u."email")
+  AND (g.expires_at IS NULL OR g.expires_at > ?) AND g.tier IN (SELECT value FROM json_each(?)))
+  OR EXISTS (SELECT 1 FROM paid_tiers t WHERE t.user_id = u."id" AND t.tier IN (SELECT value FROM json_each(?))))`;
 export const currentTiers = () => JSON.stringify(brand.tiers.map(({ id }) => id));
+export const accessValues = (now: number) => [now, currentTiers(), currentTiers()] as const;
 
 /** The best level the owner gave this address that hasn't ended. */
 export async function accessGivenTo(db: D1Database, email: string): Promise<MyAccess | null> {
@@ -28,21 +27,33 @@ export async function accessGivenTo(db: D1Database, email: string): Promise<MyAc
   return results.reduce<MyAccess | null>((best, one) => (!best || levelOf(one.tier) > levelOf(best.tier) || (one.tier === best.tier && lasts(one) > lasts(best)) ? one : best), null);
 }
 
-/** Single episodes opened for someone, by a grant to their email or by a tag. Takes their email, their id and the current time. */
+/** Single episodes open to someone: given to their email, opened by a tag, or bought. Takes openedValues(). */
 export const OPENED = `SELECT COALESCE(o.episode_id, ge.episode_id) FROM (
     SELECT x.group_id, x.episode_id FROM grant_people gp JOIN grants g ON g.id = gp.grant_id JOIN grant_opens x ON x.grant_id = g.id
       WHERE gp.email = lower(?) AND (g.expires_at IS NULL OR g.expires_at > ?)
     UNION ALL
     SELECT x.group_id, x.episode_id FROM user_tags ut JOIN tags t ON t.id = ut.tag_id JOIN tag_opens x ON x.tag_id = t.id
       WHERE ut.user_id = ? AND (t.expires_at IS NULL OR t.expires_at > ?)
+    UNION ALL
+    SELECT NULL, episode_id FROM bought_episodes WHERE user_id = ?
   ) o LEFT JOIN group_episodes ge ON ge.group_id = o.group_id`;
-export const openedValues = (listener: Listener, now: number) => [listener.email, now, listener.id, now] as const;
+export const openedValues = (listener: Listener, now: number) => [listener.email, now, listener.id, now, listener.id] as const;
+
+export async function isOpen(env: Bindings, listener: Listener, episode: { id: string; isFree: boolean }): Promise<boolean> {
+  if (episode.isFree || isPaying(listener)) return true;
+  return (await env.MAIN_DB.prepare(`SELECT 1 WHERE ? IN (${OPENED})`).bind(episode.id, ...openedValues(listener, Date.now())).first()) !== null;
+}
 
 /** Refuses an episode that isn't open to this listener. Every way to one goes through here. */
 export async function mustBeOpen(env: Bindings, listener: Listener, episode: { id: string; isFree: boolean }): Promise<void> {
-  if (episode.isFree || isPaying(listener)) return;
-  const opened = await env.MAIN_DB.prepare(`SELECT 1 WHERE ? IN (${OPENED})`).bind(episode.id, ...openedValues(listener, Date.now())).first();
-  if (!opened) fail(402, "This episode is for members.");
+  if (!(await isOpen(env, listener, episode))) fail(402, "This episode is for members.");
+}
+
+/** How someone comes to hear an episode, for the owner's stats. Gifts are kept apart, so they don't change what the stats say about buyers. */
+export async function heardAs(env: Bindings, listener: Listener, episode: { id: string; isFree: boolean }): Promise<"free" | "trial" | "subscriber" | "purchased" | "gift"> {
+  if (episode.isFree) return "free";
+  if (listener.paid) return listener.paid.isTrial ? "trial" : "subscriber";
+  return (await env.MAIN_DB.prepare("SELECT 1 FROM bought_episodes WHERE user_id = ? AND episode_id = ?").bind(listener.id, episode.id).first()) ? "purchased" : "gift";
 }
 
 export function lastDay(value: unknown): number | null {

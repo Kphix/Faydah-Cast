@@ -1,8 +1,8 @@
-import type { Episode, Progress } from "../../shared/types";
+import type { Episode, Offers, Progress } from "../../shared/types";
 import { api } from "./api";
 import { cheer } from "./cheer";
 import { audioUrl, holdForRepeats, letGo, type Repeat } from "./repeat";
-import { goSignIn } from "./router";
+import { go, goSignIn } from "./router";
 import { me, Store } from "./state";
 import { say } from "./say";
 
@@ -252,8 +252,17 @@ audio.addEventListener("ended", () => {
 });
 audio.addEventListener("error", () => {
   if (!audio.getAttribute("src")) return;
+  const { episode } = player.get();
+  if (episode && !episode.isFree && navigator.onLine) void leaveIfLocked(episode);
   update({ playing: false, waiting: false, error: navigator.onLine ? say`This episode couldn't play. Tap play to try again.` : say`You're offline. Tap play when you're back.` });
 });
+/** A members' episode that isn't theirs won't play, so take them to its page, which says how to open it. */
+async function leaveIfLocked(episode: Episode): Promise<void> {
+  const { open } = await api<Offers>(`/offers?episode=${episode.id}`).catch(() => ({ open: true }));
+  if (open || player.get().episode?.id !== episode.id) return;
+  stop();
+  go(`/episode/${episode.id}`);
+}
 addEventListener("pagehide", () => { if (!audio.paused) report(true); });
 
 function showOnLockScreen(episode: Episode) {

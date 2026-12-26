@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Dashboard, Member, MemberDetail, MemberPage, Person } from "../../shared/types";
-import { currentTiers, HAS_ACCESS, listGiven } from "../access";
+import { accessValues, currentTiers, HAS_ACCESS, listGiven } from "../access";
 import { adminOnly } from "../auth";
 import { CHAPTERS_WAIT } from "../chapters";
 import { DRAFT_USED } from "../drafts";
@@ -11,7 +11,7 @@ import { DAY_MS, fail } from "../util";
 const PER_PAGE = 50;
 const HAS_PHONE = "EXISTS (SELECT 1 FROM ringing_phones WHERE user_id = p.user_id)";
 
-interface Row { id: string; email: string; display_name: string | null; created_at: number; tier: string | null; expires_at: number | null; email_consent: number | null; phone: number; tags: string }
+interface Row { id: string; email: string; display_name: string | null; created_at: number; tier: string | null; expires_at: number | null; paid_tier: string | null; trial: number | null; email_consent: number | null; phone: number; tags: string }
 interface Heard { user_id: string; last_active_at: number; episodes_finished: number; seconds: number }
 
 /** The people using the app, for the owner. Reflections are left out on purpose: listeners were told they are private. */
@@ -29,7 +29,7 @@ export const members = new Hono<AppEnv>()
          COUNT(CASE WHEN ${HAS_ACCESS} THEN 1 END) AS withAccess, COUNT(CASE WHEN ${HAS_PHONE} THEN 1 END) AS reachable,
          (SELECT COUNT(*) FROM feedback WHERE created_at > ?) AS feedbackThisWeek
        FROM profiles p JOIN "user" u ON u."id" = p.user_id`,
-    ).bind(now - 7 * DAY_MS, now, currentTiers(), now - 7 * DAY_MS).first<Omit<Dashboard, "drafts" | "chapters">>();
+    ).bind(now - 7 * DAY_MS, ...accessValues(now), now - 7 * DAY_MS).first<Omit<Dashboard, "drafts" | "chapters">>();
     return c.json<Dashboard>({ ...row!, drafts, chapters });
   })
   .get("/admin/members", adminOnly, async (c) => {
@@ -66,7 +66,8 @@ async function readMembers(env: Bindings, { where, values }: Condition, page: nu
   const best = (column: string) => `(SELECT ${column} FROM given_access g JOIN json_each(?) level ON level.value = g.tier WHERE g.email = lower(u."email") AND (g.expires_at IS NULL OR g.expires_at > ?)
     ORDER BY level.key DESC, g.expires_at IS NOT NULL, g.expires_at DESC LIMIT 1)`;
   const { results: rows } = await env.MAIN_DB.prepare(
-    `SELECT p.user_id AS id, u."email" AS email, p.display_name, p.created_at, ${best("g.tier")} AS tier, ${best("g.expires_at")} AS expires_at, ${HAS_PHONE} AS phone,
+    `SELECT p.user_id AS id, u."email" AS email, p.display_name, p.created_at, ${best("g.tier")} AS tier, ${best("g.expires_at")} AS expires_at,
+       (SELECT tier FROM paid_tiers t WHERE t.user_id = p.user_id LIMIT 1) AS paid_tier, (SELECT trial FROM paid_tiers t WHERE t.user_id = p.user_id LIMIT 1) AS trial, ${HAS_PHONE} AS phone,
        (SELECT m.given FROM marketing_consents m WHERE m.user_id = p.user_id AND m.purpose = 'email' ORDER BY m.id DESC LIMIT 1) AS email_consent,
        (SELECT json_group_array(json_object('id', t.id, 'name', t.name)) FROM user_tags ut JOIN tags t ON t.id = ut.tag_id WHERE ut.user_id = p.user_id) AS tags
      ${FROM} WHERE ${where} ORDER BY p.created_at DESC, p.user_id LIMIT ${PER_PAGE} OFFSET ?`,
@@ -80,6 +81,7 @@ async function readMembers(env: Bindings, { where, values }: Condition, page: nu
     return {
       id: row.id, email: row.email, name: row.display_name, joinedAt: row.created_at, tags: JSON.parse(row.tags) as Member["tags"],
       access: row.tier === null ? null : { tier: row.tier, expiresAt: row.expires_at },
+      paid: row.paid_tier === null ? null : { tier: row.paid_tier, isTrial: row.trial === 1 },
       lastActiveAt: stats?.last_active_at ?? null, minutes: Math.round((stats?.seconds ?? 0) / 60), finished: stats?.episodes_finished ?? 0,
       emailConsent: row.email_consent === 1, notifications: row.phone === 1,
     };

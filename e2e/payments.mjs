@@ -1,0 +1,188 @@
+// Buying, membership and refunds in a real browser, with a stand-in for Stripe. No real payment is ever made.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
+import { launch } from "./browser.mjs";
+import { readable } from "./readable.mjs";
+import { OWNER, startServer } from "./server.mjs";
+import { startStripe } from "./stripe.mjs";
+
+const shots = new URL("./.tmp/", import.meta.url).pathname;
+mkdirSync(shots, { recursive: true });
+const recording = `${shots}paid.mp3`;
+execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=330:duration=60", "-b:a", "128k", recording]);
+const stripe = await startStripe(8797, "http://localhost:8798");
+const server = await startServer(8798, { STRIPE_SECRET_KEY: stripe.shop.key, STRIPE_URL: stripe.url });
+const browser = await launch();
+const problems = [];
+
+async function visitor(name) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => problems.push(`${name}: ${error.message}`));
+  page.on("console", (message) => { if (message.type() === "error" && !message.text().includes("ERR_INTERNET_DISCONNECTED")) problems.push(`${name}: ${message.text()}`); });
+  return page;
+}
+async function signIn(page, email) {
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await page.getByLabel("Six-digit code").fill(await server.code(email));
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}
+const shot = (page, name) => page.screenshot({ path: `${shots}${name}.png` });
+/** Opens one of the folded lines on a page. */
+const unfold = (page, title) => page.locator("details.drawer:not([open]) > summary", { hasText: title }).click();
+/** A picture of the page in day and night colours, with every word checked against what is behind it. */
+async function looks(page, name) {
+  const before = await page.evaluate(() => document.documentElement.dataset.mode);
+  for (const mode of ["day", "night"]) {
+    await page.evaluate((mode) => { document.documentElement.dataset.mode = mode; }, mode);
+    await page.waitForTimeout(2000); // The sky takes a moment to change.
+    await shot(page, `${name}-${mode}`);
+    await readable(page, `${name}-${mode}`);
+  }
+  await page.evaluate((mode) => { document.documentElement.dataset.mode = mode; }, before);
+}
+async function step(name, work) {
+  await work();
+  console.log(`✓ ${name}`);
+}
+
+
+try {
+  const owner = await visitor("owner");
+  let episodeUrl = "";
+
+  await step("the owner has a members' episode", async () => {
+    await owner.goto(`${server.url}/admin`);
+    await signIn(owner, OWNER);
+    await owner.getByRole("button", { name: "Continue" }).click();
+    await owner.getByRole("heading", { name: "Dashboard" }).waitFor();
+    const id = await owner.evaluate(async (audio) => {
+      const send = async (path, method, body, headers = { "content-type": "application/json" }) => {
+        const reply = await fetch(`/api/admin${path}`, { method, headers, body: body instanceof Uint8Array ? body : JSON.stringify(body) });
+        if (!reply.ok) throw new Error(`${path}: ${await reply.text()}`);
+        return reply.json();
+      };
+      const bytes = Uint8Array.from(atob(audio), (one) => one.charCodeAt(0));
+      const show = await send("/shows", "POST", { title: "Morning reflections" });
+      await send(`/shows/${show.id}`, "PUT", { title: show.title, description: "", published: true, isInvocations: false, isAudiobook: false });
+      const { id } = await send(`/shows/${show.id}/episodes`, "POST", { title: "Starting with gratitude" });
+      const { uploadId } = await send(`/episodes/${id}/uploads`, "POST", { bytes: bytes.length, durationMs: 60_000 });
+      const part = await send(`/episodes/${id}/uploads/${uploadId}/1`, "PUT", bytes, { "content-type": "application/octet-stream" });
+      await send(`/episodes/${id}/uploads/${uploadId}/finish`, "POST", { parts: [part] });
+      await send(`/episodes/${id}`, "PUT", { title: "Starting with gratitude", number: null, description: "", isFree: false, status: "published", publishAt: null });
+      return id;
+    }, readFileSync(recording).toString("base64"));
+    episodeUrl = `${server.url}/episode/${id}`;
+  });
+
+  await step("the owner connects payments, and sets prices", async () => {
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByRole("link", { name: "Payments", exact: true }).click();
+    await owner.getByRole("button", { name: "Connect Stripe" }).click();
+    await owner.getByRole("heading", { name: "Test mode" }).waitFor();
+    await owner.getByLabel("Testers' emails").fill("buyer@example.com, member@example.com");
+    await owner.getByRole("button", { name: "Save testers" }).click();
+    await owner.getByText("Saved.").waitFor();
+    await owner.getByLabel("Price a month (CAD)").fill("10");
+    await owner.getByLabel("Free days to try it").first().fill("7");
+    await owner.getByRole("button", { name: "Save price" }).first().click();
+    await owner.getByText("Saved.").nth(1).waitFor();
+    await owner.goto(episodeUrl.replace("/episode/", "/admin/episode/"));
+    await unfold(owner, "Price for this episode");
+    await owner.getByLabel("Price (CAD)").fill("5");
+    await owner.getByRole("button", { name: "Save price" }).click();
+    await owner.getByText("Saved.").waitFor();
+    await looks(owner, "episode-price");
+  });
+
+  const paying = [];
+  await step("someone buys an episode, and it plays straight away", async () => {
+    const buyer = await visitor("buyer");
+    paying.push(buyer);
+    await buyer.goto(`${server.url}/sign-in`);
+    await signIn(buyer, "buyer@example.com");
+    await buyer.getByRole("button", { name: "Continue" }).click();
+    await buyer.getByRole("heading", { level: 1 }).first().waitFor();
+    await buyer.goto(episodeUrl);
+    await buyer.getByText("This episode is for members").waitFor();
+    assert.equal(await buyer.getByRole("main").getByRole("button", { name: "Play", exact: true }).count(), 0);
+    await looks(buyer, "locked");
+    await buyer.evaluate(() => localStorage.setItem("language", "ar"));
+    await buyer.reload();
+    await buyer.getByText("هذه الحلقة للأعضاء").waitFor();
+    await shot(buyer, "locked-arabic");
+    await buyer.evaluate(() => localStorage.removeItem("language"));
+    await buyer.reload();
+    await buyer.getByRole("button", { name: "Buy", exact: true }).click();
+    await buyer.getByRole("link", { name: "Pay" }).click();
+    await buyer.getByText("It's yours now.").waitFor();
+    await shot(buyer, "bought");
+    await buyer.getByRole("button", { name: "Listen now" }).click();
+    await buyer.getByRole("main").getByRole("button", { name: "Play", exact: true }).first().click();
+    await buyer.getByRole("article").getByRole("button", { name: "Pause" }).waitFor();
+  });
+
+  await step("a refund locks it again, even while it plays", async () => {
+    const [buyer] = paying;
+    const [payment] = [...stripe.shop.payments.keys()];
+    stripe.shop.refund(payment);
+    await stripe.tell("charge.refunded", { id: "ch_1", payment_intent: payment });
+    const id = episodeUrl.split("/").at(-1);
+    assert.equal((await buyer.request.get(`${server.url}/api/audio/${id}`)).status(), 402);
+    await buyer.goto(episodeUrl);
+    await buyer.getByRole("button", { name: "Buy", exact: true }).waitFor();
+  });
+
+  await step("someone tries membership free, then manages it", async () => {
+    const member = await visitor("member");
+    paying.push(member);
+    await member.goto(`${server.url}/sign-in`);
+    await signIn(member, "member@example.com");
+    await member.getByRole("button", { name: "Continue" }).click();
+    await member.getByRole("heading", { level: 1 }).first().waitFor();
+    await member.goto(`${server.url}/account`);
+    await member.getByRole("link", { name: /^Membership/ }).click();
+    await member.getByText("Free for 7 days, then").waitFor();
+    await looks(member, "upgrade");
+    await member.getByRole("button", { name: "Try it free" }).click();
+    await member.getByRole("link", { name: "Pay" }).click();
+    await member.getByText("You're a member now.").waitFor();
+    await member.goto(episodeUrl);
+    await member.getByRole("main").getByRole("button", { name: "Play", exact: true }).first().waitFor();
+    await member.goto(`${server.url}/account`);
+    await member.getByText(/^Free until/).waitFor();
+    await looks(member, "membership");
+    await member.getByRole("button", { name: "Change card or cancel" }).click();
+    await member.getByRole("link", { name: "Back", exact: true }).click();
+    await member.getByText(/^Free until/).waitFor();
+  });
+
+  await step("the owner sees the sales", async () => {
+    await owner.goto(`${server.url}/admin/payments`);
+    await owner.getByText("refunded, so it is locked").waitFor();
+    await owner.getByText("Trying it free").waitFor();
+    await looks(owner, "payments");
+  });
+
+  await step("deleting the account ends the membership", async () => {
+    const member = paying[1];
+    await member.getByRole("button", { name: "Delete account" }).click();
+    await member.getByText("Your membership ends straight away too").waitFor();
+    await member.getByRole("button", { name: "Delete my account" }).click();
+    await member.getByRole("link", { name: "Start listening" }).waitFor();
+    assert.deepEqual([...stripe.shop.subscriptions.values()].map(({ status }) => status), ["canceled"]);
+  });
+
+  assert.deepEqual(problems, []);
+  console.log("The payments run passed.");
+} catch (error) {
+  for (const [i, page] of browser.contexts().flatMap((context) => context.pages()).entries()) await shot(page, `failed-${i}`).catch(() => {});
+  console.error(error, problems, server.log().slice(-2000));
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  server.stop();
+  stripe.stop();
+}

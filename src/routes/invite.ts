@@ -18,7 +18,7 @@ export const invite = new Hono<AppEnv>()
   /** Asks whether to invite this listener now. A yes counts as shown, so another device won't show it again straight away. */
   .post("/invite", async (c) => {
     const listener = readyListener(c);
-    if (!brand.features.upgradeInvite || isPaying(listener)) return c.json(null);
+    if (!brand.features.upgradeInvite || !listener.canBuy || isPaying(listener)) return c.json(null);
     const now = Date.now();
     const [profile, fresh, last] = await c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare("SELECT reflections_written AS written FROM profiles WHERE user_id = ?").bind(listener.id),
@@ -27,7 +27,7 @@ export const invite = new Hono<AppEnv>()
     ]);
     const titles = (fresh!.results as { title: string }[]).map((row) => row.title);
     const { written } = profile!.results[0] as { written: number };
-    const left = freeLimit() - written;
+    const left = freeLimit(listener) - written;
     const messages: InviteFacts[] = [];
     if (titles.length > 0) messages.push({ kind: "newEpisodes", titles });
     if (left > 0 && left <= FEW_LEFT && written > 0) messages.push({ kind: "fewLeft", left, written });

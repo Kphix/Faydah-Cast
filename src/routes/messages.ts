@@ -76,15 +76,15 @@ export const messages = new Hono<AppEnv>()
     return c.json({ ok: true });
   })
   .put("/admin/alerts", adminOnly, async (c) => {
-    const { signups, questions } = await readJson(c);
-    if (typeof signups !== "boolean" || typeof questions !== "boolean") fail(400, "That request was not understood.");
+    const { signups, questions, sales } = await readJson(c);
+    if (typeof signups !== "boolean" || typeof questions !== "boolean" || typeof sales !== "boolean") fail(400, "That request was not understood.");
     const now = Date.now();
     await startAlerts(c.env, signedIn(c).id, now);
     // Switching one on starts from now, without a burst about what came before.
     await c.env.MAIN_DB.prepare(
       `UPDATE owner_alerts SET signups_told_at = CASE WHEN signups = 0 THEN ?1 ELSE signups_told_at END, questions_told_at = CASE WHEN questions = 0 THEN ?1 ELSE questions_told_at END,
-         signups = ?2, questions = ?3 WHERE user_id = ?4`,
-    ).bind(now, signups ? 1 : 0, questions ? 1 : 0, signedIn(c).id).run();
+         sales_told_at = CASE WHEN sales = 0 THEN ?1 ELSE sales_told_at END, signups = ?2, questions = ?3, sales = ?5 WHERE user_id = ?4`,
+    ).bind(now, signups ? 1 : 0, questions ? 1 : 0, signedIn(c).id, sales ? 1 : 0).run();
     return c.json({ ok: true });
   })
   .get("/admin/messages", adminOnly, async (c) => {

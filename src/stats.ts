@@ -1,3 +1,4 @@
+import { checkMemberships } from "./payments";
 import type { EpisodeStats, Stats } from "../shared/types";
 import type { Bindings } from "./env";
 import { DAY_MS, utcDay } from "./util";
@@ -83,6 +84,7 @@ export async function nightly(env: Bindings, now: number): Promise<void> {
   await summariseTotals(env);
   await clearLeftovers(env, now);
   await clearVoices(env, now);
+  await checkMemberships(env, now);
 }
 
 export async function readStats(env: Bindings, days: number): Promise<Stats> {

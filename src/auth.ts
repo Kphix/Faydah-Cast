@@ -5,6 +5,7 @@ import type { MiddlewareHandler } from "hono";
 import { sendCode } from "./email";
 import type { AppContext, AppEnv, Bindings } from "./env";
 import { accessGivenTo } from "./access";
+import { isLiveKey } from "./stripe";
 import { DAY_MS, emailAddress, fail, keyedHash } from "./util";
 
 const DAY_SECONDS = DAY_MS / 1000;
@@ -96,17 +97,23 @@ export const loadListener: MiddlewareHandler<AppEnv> = async (c, next) => {
     renewed = headers.getSetCookie();
     if (response) {
       const { id, email, emailVerified } = response.user;
-      const [profile, access] = await Promise.all([
+      const isAdmin = emailVerified && adminEmails(c.env).includes(email.toLowerCase());
+      const [profile, access, paid, shop] = await Promise.all([
         c.env.MAIN_DB.prepare("SELECT display_name, font FROM profiles WHERE user_id = ?").bind(id).first<{ display_name: string | null; font: string | null }>(),
         emailVerified ? accessGivenTo(c.env.MAIN_DB, email) : null,
+        c.env.MAIN_DB.prepare("SELECT tier, trial FROM paid_tiers WHERE user_id = ? ORDER BY trial LIMIT 1").bind(id).first<{ tier: string; trial: number }>(),
+        c.env.STRIPE_SECRET_KEY ? c.env.MAIN_DB.prepare("SELECT live, ? IN (SELECT value FROM json_each(testers)) AS tester FROM stripe_setup").bind(email.toLowerCase()).first<{ live: number; tester: number }>() : null,
       ]);
       c.set("listener", {
         id,
         email,
         access,
+        paid: paid && { tier: paid.tier, isTrial: paid.trial === 1 },
+        // In test mode a made-up card works, so only the owner's testers may use one.
+        canBuy: !isAdmin && shop !== null && (shop.live === 1) === isLiveKey(c.env) && (shop.live === 1 ? brand.payments.live : shop.tester === 1),
         name: profile?.display_name ?? null,
         font: profile?.font ?? null,
-        isAdmin: emailVerified && adminEmails(c.env).includes(email.toLowerCase()),
+        isAdmin,
         ready: profile !== null,
       });
     }
