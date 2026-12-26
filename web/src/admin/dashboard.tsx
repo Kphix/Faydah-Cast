@@ -13,7 +13,7 @@ export function DashboardPage() {
   const error = people.error ?? stats.error;
   if (error) return <Problem message={error} retry={() => { people.reload(); stats.reload(); }} />;
   if (!people.data || !stats.data) return <Loading />;
-  const { accounts, newThisWeek, withAccess, reachable, feedbackThisWeek } = people.data;
+  const { accounts, newThisWeek, withAccess, reachable, feedbackThisWeek, drafts } = people.data;
   const { playsToday, minutes, activeListeners, daily, episodes } = stats.data;
   const figure = (label: string, value: number) => <div><dt>{label}</dt><dd>{value.toLocaleString()}</dd></div>;
   return (
@@ -22,6 +22,14 @@ export function DashboardPage() {
       <p class="meta">Only you can open this area.</p>
       <div class="actions"><Link to="/admin/episodes/new" class="primary">Add an episode</Link><Link to="/admin/shows" class="quiet">Shows</Link><Link to="/admin/posts" class="quiet">Share something</Link></div>
       <NewForYou />
+      {drafts.length > 0 && (
+        <>
+          <h2>Titles and posts to check</h2>
+          <ul class="episodes">
+            {drafts.map(({ id, title }) => <li class="episode" key={id}><div class="about"><Link to={`/admin/draft/${id}`} class="name">{title}</Link><p class="meta">The AI's draft is ready</p></div></li>)}
+          </ul>
+        </>
+      )}
       <h2>Listening</h2>
       <dl class="figures">{figure("Plays today", playsToday)}{figure("Listeners, 30 days", activeListeners)}{figure("Minutes, 30 days", minutes)}</dl>
       <DailyChart daily={daily} />

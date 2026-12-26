@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Dashboard, Member, MemberDetail, MemberPage, Person } from "../../shared/types";
 import { currentTiers, HAS_ACCESS, listGiven } from "../access";
 import { adminOnly } from "../auth";
+import { DRAFT_USED } from "../drafts";
 import type { AppEnv, Bindings } from "../env";
 import { type Condition, matching, readFilter } from "../people";
 import { DAY_MS, fail } from "../util";
@@ -16,13 +17,16 @@ interface Heard { user_id: string; last_active_at: number; episodes_finished: nu
 export const members = new Hono<AppEnv>()
   .get("/admin/dashboard", adminOnly, async (c) => {
     const now = Date.now();
+    const { results: drafts } = await c.env.MAIN_DB.prepare(
+      `SELECT e.id, e.title FROM drafts d JOIN episodes e ON e.id = d.episode_id WHERE d.status = 'done' AND NOT ${DRAFT_USED} ORDER BY d.updated_at DESC LIMIT 20`,
+    ).all<Dashboard["drafts"][number]>();
     const row = await c.env.MAIN_DB.prepare(
       `SELECT COUNT(*) AS accounts, COUNT(CASE WHEN p.created_at > ? THEN 1 END) AS newThisWeek,
          COUNT(CASE WHEN ${HAS_ACCESS} THEN 1 END) AS withAccess, COUNT(CASE WHEN ${HAS_PHONE} THEN 1 END) AS reachable,
          (SELECT COUNT(*) FROM feedback WHERE created_at > ?) AS feedbackThisWeek
        FROM profiles p JOIN "user" u ON u."id" = p.user_id`,
-    ).bind(now - 7 * DAY_MS, now, currentTiers(), now - 7 * DAY_MS).first<Dashboard>();
-    return c.json(row!);
+    ).bind(now - 7 * DAY_MS, now, currentTiers(), now - 7 * DAY_MS).first<Omit<Dashboard, "drafts">>();
+    return c.json<Dashboard>({ ...row!, drafts });
   })
   .get("/admin/members", adminOnly, async (c) => {
     const page = Math.max(0, Math.floor(Number(c.req.query("page")) || 0));

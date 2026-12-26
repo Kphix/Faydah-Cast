@@ -22,6 +22,7 @@ import { me, useApi } from "../state";
 import { UpgradeInvite } from "../UpgradeInvite";
 import { Cover, Empty, EpisodeCard, EpisodeRow, Icon, LastListened, Loading, PlayButton, Problem, useTitle } from "../ui";
 import { ReadWords } from "../words";
+import { DraftCard } from "../admin/draft";
 import { TranscriptCard } from "../admin/transcript";
 
 const Row = ({ title, episodes, ranked = false }: { title: string; episodes: Episode[]; ranked?: boolean }) =>
@@ -133,6 +134,7 @@ export function EpisodePage({ id }: { id: string }) {
       <p class="prose">{episode.description}</p>
       {episode.hasWords && who?.ready && <ReadWords episode={episode} onPlay={(from) => void play(episode, { from })} />}
       {who?.isAdmin && !episode.hasWords && <TranscriptCard key={episode.audioVersion} id={episode.id} />}
+      {who?.isAdmin && <DraftCard key={`draft-${episode.audioVersion}`} id={episode.id} untilUsed />}
       {who === null && (
         <section class="offer">
           <h2>{share.welcome.title}</h2>

@@ -155,6 +155,8 @@ export interface DraftState {
   isFree: boolean;
   /** The title listeners see today. */
   titleNow: string;
+  /** The episode already says what the draft says. */
+  used: boolean;
   status: "none" | "working" | "done" | "failed";
   problem: string | null;
   draft: { title: string; summary: string; description: string; hashtags: DraftHashtag[] } | null;
@@ -249,6 +251,8 @@ export interface AdminEpisode {
   audio: { bytes: number; durationMs: number; contentType: string; version: string } | null;
   /** Its transcript has come back and hasn't been approved yet. */
   wordsReady: boolean;
+  /** Its drafted title, summary and post: could be written, being written, waiting to be read, or used. Null before its words are ready. */
+  post: "possible" | "writing" | "ready" | "used" | null;
 }
 
 export interface EpisodeStats {
@@ -332,7 +336,9 @@ export interface MemberDetail extends Member { topics: string[]; given: Given[] 
 
 export interface MemberPage { total: number; members: Member[] }
 
-export interface Dashboard { accounts: number; newThisWeek: number; withAccess: number; reachable: number; feedbackThisWeek: number }
+export interface Dashboard { accounts: number; newThisWeek: number; withAccess: number; reachable: number; feedbackThisWeek: number   /** Episodes whose drafted title, summary and post are waiting to be read. */
+  drafts: { id: string; title: string }[];
+}
 
 /** A recording from the owner. */
 export interface Voice { id: string; durationMs: number }

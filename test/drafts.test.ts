@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { DraftState, Episode } from "../shared/types";
+import type { AdminEpisode, Dashboard, DraftState, Episode } from "../shared/types";
 import { runDrafts } from "../src/drafts";
 import { cleanTag } from "../src/hashtags";
 import { addEpisode, call, env, OWNER, signIn } from "./helpers";
@@ -67,10 +67,17 @@ test("a draft is written once, with its hashtags checked, and nobody sees it unt
   expect(await episode(id)).toEqual(before);
   expect(await env.MAIN_DB.prepare("SELECT words FROM drafts").first("words")).toBeNull();
 
+  const place = async () => (await call(`/api/admin/episodes/${id}`, { cookie: owner })).json<AdminEpisode>();
+  const waiting = async () => (await (await call("/api/admin/dashboard", { cookie: owner })).json<Dashboard>()).drafts.map((one) => one.id);
+  expect((await place()).post).toBe("ready");
+  expect(await waiting()).toContain(id);
+
   const mine = { ...draft!, title: "Sabr", summary: "My own words." };
   expect((await call(path(id), { method: "PUT", cookie: owner, body: mine })).status).toBe(200);
   expect(await episode(id)).toMatchObject({ title: "Sabr", summary: "My own words.", description: DRAFT.description });
-  expect((await state(id, owner)).draft).toEqual(mine);
+  expect(await state(id, owner)).toMatchObject({ draft: mine, used: true });
+  expect((await place()).post).toBe("used");
+  expect(await waiting()).not.toContain(id);
 });
 
 test("hashtags are marked as unchecked when YouTube can't be asked", async () => {

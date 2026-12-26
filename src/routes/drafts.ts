@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { fold } from "../../shared/fold";
 import type { DraftHashtag, DraftState } from "../../shared/types";
 import { adminOnly } from "../auth";
-import { LONGEST, queueDraft } from "../drafts";
+import { DRAFT_USED, LONGEST, queueDraft } from "../drafts";
 import type { AppContext, AppEnv } from "../env";
 import { cleanTag } from "../hashtags";
 import { fail, readJson, text } from "../util";
@@ -11,11 +11,11 @@ import { logged } from "./admin";
 /** About five hours of speech. */
 const MAX_WORDS = 600_000;
 
-interface Row { has_words: number; is_free: number; now_title: string; status: string | null; problem: string | null; title: string; summary: string; description: string; hashtags: string }
+interface Row { has_words: number; is_free: number; now_title: string; used: number | null; status: string | null; problem: string | null; title: string; summary: string; description: string; hashtags: string }
 
 async function find(c: AppContext): Promise<Row> {
   const row = await c.env.MAIN_DB.prepare(
-    `SELECT EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.draft_key IS NOT NULL) AS has_words, e.is_free, e.title AS now_title,
+    `SELECT EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.draft_key IS NOT NULL) AS has_words, e.is_free, e.title AS now_title, ${DRAFT_USED} AS used,
        d.status, d.problem, d.title, d.summary, d.description, d.hashtags
      FROM episodes e LEFT JOIN drafts d ON d.episode_id = e.id WHERE e.id = ?`,
   ).bind(c.req.param("id")).first<Row>();
@@ -26,6 +26,7 @@ const toState = (c: AppContext, row: Row): DraftState => ({
   hasWords: row.has_words === 1,
   isFree: row.is_free === 1,
   titleNow: row.now_title,
+  used: row.status === "done" && row.used === 1,
   status: row.status === null ? "none" : row.status === "done" || row.status === "failed" ? row.status : "working",
   problem: row.problem,
   draft: row.status === "done" ? { title: row.title, summary: row.summary, description: row.description, hashtags: JSON.parse(row.hashtags) as DraftHashtag[] } : null,

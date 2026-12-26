@@ -38,6 +38,7 @@ function useDraft(id: string) {
 
 function where(state: DraftState): string {
   if (state.status === "working") return "The AI is reading the words and writing. This usually takes a minute or two, and you can leave this page.";
+  if (state.used) return "The episode uses your draft. You can still copy the post.";
   if (state.status === "done") return "Your draft is ready. Listeners see nothing until you use it.";
   if (!state.hasWords) return "Once the words of this recording are written down, Cloudflare's AI can draft these from them.";
   return "Cloudflare's AI can draft these from the words of this recording, for you to check.";
@@ -54,17 +55,17 @@ function Start({ draft }: { draft: ReturnType<typeof useDraft> }) {
   );
 }
 
-/** Goes on the episode's page in Manage. */
-export function DraftCard({ id }: { id: string }) {
+/** Goes on the episode's page in Manage, and on the page listeners see, where only the owner gets it and only while there is something to do. */
+export function DraftCard({ id, untilUsed = false }: { id: string; untilUsed?: boolean }) {
   const draft = useDraft(id);
   if (draft.error) return <Problem message={draft.error} retry={draft.reload} />;
-  if (!draft.state) return null;
+  if (!draft.state || (untilUsed && (draft.state.used || !draft.state.hasWords))) return null;
   return (
     <section class="offer">
       <h2>Title, summary and post</h2>
       <p role="status">{where(draft.state)}</p>
       <Start draft={draft} />
-      {draft.state.draft && <div class="actions"><Link to={`/admin/draft/${id}`} class="primary">Open the draft</Link></div>}
+      {draft.state.draft && <div class="actions"><Link to={`/admin/draft/${id}`} class="primary">{draft.state.used ? "Copy the post" : "Open the draft"}</Link></div>}
     </section>
   );
 }

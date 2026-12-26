@@ -57,6 +57,9 @@ async function ask(env: Bindings, system: string, content: string): Promise<Writ
   return draft;
 }
 
+/** True once the episode says what the draft says. Needs `drafts d` and `episodes e`. */
+export const DRAFT_USED = "(d.title = e.title AND d.summary = e.summary AND d.description = e.description)";
+
 interface Job { episode_id: string; words: string; created_at: number; title: string; show_title: string; is_free: number }
 
 const instructions = (isFree: boolean) => `You write the words that go with episodes of ${brand.name}, an app of recorded audio. The owner checks and edits everything you write before anyone sees it.

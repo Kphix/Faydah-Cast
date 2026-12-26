@@ -176,6 +176,8 @@ details > summary { min-height: 44px; display: flex; align-items: center; color:
 .moon { display: block; flex: none; }
 .moon circle { fill: #414b3b; stroke: #cdb166; stroke-width: 4; }
 .moon path { fill: #f3e6bd; }
+.episode:has(.row-links) { flex-wrap: wrap; }
+.row-links { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
 .about { flex: 1; min-width: 0; }
 .name { font-weight: 600; color: var(--ink); text-decoration: none; }
 .bar { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 6px; }

@@ -192,8 +192,20 @@ try {
     await owner.getByText(/The AI is reading the words/).waitFor();
     assert.equal((await fetch(`${server.url}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`)).status, 200);
     assert.match(writer.seen.asked.messages[1].content, /Bismillah\. This is line 1 about gratitude/);
-    await owner.reload();
-    await owner.getByRole("link", { name: "Open the draft" }).click();
+    // The owner can find it from the dashboard, the show's list, the listening page and the top of the episode's own page.
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByRole("heading", { name: "Titles and posts to check" }).waitFor();
+    await shot(owner, "draft-dashboard");
+    await owner.goto(`${server.url}/admin/shows`);
+    await owner.getByRole("main").getByRole("link", { name: "Morning reflections" }).click();
+    await owner.getByRole("link", { name: "Read the drafted title and post" }).waitFor();
+    await shot(owner, "draft-list");
+    await owner.goto(episodeUrl);
+    await owner.getByRole("link", { name: "Open the draft" }).waitFor();
+    await owner.goto(episodeUrl.replace("/episode/", "/admin/episode/"));
+    await owner.getByRole("link", { name: "Read the draft" }).waitFor();
+    await shot(owner, "draft-episode");
+    await owner.getByRole("link", { name: "Read the draft" }).click();
     await owner.getByRole("button", { name: /#gratitude/ }).waitFor();
     assert.equal(await owner.getByRole("button", { name: /#/, pressed: true }).count(), 5);
     await owner.getByText("1.2M views").waitFor();
@@ -214,6 +226,9 @@ try {
     assert.ok(post.includes(episodeUrl) && post.includes("#gratitude") && !post.includes("#morning"));
     await owner.getByRole("button", { name: "Use on the episode" }).click();
     await owner.getByText(/^Saved on the episode/).waitFor();
+    await owner.goto(`${server.url}/admin`);
+    await owner.getByRole("heading", { name: "Dashboard" }).waitFor();
+    assert.equal(await owner.getByText("Titles and posts to check").count(), 0);
   });
 
   const listener = await visitor("listener");

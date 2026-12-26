@@ -171,7 +171,12 @@ export function AdminShowPage({ id }: { id: string }) {
       <h2>Episodes</h2>
       <ul class="episodes">
         {data.episodes.map((episode) => (
-          <li class="episode" key={episode.id}><div class="about"><Link to={`/admin/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{status(episode)}</p></div>{episode.wordsReady && <Link to={`/admin/transcript/${episode.id}`} class="quiet">Check the words</Link>}</li>
+          <li class="episode" key={episode.id}><div class="about"><Link to={`/admin/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{status(episode)}</p></div>{(episode.wordsReady || episode.post) && (
+            <div class="row-links">
+              {episode.wordsReady && <Link to={`/admin/transcript/${episode.id}`} class="quiet">Check the words</Link>}
+              {episode.post && <Link to={`/admin/draft/${episode.id}`} class="quiet">{POST_LINKS[episode.post]}</Link>}
+            </div>
+          )}</li>
         ))}
       </ul>
       <NewItem label="New episode title" button="Create episode" create={async (episodeTitle) => {
@@ -181,6 +186,8 @@ export function AdminShowPage({ id }: { id: string }) {
     </>
   );
 }
+
+const POST_LINKS = { possible: "Write a title and post", writing: "Writing the title and post…", ready: "Read the drafted title and post", used: "Copy the post" };
 
 /** Turns a stored time into what a date-and-time field expects, in the owner's own time zone. */
 function localInput(ms: number | null): string {
@@ -243,6 +250,13 @@ export function AdminEpisodePage({ id }: { id: string }) {
   return (
     <>
       <InShow id={form.showId} />
+      {form.post === "ready" && (
+        <section class="offer">
+          <h2>A title, summary and post are drafted</h2>
+          <p>They aren't on the episode yet. Read them, change what you like, then use them.</p>
+          <div class="actions"><Link to={`/admin/draft/${id}`} class="primary">Read the draft</Link></div>
+        </section>
+      )}
       <form class="stack" onSubmit={(event) => { event.preventDefault(); void save(form.status); }}>
         <h1>Edit episode</h1>
         <p class="meta">{status(form)}</p>
