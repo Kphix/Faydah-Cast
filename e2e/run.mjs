@@ -413,7 +413,7 @@ try {
     await sheet.getByRole("button", { name: "Close player" }).click();
     await listener.getByRole("button", { name: "Favourited" }).waitFor();
     await listener.getByRole("button", { name: "Remind me" }).click();
-    await shot(listener, "remind");
+    await looks(listener, "remind");
     await listener.getByRole("button", { name: /^Tomorrow morning/ }).click();
     await listener.getByText(/We'll email you/).waitFor();
     await listener.getByRole("button", { name: "Done" }).click();
@@ -566,7 +566,7 @@ try {
     await owner.getByText("More like this, please.").waitFor();
     await owner.goto(`${server.url}/admin/shows`);
     await owner.getByRole("button", { name: "Preview upgrade pop-up" }).click();
-    await shot(owner, "upgrade");
+    await looks(owner, "upgrade");
     await owner.getByRole("button", { name: "Not now" }).click();
     await owner.getByRole("link", { name: "Listening", exact: true }).click();
     await owner.getByText("Plays today", { exact: true }).waitFor();
@@ -620,7 +620,7 @@ try {
     await readable(page, "reading");
     await shot(page, "reading");
 
-    assert.ok(fonts.length > 0 && fonts.every((url) => /rubik|figtree/.test(url)), fonts.join());
+    assert.ok(fonts.length > 0 && fonts.every((url) => /rubik|figtree|oxanium/.test(url)), fonts.join());
     await page.getByRole("link", { name: "Your look" }).click();
     await page.getByRole("button", { name: "Baloo and Nunito" }).click();
     await page.locator('button[aria-pressed="true"]', { hasText: "Baloo and Nunito" }).waitFor();
@@ -889,7 +889,14 @@ try {
     await listener.getByRole("heading", { name: "Latest" }).waitFor();
     assert.ok((await headings()).indexOf("Shows") < (await headings()).indexOf("Latest"));
     assert.ok(!(await headings()).includes("Your journey"));
+    // Today's Islamic date opens over the page, and closes again.
+    await listener.evaluate(() => scrollTo(0, 0));
+    await listener.getByRole("button", { name: / AH/ }).click();
+    await listener.getByRole("dialog", { name: "Islamic calendar" }).waitFor();
+    await looks(listener, "home-glass");
+    await listener.keyboard.press("Escape");
     await listener.goto(`${server.url}/arrange`);
+    await listener.getByRole("button", { name: "Hide Islamic date" }).waitFor();
     const reset = listener.getByRole("button", { name: "Put it back as it was" });
     await reset.click();
     await reset.waitFor({ state: "detached" });
@@ -984,7 +991,7 @@ try {
   });
 
   await step("the Daily tab counts beads, and gives prayer times and the qibla", async () => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: "America/Edmonton", permissions: ["geolocation", "accelerometer", "gyroscope", "magnetometer"], geolocation: { latitude: 53.5461, longitude: -113.4938 } });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: "America/Edmonton", permissions: ["geolocation", "camera", "accelerometer", "gyroscope", "magnetometer"], geolocation: { latitude: 53.5461, longitude: -113.4938 } });
     const page = await context.newPage();
     page.on("pageerror", (error) => problems.push(`daily: ${error.message}`));
     page.on("console", (message) => message.type() === "error" && problems.push(`daily: ${message.text()}`));
@@ -1035,6 +1042,36 @@ try {
     await face(12); // Edmonton's qibla is about 26 degrees from true north, and its compasses read about 14 too few.
     await page.getByText("You are facing the Qiblah").waitFor();
     await shot(page, "qibla");
+    await page.evaluate(() => { clearInterval(window.turning); window.turning = 0; });
+
+    await page.getByRole("button", { name: "See it through your camera" }).click();
+    const camera = page.getByRole("dialog", { name: "Qiblah" });
+    const hold = (bearing, beta) => page.evaluate(({ alpha, beta }) => {
+      clearInterval(window.turning);
+      window.turning = setInterval(() => window.dispatchEvent(Object.assign(new Event("deviceorientationabsolute"), { absolute: true, alpha, beta, gamma: 0 })), 16);
+    }, { alpha: (360 - bearing) % 360, beta });
+    await hold(12, 5);
+    await camera.getByText("Hold your phone up in front of you").waitFor();
+    await hold(345, 80);
+    await camera.getByText("Turn right").waitFor();
+    await page.waitForTimeout(1000);
+    await shot(page, "qibla-camera-turn");
+    await hold(40, 95);
+    await camera.getByText("Turn left").waitFor();
+    await hold(12, 76);
+    await camera.getByText("You are facing the Qiblah").waitFor();
+    await page.waitForTimeout(1000);
+    await shot(page, "qibla-camera");
+    await readable(page, "qibla-camera");
+    assert.equal(await camera.locator("video").evaluate((video) => video.videoWidth > 0 && !video.paused), true);
+    await page.evaluate(() => { window.track = document.querySelector("dialog.sight video").srcObject.getTracks()[0]; });
+    await camera.getByRole("button", { name: "Close the camera" }).click();
+    await camera.waitFor({ state: "detached" });
+    assert.equal(await page.evaluate(() => window.track.readyState), "ended", "The camera must go off when it is closed");
+    // Someone who says no to the camera still has the compass.
+    await page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("No", "NotAllowedError")); });
+    await page.getByRole("button", { name: "See it through your camera" }).click();
+    await page.getByText("The camera wasn't allowed.").waitFor();
     assert.deepEqual(sent.filter((what) => /53\.5|113\.4/.test(what)), [], "The place must never leave the device");
     await context.close();
   });
@@ -1152,7 +1189,7 @@ try {
     await listener.getByRole("button", { name: "Save goal" }).click();
     const goal = listener.getByRole("region", { name: "Your goals" });
     await goal.getByText("Listen every morning this week").waitFor();
-    await shot(listener, "goal-open");
+    await looks(listener, "goal-open");
     await goal.getByRole("button", { name: "Shrink your goals" }).click();
     const seed = goal.getByRole("button", { name: /^Open your goal/ });
     const clear = async () => {
@@ -1269,7 +1306,7 @@ try {
     // The listener has something on every page, so they show whether any wording was missed.
     const post = await listener.evaluate(() => fetch("/api/updates").then((answer) => answer.json()).then((all) => all.find((one) => one.kind !== "episode").id));
     const places = ["/", "/invocations", "/reflections", "/updates", "/search", "/look", "/library", "/library/shows", "/library/books", "/library/notes", "/library/answers", "/library/my-notes",
-      "/daily", "/daily/tasbih", "/daily/prayer", "/daily/qibla", "/account", "/notifications", "/messages", "/feedback", "/privacy", "/nowhere", `/post/${post}`];
+      "/daily", "/daily/tasbih", "/daily/prayer", "/daily/qibla", "/daily/hijri", "/daily/convert", "/account", "/notifications", "/messages", "/feedback", "/privacy", "/nowhere", `/post/${post}`];
     const missed = [];
     const look = async (page, name) => {
       await page.waitForTimeout(700);
@@ -1317,7 +1354,7 @@ try {
     await signIn(newcomer, "newcomer@example.com");
     await newcomer.getByRole("button", { name: "Continue" }).click();
     await title("Welcome! Shall we show you around?");
-    await shot(newcomer, "tour-offer");
+    await looks(newcomer, "tour-offer");
     await press("Remind me later");
     await title("We'll ask you again tomorrow");
     await shot(newcomer, "tour-later");
@@ -1339,6 +1376,7 @@ try {
       if (ring) assert.ok(ring.y > -10 && ring.y + ring.height < 855 && (step.y >= ring.y + ring.height || step.y + step.height <= ring.y), `${name}: card over its button`);
       assert.equal(ring === null, name === "The player", name);
       await shot(newcomer, `tour-${seen.length}`);
+      if (seen.length <= 2) await looks(newcomer, `tour-step-${seen.length}`);
       await press("Next");
       await newcomer.waitForTimeout(100);
     }

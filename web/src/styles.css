@@ -67,15 +67,25 @@ nav .brand { display: none; }
 .mark svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
 .mark[aria-pressed="true"] svg { fill: currentColor; }
 .mark.round { width: 52px; }
-.sheet { width: min(100% - 32px, 400px); border: 0; border-radius: 24px; padding: 20px; background: var(--solid); color: var(--ink); }
-.sheet::backdrop { background: rgb(0 0 0 / 0.5); }
+/* The rule for anything sizeable that floats over a page: a pane of frosted glass, with the page blurred behind it until it closes. */
+:is(.sheet, .glass, .goal.open, .tour .step) { border: 1px solid var(--pane-edge); border-radius: 28px; color: var(--ink); box-shadow: 0 16px 48px rgb(0 0 0 / 0.3); }
+:is(.sheet, .glass) { margin: auto; background: var(--pane); }
+:is(.sheet, .glass)::backdrop, .tour .shade { background: var(--mist); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+:is(.sheet, .glass)[open] { animation: float-up 0.24s ease-out; }
+:is(.sheet, .glass)[open]::backdrop { animation: appear-in 0.24s ease-out; }
+@keyframes float-up { from { opacity: 0; transform: scale(0.92); } }
+@keyframes appear-in { from { opacity: 0; } }
+/* These sit beside something on the page that has to stay sharp, so only what is under the pane blurs. */
+:is(.goal.open, .tour .step) { background: var(--pane-firm); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+@media (prefers-reduced-transparency: reduce) { :is(.sheet, .glass, .goal.open, .tour .step) { background: var(--solid); } }
+.sheet { width: min(100% - 32px, 400px); padding: 20px; }
 .sheet h2 { margin: 0 0 12px; }
 .tour { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; background: none; color: var(--ink); overflow: hidden; }
 .tour::backdrop { background: none; }
 main :is(.shelf .card, ul.episodes > li) { scroll-margin-top: 16px; }
-.tour .shade { position: fixed; inset: 0; background: rgb(0 0 0 / 0.6); }
+.tour .shade { position: fixed; inset: 0; }
 .tour .ring { position: fixed; border-radius: 20px; outline: 3px solid var(--fill); box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.6); }
-.tour .step { position: fixed; inset-inline: 0; width: min(100% - 32px, 400px); max-height: 60vh; margin: auto; overflow: auto; border-radius: 24px; padding: 20px; background: var(--solid); }
+.tour .step { position: fixed; inset-inline: 0; width: min(100% - 32px, 400px); max-height: 60vh; margin: auto; overflow: auto; padding: 20px; }
 .tour .step:not(.above, .below) { inset-block: 0; height: fit-content; }
 .tour h2 { margin: 0 0 8px; }
 .tour .meta { margin: 0 0 4px; }
@@ -379,6 +389,57 @@ button:not(:disabled):active, .primary:active, .quiet:active { filter: brightnes
 .dial .top { fill: var(--soft); }
 .dial.there circle { stroke: var(--accent); stroke-width: 6; }
 
+/* The Qiblah through the camera. It lies over a picture that could be any colour, so its words keep their own dark ground in every mode. */
+.sight { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; background: #0b1512; color: #fff; overflow: hidden; }
+.sight :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sight .shut { position: absolute; top: calc(12px + env(safe-area-inset-top)); inset-inline-end: 12px; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: rgb(11 21 18 / 0.85); color: #fff; }
+.sight .words { position: absolute; inset-inline: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 460px; margin-inline: auto; padding: 14px 18px; border-radius: 24px; border: 2px solid transparent; background: rgb(11 21 18 / 0.88); text-align: center; }
+.sight.there .words { border-color: #cdb166; }
+.sight .words p { margin: 0; }
+.sight .now { display: flex; justify-content: center; gap: 10px; font-size: 1.35rem; }
+.sight.there .now { color: #f0dca4; }
+.sight .meta { color: #dcf0ff; }
+.sight .way { position: absolute; top: 40%; width: 64px; height: 64px; padding: 12px; border-radius: 50%; background: rgb(11 21 18 / 0.7); fill: none; stroke: #f0dca4; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sight .way.right { right: 12px; }
+.sight .way.left { left: 12px; transform: scaleX(-1); }
+
+/* The Islamic calendar */
+.date-widget { display: grid; grid-template-columns: auto auto; column-gap: 12px; width: max-content; max-width: 100%; margin: 16px 0; padding: 12px 16px; border-radius: 20px; background: var(--raised); text-align: start; font-weight: 400; }
+.date-widget .day { grid-row: 1 / 3; align-self: center; font: 600 2.9rem/1 var(--digits); color: var(--accent); }
+.date-widget strong { align-self: end; font: 700 1.2rem/1.2 var(--display); }
+.date-widget .year { font: 600 0.875rem/1.3 var(--digits); color: var(--soft); }
+.date-widget small { grid-column: 1 / 3; margin-top: 8px; font-size: 0.8125rem; color: var(--soft); }
+.glass { width: min(100% - 24px, 420px); max-height: calc(100dvh - 24px); padding: 0; overflow: auto; }
+.pane { padding: 18px 16px 4px; }
+.pane header { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.pane .hijri-today { margin: 0; }
+.pane .month-box { margin: 14px 0 12px; padding: 0; background: none; }
+.hijri-today { margin: 12px 0 0; }
+.hijri-today strong, .converted strong { display: block; font: 700 1.6rem/1.3 var(--display); }
+.month-box { margin: 20px 0; padding: 16px; border-radius: 24px; background: var(--raised); }
+.month-box header { display: flex; align-items: center; }
+.month-box h2 { flex: 1; margin: 0; }
+.before svg { transform: rotate(90deg); }
+.after svg { transform: rotate(-90deg); }
+[dir="rtl"] .before svg { transform: rotate(-90deg); }
+[dir="rtl"] .after svg { transform: rotate(90deg); }
+.month { table-layout: fixed; margin: 8px 0; }
+.month :is(th, td) { min-width: 0; padding: 6px 0; border: 0; text-align: center; white-space: nowrap; overflow-wrap: normal; }
+.month :is(b, small) { display: block; line-height: 1.25; }
+.month b { font-size: 1.1rem; }
+.month small { font-size: 0.75rem; color: var(--soft); }
+.month td { border-radius: 12px; }
+.month .special { box-shadow: inset 0 0 0 2px var(--accent); }
+.month [aria-current] { background: var(--fill); }
+.month [aria-current] :is(b, small) { color: var(--on-fill); }
+.special-day b { display: inline-block; min-width: 1.6em; color: var(--accent); }
+.coming dt { flex: 1; }
+.coming dd { white-space: nowrap; }
+.convert-from { margin: 16px 0; }
+.date-fields { display: grid; grid-template-columns: 1fr 1.8fr 1fr; align-items: end; gap: 10px; }
+.date-fields label { min-width: 0; }
+.converted { margin: 8px 0 20px; padding: 16px; border-radius: 24px; background: var(--raised); }
+
 /* What's new, books and daily reminders */
 .hometop .round { position: relative; flex: none; }
 .hometop .round .count { position: absolute; top: -4px; inset-inline-end: -4px; margin: 0; }
@@ -425,7 +486,7 @@ form.inline + .drawer { margin-top: 24px; }
 
 /* The floating goal, encouragement and a listener's own notes */
 .goal { position: fixed; z-index: 1; }
-.goal.open { width: min(320px, 100vw - 16px); padding: 12px 16px; border: 1px solid var(--line); border-radius: 24px; background: var(--solid); box-shadow: 0 6px 24px rgb(0 0 0 / 0.3); }
+.goal.open { width: min(320px, 100vw - 16px); padding: 12px 16px; }
 .goal header { display: flex; align-items: center; justify-content: space-between; }
 .goal li { display: flex; align-items: center; gap: 4px; margin: 0 -8px; }
 .goal .tick { width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 50%; }
