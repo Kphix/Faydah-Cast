@@ -73,6 +73,8 @@ export const brand = {
     tasbih: true,
     prayerTimes: true,
     qibla: true,
+    /** Shows the Qiblah through the phone's camera, open to every listener. It needs qibla. */
+    qiblaCamera: true,
     /** The Islamic calendar, today's Islamic date on the home page, and the date converter. Open to everyone. */
     hijri: true,
     /** Puts prayer in the listener's work calendar, at times they can move. It needs prayerTimes. Its words are in daily.ts. */
