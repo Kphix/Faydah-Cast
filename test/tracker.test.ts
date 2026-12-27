@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { METHODS } from "../shared/hijri";
 import { addDays } from "../shared/prayer";
 import {
   dayTotals, EMPTY, fastStatus, fastWindow, fastsOwed, type Kind, PRAYERS, type Prayer, ramadanOf, ramadanYear, readTracker, solatOwed, solatStatus, type Spell, spellProblem, spellsOn, startOf, streaks, type Tracker, windowsFor,
@@ -90,15 +91,15 @@ describe("spells", () => {
 
 describe("fasting", () => {
   it("finds Ramadan, and takes the listener's own dates", () => {
-    expect(ramadanOf(EMPTY, 1447)).toEqual({ first: "2026-02-18", length: 30 });
-    expect(ramadanOf(EMPTY, 1447, -1).first).toBe("2026-02-19");
-    for (let year = 1440; year < 1475; year++) {
-      const [{ first, length }, next] = [ramadanOf(EMPTY, year), ramadanOf(EMPTY, year + 1)];
+    expect(ramadanOf(EMPTY, 1447, "ummAlQura", 0)).toEqual({ first: "2026-02-18", length: 30 });
+    expect(ramadanOf(EMPTY, 1447, "ummAlQura", -1).first).toBe("2026-02-19");
+    for (const method of METHODS) for (let year = 1440; year < 1475; year++) {
+      const [{ first, length }, next] = [ramadanOf(EMPTY, year, method, 0), ramadanOf(EMPTY, year + 1, method, 0)];
       expect([29, 30]).toContain(length);
       expect([354, 355]).toContain((startOf(next.first) - startOf(first)) / 86_400_000);
     }
-    expect(ramadanOf(with_({ ramadans: { 1447: { first: "2026-02-19", length: 29 } } }), 1447)).toEqual({ first: "2026-02-19", length: 29 });
-    expect([ramadanYear("2026-03-25"), ramadanYear("2026-05-01"), ramadanYear("2026-12-27")]).toEqual([1447, 1448, 1448]);
+    expect(ramadanOf(with_({ ramadans: { 1447: { first: "2026-02-19", length: 29 } } }), 1447, "ummAlQura", 1)).toEqual({ first: "2026-02-19", length: 29 });
+    expect([ramadanYear("2026-03-25", "ummAlQura"), ramadanYear("2026-05-01", "ummAlQura"), ramadanYear("2026-12-27", "ummAlQura")]).toEqual([1447, 1448, 1448]);
   });
   it("pauses for menses in the daytime, and owes only what she marked", () => {
     const state = with_({ spells: [spell("2026-02-20T14:00", "2026-02-22T21:00")], fasts: { "2026-02-20": "missed", "2026-02-19": "fasted" }, owedBefore: 3, repaid: ["2026-01-05"] });

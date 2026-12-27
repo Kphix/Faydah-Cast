@@ -3,7 +3,7 @@ import { daily } from "../wording";
 import { DailyReminders } from "../DailyReminders";
 import { DAY } from "../../../shared/hijri";
 import { clockTime, fullDay, hijri } from "../format";
-import { dateOf, shift, useToday } from "../hijri";
+import { dateOf, method, shift, useToday } from "../hijri";
 import { readChoice } from "../prayer";
 import { Link } from "../router";
 import { TrackerTiles } from "../trackerParts";
@@ -25,13 +25,13 @@ function NextPrayer() {
 export function DailyPage() {
   useTitle(daily.title);
   const { tasbih, prayerTimes, qibla, dailyReminders, hijri: hasHijri } = brand.features;
-  const [today, ahead] = [useToday(), shift.use()];
+  const [today, ahead, by] = [useToday(), shift.use(), method.use()];
   return (
     <>
       <h1>{say`Today`}</h1>
       <p class="meta">
         {fullDay(dateOf(today))}
-        {hasHijri && ` · ${hijri(today + ahead * DAY)}`}
+        {hasHijri && ` · ${hijri(today + ahead * DAY, by)}`}
       </p>
       {prayerTimes && <NextPrayer />}
       <ul class="tiles">

@@ -1,6 +1,7 @@
 // The moving background: water behind every page, and a desert storm behind members' episodes.
 // It is a small program for the graphics chip. T moves the water, S the sand, M goes from water (0) to storm (1),
 // L from night (0) to day (1), and D holds up to four drops: across, up, age in seconds, and whether it is there.
+// The line with .133 stops wave crests and blown sand from getting too bright for the words on top at night.
 // The still colours behind it, for phones that can't draw it, are --sky in theme.css.
 export const scene = `precision highp float;
 uniform vec2 R;uniform float T,M,S,L;uniform vec4 D[4];
@@ -46,6 +47,7 @@ void main(){
   vec2 u=gl_FragCoord.xy/R,p=vec2(gl_FragCoord.x/R.y*1.9,u.y);float s=0.;
   for(int i=0;i<4;i++){if(D[i].w>0.){vec2 v=gl_FragCoord.xy/R.y-D[i].xy;float r=length(v),a=D[i].z,x=r-a*.20;float k=sin(x*150.)*exp(-x*x*900.)*exp(-a*1.9)*smoothstep(0.,.08,a);p+=v/(r+.001)*k*.016;s+=k;}}
   vec3 c=M<=.001?water(p,s):M>=.999?sand(p):mix(water(p,s),sand(p),smoothstep(.2,.8,M+(fb(p*4.)-.5)*.5*(1.-abs(M*2.-1.))));
+  float g=dot(c*c,vec3(.213,.715,.072));c*=mix(min(1.,sqrt(.133/max(g,.001))),1.,L);
   c=mix(c,vec3(.65)+c*.58,L);
   gl_FragColor=vec4(c+(h(gl_FragCoord.xy)-.5)/200.,1.);
 }`;

@@ -513,8 +513,6 @@ form.inline + .drawer { margin-top: 24px; }
 .captions.arabic, .transcript .arabic, .fix .arabic { font-size: 1.35rem; font-weight: 700; }
 .words-row { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 16px; }
 .words-row .quiet { padding: 0 14px; }
-/* The bright edge of a wave can pass behind these, so they have their own ground. */
-.words-row .fold { padding: 0 14px; border-radius: 22px; background: var(--raised); }
 .chapter-now { min-height: 1.5em; margin: 12px 0 0; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .chapter-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .chapter-list button { display: flex; gap: 12px; width: 100%; min-height: 44px; padding: 10px 8px; border-radius: 12px; font-weight: 400; text-align: start; }

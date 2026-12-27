@@ -1,4 +1,4 @@
-import { DAY, monthLength, monthNumber, monthStart, toHijri } from "./hijri";
+import { DAY, type Method, monthLength, monthNumber, monthStart, toHijri } from "./hijri";
 import { addDays, type Choice, type Place, timesFor } from "./prayer";
 
 // The solat and fasting trackers. Everything here is worked out on the listener's device, from what they marked themselves.
@@ -170,15 +170,15 @@ export function spellsOn(state: Tracker, day: string, now: number): { kind: Kind
 }
 
 const RAMADAN = 9;
-/** Ramadan of a Hijri year: as they set it, or by the Umm al-Qura calendar, moved by the days their own calendar is ahead of it. */
-export function ramadanOf(state: Tracker, year: number, ahead = 0): { first: string; length: 29 | 30 } {
+/** Ramadan of a Hijri year: as they set it, or by the way their Islamic calendar is worked out, moved by the days theirs is ahead of it. */
+export function ramadanOf(state: Tracker, year: number, method: Method, ahead: number): { first: string; length: 29 | 30 } {
   const own = state.ramadans[year];
   if (own) return own;
   const month = monthNumber({ year, month: RAMADAN });
-  return { first: new Date(monthStart(month) - ahead * DAY).toISOString().slice(0, 10), length: monthLength(month) === 30 ? 30 : 29 };
+  return { first: new Date(monthStart(month, method) - ahead * DAY).toISOString().slice(0, 10), length: monthLength(month, method) === 30 ? 30 : 29 };
 }
 /** The Ramadan to show: this year's until a month after it ends, then the next. */
-export function ramadanYear(today: string): number {
-  const { year, month } = toHijri(Date.parse(today));
+export function ramadanYear(today: string, method: Method): number {
+  const { year, month } = toHijri(Date.parse(today), method);
   return month > RAMADAN + 1 ? year + 1 : year;
 }

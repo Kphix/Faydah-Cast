@@ -57,6 +57,20 @@ try {
   await page.getByRole("button", { name: "Back to today" }).click();
   await page.getByLabel("Today where you live").selectOption({ label: "17 Rajab 1448 AH" });
   assert.equal(await today.textContent(), "1727");
+  // Choosing another calculation starts again from that calendar's own dates.
+  const methods = page.getByLabel("How the months are worked out");
+  await methods.selectOption({ label: "Fixed pattern" });
+  await page.getByText("without checking the moon").waitFor();
+  assert.equal(await today.textContent(), "1727");
+  assert.equal(await page.getByLabel("Today where you live").inputValue(), "0");
+  await methods.selectOption({ label: "Southeast Asia (MABIMS)" });
+  assert.equal(await today.textContent(), "1827");
+  await looks("hijri-method");
+  await page.reload();
+  assert.equal(await methods.inputValue(), "southeastAsia");
+  await page.getByText("Mar 10, 2027").waitFor(); // Eid al-Fitr, a day after Umm al-Qura's.
+  await methods.selectOption({ label: "Umm al-Qura, Saudi Arabia" });
+  await page.getByLabel("Today where you live").selectOption({ label: "17 Rajab 1448 AH" });
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await page.getByRole("button", { name: /17 Rajab 1448 AH/ }).click();
   await glass.getByText("First day of Ramadan in 44 days").waitFor();
@@ -74,6 +88,9 @@ try {
   await looks( "convert");
   await page.getByLabel("Year (AH)").fill("1448"); // Only 29 days that year.
   await answer.getByText("Monday, 8 March 2027").waitFor();
+  await page.getByLabel("How the months are worked out").selectOption({ label: "Southeast Asia (MABIMS)" });
+  await answer.getByText("Tuesday, 9 March 2027").waitFor(); // It has a 30th by this one.
+  await page.getByLabel("How the months are worked out").selectOption({ label: "Umm al-Qura, Saudi Arabia" });
   await page.getByLabel("Year (AH)").fill("12");
   await answer.getByText("Type a year from 1300 to 1600.").waitFor();
   await page.getByRole("button", { name: "Gregorian to Hijri" }).click();

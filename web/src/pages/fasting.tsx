@@ -3,7 +3,7 @@ import { addDays } from "../../../shared/prayer";
 import { type Fast, fastStatus, fastsOwed, fastWindow, MOST_OWED, ramadanOf, ramadanYear, spellsOn } from "../../../shared/tracker";
 import { cheer } from "../cheer";
 import { date, fullDay } from "../format";
-import { shift } from "../hijri";
+import { method, shift } from "../hijri";
 import { readChoice } from "../prayer";
 import { say } from "../say";
 import { localDay } from "../tasbih";
@@ -30,12 +30,12 @@ export function FastingPage() {
   useTitle(name);
   const state = tracker.use();
   const here = where.use();
-  const ahead = shift.use();
+  const [way, ahead] = [method.use(), shift.use()];
   const now = useNow();
   const today = localDay(now);
-  const [year, setYear] = useState(() => ramadanYear(today));
+  const [year, setYear] = useState(() => ramadanYear(today, way));
   const [picked, setPicked] = useState<string | null>(null);
-  const { first, length } = ramadanOf(state, year, ahead);
+  const { first, length } = ramadanOf(state, year, way, ahead);
   const days = Array.from({ length }, (_, i) => addDays(first, i));
   const choice = readChoice();
   const statusOf = (day: string) => fastStatus(state, day, fastWindow(day, here, choice), now.getTime());
@@ -45,7 +45,7 @@ export function FastingPage() {
   const fasted = days.filter((one) => state.fasts[one] === "fasted").length;
   const { marked, before } = fastsOwed(state);
   const owed = marked.length + before;
-  const usual = ramadanOf({ ...state, ramadans: {} }, year, ahead).first;
+  const usual = ramadanOf({ ...state, ramadans: {} }, year, way, ahead).first;
   const [earliest, latest] = [addDays(usual, -MOVES), addDays(usual, MOVES)];
   const setRamadan = (part: Partial<ReturnType<typeof ramadanOf>>) => saveTracker({ ramadans: { ...state.ramadans, [year]: { first, length, ...part } } });
   const change = (value: Fast) => {
