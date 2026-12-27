@@ -75,5 +75,5 @@ export const daily = {
     ],
   },
   convert: { name: "Date converter", about: "Turn a Hijri date into a Gregorian one, or the other way round." },
-  qibla: { name: "Qiblah", about: "The direction of the Kaaba from where you are." },
+  qibla: { name: "Qiblah", about: "See the direction of the Kaaba through your camera, or by compass." },
 };
