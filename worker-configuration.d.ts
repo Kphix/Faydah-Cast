@@ -11,6 +11,7 @@ interface __BaseEnv_Env {
 	EMAIL_FROM: "";
 	DAILY_CODE_LIMIT: "90";
 	NOTIFICATIONS_PER_RUN: "12";
+	CALENDARS_PER_RUN: "1";
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
@@ -23,7 +24,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "BASE_URL" | "EMAIL_FROM" | "DAILY_CODE_LIMIT" | "NOTIFICATIONS_PER_RUN">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "BASE_URL" | "EMAIL_FROM" | "DAILY_CODE_LIMIT" | "NOTIFICATIONS_PER_RUN" | "CALENDARS_PER_RUN">> {}
 }
 declare module "*.txt" {
 	const value: string;

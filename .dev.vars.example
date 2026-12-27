@@ -7,3 +7,8 @@ RESEND_API_KEY=
 PUSH_KEY=
 # Leave SONIOX_API_KEY empty locally: Soniox can't fetch recordings from your own computer.
 SONIOX_API_KEY=
+# Optional: let members connect their Google or Outlook calendar. README.md says how to get them.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+MICROSOFT_CLIENT_ID=
+MICROSOFT_CLIENT_SECRET=

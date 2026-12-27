@@ -8,7 +8,7 @@ type City = [name: string, country: string, latitude: number, longitude: number]
 const countries = new Intl.DisplayNames(locale, { type: "region" });
 const label = ([name, country]: City) => `${name}, ${countries.of(country) ?? country}`;
 
-function Choices({ onDone }: { onDone: () => void }) {
+function Choices({ onDone, note }: { onDone: () => void; note?: string }) {
   const [cities, setCities] = useState<City[]>([]);
   const [find, setFind] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,7 +26,7 @@ function Choices({ onDone }: { onDone: () => void }) {
   return (
     <div class="offer">
       <p><strong>{say`Where are you?`}</strong></p>
-      <p class="meta">{say`This stays on your device. We never see it.`}</p>
+      <p class="meta">{note ?? say`This stays on your device. We never see it.`}</p>
       <div class="actions"><button class="primary" disabled={busy} onClick={locate}>{busy ? say`Finding you` : say`Use my location`}</button></div>
       <label>{say`Or type your nearest large city`}<input type="search" autocomplete="off" value={find} onInput={(event) => setFind(event.currentTarget.value)} /></label>
       {found.length > 0 && <div class="choices">{found.map((city) => <button key={city.join()} class="quiet" onClick={() => { setWhere({ name: label(city), latitude: city[2], longitude: city[3] }); onDone(); }}>{label(city)}</button>)}</div>}
@@ -36,10 +36,11 @@ function Choices({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Shows the place in use, with a way to change it, or asks for one. */
-export function WherePicker() {
+/** Shows the place in use, with a way to change it, or asks for one. A page that sends the place somewhere says so in `note`, and can show another in `using`. */
+export function WherePicker({ note, using, onPick }: { note?: string; using?: string; onPick?: () => void }) {
   const here = where.use();
   const [changing, setChanging] = useState(false);
-  if (!here || changing) return <Choices onDone={() => setChanging(false)} />;
-  return <p class="split"><span>{here.name}</span><button class="quiet" onClick={() => setChanging(true)}>{say`Change place`}</button></p>;
+  const name = using ?? here?.name;
+  if (!name || changing) return <Choices note={note} onDone={() => { setChanging(false); onPick?.(); }} />;
+  return <p class="split"><span>{name}</span><button class="quiet" onClick={() => setChanging(true)}>{say`Change place`}</button></p>;
 }

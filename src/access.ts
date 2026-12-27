@@ -12,12 +12,23 @@ export function isPaying(listener: Listener): boolean {
   return listener.isAdmin || [listener.access, listener.paid].some((one) => one !== null && levelOf(one.tier) > 0);
 }
 
+/** Whether someone has this level or a higher one, for extras that aren't open to every member. */
+export const reaches = (listener: Pick<Listener, "isAdmin" | "access" | "paid">, tier: string): boolean =>
+  listener.isAdmin || [listener.access, listener.paid].some((one) => one !== null && levelOf(one.tier) >= Math.max(1, levelOf(tier)));
+
 /** The same rule as isPaying, for choosing many listeners at once. Takes accessValues(), with "user" as u. */
 export const HAS_ACCESS = `(EXISTS (SELECT 1 FROM given_access g WHERE g.email = lower(u."email")
   AND (g.expires_at IS NULL OR g.expires_at > ?) AND g.tier IN (SELECT value FROM json_each(?)))
   OR EXISTS (SELECT 1 FROM paid_tiers t WHERE t.user_id = u."id" AND t.tier IN (SELECT value FROM json_each(?))))`;
 export const currentTiers = () => JSON.stringify(brand.tiers.map(({ id }) => id));
 export const accessValues = (now: number) => [now, currentTiers(), currentTiers()] as const;
+
+/** The same as reaches, for someone who isn't here to ask. */
+export async function reachesNow(env: Bindings, userId: string, tier: string, now: number): Promise<boolean> {
+  const tiers = JSON.stringify(brand.tiers.slice(Math.max(1, levelOf(tier)) - 1).map(({ id }) => id));
+  const row = await env.MAIN_DB.prepare(`SELECT lower(u."email") AS email, ${HAS_ACCESS} AS has FROM "user" u WHERE u."id" = ?`).bind(now, tiers, tiers, userId).first<{ email: string; has: number }>();
+  return row !== null && (row.has === 1 || ownerEmails(env).includes(row.email));
+}
 
 /** The best level the owner gave this address that hasn't ended. */
 export async function accessGivenTo(db: D1Database, email: string): Promise<MyAccess | null> {
@@ -152,3 +163,6 @@ export const forgetGiven = (db: D1Database, email: string) => [
   db.prepare(EMPTY_GRANTS),
   db.prepare("UPDATE admin_log SET target = 'deleted account' WHERE target = ?").bind(email.toLowerCase()),
 ];
+
+/** The addresses that can open Manage. */
+export const ownerEmails = (env: Bindings): string[] => (env.ADMIN_EMAILS ?? "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);

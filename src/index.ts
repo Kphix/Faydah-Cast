@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { handleAuth, limitCodes, loadListener } from "./auth";
 import type { AppEnv, Bindings } from "./env";
+import { calendar } from "./routes/calendar";
+import { syncCalendars } from "./calendars";
 import { account } from "./routes/account";
 import { admin } from "./routes/admin";
 import { announcements } from "./routes/announcements";
@@ -36,6 +38,7 @@ import { runChapters } from "./chapters";
 import { inviteBack } from "./leaving";
 import { remindAway } from "./updates";
 import { fail } from "./util";
+import { brand } from "../brand/brand";
 
 /** Must match the nightly entry under "crons" in wrangler.jsonc. The other entry sends reminders and notifications. */
 const NIGHTLY = "10 8 * * *";
@@ -82,6 +85,7 @@ app.route("/", ownNotes);
 app.route("/", transcripts);
 app.route("/", postDrafts);
 app.route("/", chapters);
+if (brand.features.prayerCalendar && brand.features.prayerTimes) app.route("/", calendar);
 app.route("/admin", admin);
 
 app.notFound((c) => c.json({ message: "That page isn't here." }, 404));
@@ -112,7 +116,7 @@ export default {
   async scheduled(controller, env) {
     if (controller.cron === NIGHTLY) await nightly(env, controller.scheduledTime);
     else {
-      const results = await Promise.allSettled([sendDueReminders(env, controller.scheduledTime), sendToMany(env, controller.scheduledTime), sendOwnerAlerts(env, controller.scheduledTime), runTranscripts(env, controller.scheduledTime), runDrafts(env, controller.scheduledTime), runChapters(env, controller.scheduledTime)]);
+      const results = await Promise.allSettled([sendDueReminders(env, controller.scheduledTime), sendToMany(env, controller.scheduledTime), sendOwnerAlerts(env, controller.scheduledTime), runTranscripts(env, controller.scheduledTime), runDrafts(env, controller.scheduledTime), runChapters(env, controller.scheduledTime), syncCalendars(env, controller.scheduledTime)]);
       for (const result of results) if (result.status === "rejected") console.error(result.reason);
     }
   },

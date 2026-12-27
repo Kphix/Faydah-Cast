@@ -24,6 +24,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | The walkthrough for new listeners | `brand/tour.ts` |
 | Greetings and compliments | `brand/greetings.ts` |
 | The Daily tab: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
+| Prayer in a listener's work calendar: its name, and how long before sunset Asr stops | `calendar` in `brand/daily.ts` |
+| Which level can use it | `calendar` in `brand/brand.ts` |
 | The reminder for someone who has been away | `away` in `brand/brand.ts` |
 | Encouraging words after a count, a dhikr session, an episode or a goal | `brand/encouragement.ts` |
 | Words in the upgrade invitation | `brand/upgrade.ts` |
@@ -63,6 +65,15 @@ The privacy notice is in `web/src/pages/privacy.tsx`. Update it whenever the app
 
 `DAILY_CODE_LIMIT` keeps sign-in emails under Resend's free allowance. Raise it when you move to a paid email plan.
 
+### Connecting work calendars
+
+Members can put prayer in their own calendar. Without any keys they get a calendar file to add by hand. To let them connect Google Calendar or Outlook, which then stays up to date by itself:
+
+- **Google:** at console.cloud.google.com, make a project, turn on the Google Calendar API, and set up the consent screen with the scope `calendar.events.owned`. Make an OAuth client of the type "Web application" with the redirect address `https://YOUR-ADDRESS/api/calendar/back`. Save its two values as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. In Testing, only the people you list can connect, and each has to do it again every 7 days. Google must verify the app before more than 100 people can connect.
+- **Outlook:** at entra.microsoft.com, register an app for work, school and personal accounts, with the same redirect address as a "Web" platform. Add the delegated Microsoft Graph permission `Calendars.ReadWrite`, and make a client secret. Save them as `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET`. The secret expires, so note the date. Many workplaces let nobody connect an app until their IT team approves it.
+
+Changing `BETTER_AUTH_SECRET` disconnects every calendar. On the paid Cloudflare plan, raise `CALENDARS_PER_RUN` to 20, or calendars will be slow to update once more than about 60 are connected.
+
 On the paid Cloudflare plan, raise `NOTIFICATIONS_PER_RUN` in `wrangler.jsonc` to 500 so notifications to many people go out faster.
 
 Two scheduled jobs are set in `wrangler.jsonc`: one sends reminders and notifications every minute, and one prepares the stats each night.
@@ -89,6 +100,7 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm test` | Sign-in, access, privacy, uploads, stats, reminders and reflections rules |
 | `npm run build && npm run test:e2e` | The whole owner and listener journey in Chrome |
 | `npm run build && npm run test:payments` | Buying, membership and refunds in Chrome, with a stand-in for Stripe |
+| `npm run build && npm run test:calendar` | Prayer in a work calendar in Chrome, with a stand-in for Google and Outlook |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |
 
 ## Licences

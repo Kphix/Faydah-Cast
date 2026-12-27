@@ -5,18 +5,9 @@ import { listDaily, moveDaily, nextAt } from "../daily";
 import type { AppEnv } from "../env";
 import { liveEpisode } from "../episodes";
 import { isPhoneKey, isPushAddress, publicKey } from "../push";
-import { DAY_MS, fail, readJson, text, whole } from "../util";
+import { DAY_MS, fail, readJson, text, timeZone, whole } from "../util";
 
 const MAX_WAITING = 30;
-
-/** A name every part of the app can use, such as "America/Edmonton". */
-function timeZone(value: unknown): string {
-  try {
-    return new Intl.DateTimeFormat("en", { timeZone: text(value, "Time zone", 60) }).resolvedOptions().timeZone;
-  } catch {
-    return "UTC";
-  }
-}
 
 export const reminders = new Hono<AppEnv>()
   .put("/reminders/:episodeId", async (c) => {

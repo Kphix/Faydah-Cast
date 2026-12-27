@@ -1,3 +1,4 @@
+import type { Block, Plan } from "./prayer";
 import type { InviteFacts } from "../brand/upgrade";
 import type { HomeLayout } from "./home";
 
@@ -467,4 +468,17 @@ export interface OwnerNews {
   joined: { email: string; name: string | null; joinedAt: number }[];
   questions: number;
   alerts: { signups: boolean; questions: boolean; sales: boolean };
+}
+
+export type CalendarProvider = "google" | "microsoft";
+/** Prayer in a listener's work calendar. open is false for anyone below the level it needs. */
+export interface PrayerCalendar {
+  open: boolean;
+  /** The calendars that can be connected. The file works without any. */
+  providers: CalendarProvider[];
+  plan: Plan | null;
+  /** The coming days, the first today. */
+  blocks: Block[];
+  /** isWaiting: a change hasn't reached the calendar yet. problem: 'reconnect' needs them to sign in to it again. */
+  link: { provider: CalendarProvider; account: string; syncedAt: number | null; isWaiting: boolean; problem: "reconnect" | "later" | null } | null;
 }
