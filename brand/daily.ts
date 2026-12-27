@@ -66,5 +66,19 @@ export const daily = {
     name: "Prayer points",
     about: "What you want to ask for, with a reminder for each.",
   },
+  hijri: {
+    name: "Islamic calendar",
+    about: "Today's Islamic date, each month, and the days to come.",
+    /** Days marked in the calendar and counted down to on the home page, by the month's number and the date in it. */
+    days: [
+      { month: 1, date: 1, name: "Islamic New Year" },
+      { month: 1, date: 10, name: "Ashura" },
+      { month: 9, date: 1, name: "First day of Ramadan" },
+      { month: 10, date: 1, name: "Eid al-Fitr" },
+      { month: 12, date: 9, name: "Day of Arafah" },
+      { month: 12, date: 10, name: "Eid al-Adha" },
+    ],
+  },
+  convert: { name: "Date converter", about: "Turn a Hijri date into a Gregorian one, or the other way round." },
   qibla: { name: "Qiblah", about: "The direction of the Kaaba from where you are." },
 };

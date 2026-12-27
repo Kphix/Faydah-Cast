@@ -2,7 +2,9 @@ import { useEffect } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import { daily } from "../wording";
 import { DailyBell, DailyReminders } from "../DailyReminders";
+import { DAY } from "../../../shared/hijri";
 import { clockTime, fullDay, hijri } from "../format";
+import { dateOf, shift, useToday } from "../hijri";
 import { readChoice } from "../prayer";
 import { Link } from "../router";
 import { OwnBell } from "../ownReminders";
@@ -28,16 +30,16 @@ const isFor = (tier: string | null, who: ReturnType<typeof me.get>) => tier === 
 export function DailyPage() {
   useTitle(daily.title);
   const who = me.use();
-  const { tasbih, prayerTimes, qibla, dailyReminders, adhkar, prayerPoints } = brand.features;
+  const { tasbih, prayerTimes, qibla, dailyReminders, adhkar, prayerPoints, hijri: hasHijri } = brand.features;
   const wantsReminders = new URLSearchParams(location.search).get("at") === "reminders";
   useEffect(() => { if (wantsReminders) document.getElementById("reminders")?.scrollIntoView(); }, [wantsReminders]);
-  const today = new Date();
+  const [today, ahead] = [useToday(), shift.use()];
   return (
     <>
       <h1>{say`Today`}</h1>
       <p class="meta">
-        {fullDay(today)}
-        {prayerTimes && ` · ${hijri(today)}`}
+        {fullDay(dateOf(today))}
+        {hasHijri && ` · ${hijri(today + ahead * DAY)}`}
       </p>
       {prayerTimes && <NextPrayer />}
       <ul class="tiles">
@@ -45,6 +47,8 @@ export function DailyPage() {
         {adhkar && isFor(brand.adhkar.tier, who) && <li><Icon name="book" size={28} /><Link to="/daily/adhkar" class="name">{daily.adhkar.name}</Link><p class="meta">{daily.adhkar.about}</p><OwnBell kind="dhikr" /></li>}
         {prayerPoints && isFor(brand.prayerPoints.tier, who) && <li><Icon name="hands" size={28} /><Link to="/daily/prayer-points" class="name">{daily.prayerPoints.name}</Link><p class="meta">{daily.prayerPoints.about}</p><OwnBell kind="point" /></li>}
         {qibla && <li><TabIcon name="qibla" /><Link to="/daily/qibla" class="name">{daily.qibla.name}</Link><p class="meta">{daily.qibla.about}</p></li>}
+        {hasHijri && <li><Icon name="calendar" size={28} /><Link to="/daily/hijri" class="name">{daily.hijri.name}</Link><p class="meta">{daily.hijri.about}</p></li>}
+        {hasHijri && <li><Icon name="convert" size={28} /><Link to="/daily/convert" class="name">{daily.convert.name}</Link><p class="meta">{daily.convert.about}</p></li>}
       </ul>
       {dailyReminders && <section id="reminders"><h2>{say`Daily reminders`}</h2><p class="meta">{say`Tick one to switch it on, and tap its time to change it.`}</p><DailyReminders /></section>}
     </>
