@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import { brand } from "../../../brand/brand";
 import { Link } from "../router";
 import { Icon } from "../ui";
 
@@ -33,7 +34,7 @@ export function Manage({ here, children }: { here: string; children: ComponentCh
 }
 
 const SHORTCUTS: [string, string, Part, IconName][] = [
-  ["/admin/shows", "Shows and episodes", "audio", "library"], ["/admin/topics", "Topics", "audio", "bookmark"], ["/admin/posts", "Share something", "audio", "share"],
+  ["/admin/shows", "Shows and episodes", "audio", "library"], ["/admin/topics", "Topics", "audio", "bookmark"], ["/admin/posts", "Share something", "audio", "share"], ...(brand.features.trivia ? [["/admin/trivia", "Trivia", "audio", "quiz"]] satisfies [string, string, Part, IconName][] : []),
   ["/admin/messages", "Messages", "messages", "message"], ["/admin/voice", "Voice messages", "messages", "mic"], ["/admin/notifications", "Send a notification", "messages", "bell"],
   ["/admin/feedback", "Read feedback", "messages", "heart"], ["/admin/tags", "Tags", "people", "tag"], ["/admin/segments", "Segments", "people", "sliders"],
   ["/admin/access/new", "Give access", "access", "lock"], ["/admin/payments", "Payments", "money", "card"], ["/admin/stats", "See all stats", "listening", "chart"],

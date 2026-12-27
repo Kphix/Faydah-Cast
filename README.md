@@ -26,6 +26,9 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | The Daily tab: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
 | Prayer in a listener's work calendar: its name, and how long before sunset Asr stops | `calendar` in `brand/daily.ts` |
 | Which level can use it | `calendar` in `brand/brand.ts` |
+| Trivia topics and wording | `brand/trivia.ts` |
+| Who can play trivia, free games for invited people, questions in a round | `trivia` in `brand/brand.ts` |
+| Trivia questions | The Trivia page in Manage. The ones to begin with are in `brand/triviaQuestions.ts` |
 | The reminder for someone who has been away | `away` in `brand/brand.ts` |
 | Encouraging words after a count, a dhikr session, an episode or a goal | `brand/encouragement.ts` |
 | Words in the upgrade invitation | `brand/upgrade.ts` |
@@ -101,6 +104,7 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm run build && npm run test:e2e` | The whole owner and listener journey in Chrome |
 | `npm run build && npm run test:payments` | Buying, membership and refunds in Chrome, with a stand-in for Stripe |
 | `npm run build && npm run test:calendar` | Prayer in a work calendar in Chrome, with a stand-in for Google and Outlook |
+| `npm run build && npm run test:trivia` | A round, and one family against another, in Chrome |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |
 
 ## Licences

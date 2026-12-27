@@ -1,5 +1,5 @@
 import { brand } from "../../../brand/brand";
-import { daily } from "../wording";
+import { daily, trivia } from "../wording";
 import { DailyReminders } from "../DailyReminders";
 import { clockTime, fullDay, hijri } from "../format";
 import { readChoice } from "../prayer";
@@ -21,7 +21,7 @@ function NextPrayer() {
 
 export function DailyPage() {
   useTitle(daily.title);
-  const { tasbih, prayerTimes, qibla, dailyReminders } = brand.features;
+  const { tasbih, prayerTimes, qibla, dailyReminders, trivia: hasTrivia } = brand.features;
   const today = new Date();
   return (
     <>
@@ -34,6 +34,7 @@ export function DailyPage() {
       <ul class="tiles">
         {tasbih && <li><Icon name="beads" size={28} /><Link to="/daily/tasbih" class="name">{daily.tasbih.name}</Link><p class="meta">{daily.tasbih.about}</p></li>}
         {qibla && <li><TabIcon name="qibla" /><Link to="/daily/qibla" class="name">{daily.qibla.name}</Link><p class="meta">{daily.qibla.about}</p></li>}
+        {hasTrivia && <li><Icon name="quiz" size={28} /><Link to="/daily/trivia" class="name">{trivia.name}</Link><p class="meta">{trivia.about}</p></li>}
       </ul>
       {dailyReminders && <section><h2>{say`Daily reminders`}</h2><DailyReminders /></section>}
     </>

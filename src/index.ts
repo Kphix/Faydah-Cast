@@ -23,6 +23,7 @@ import { reflections } from "./routes/reflections";
 import { reminders } from "./routes/reminders";
 import { search } from "./routes/search";
 import { topics } from "./routes/topics";
+import { trivia } from "./routes/trivia";
 import { transcripts } from "./routes/transcripts";
 import { postDrafts } from "./routes/drafts";
 import { chapters } from "./routes/chapters";
@@ -86,6 +87,7 @@ app.route("/", transcripts);
 app.route("/", postDrafts);
 app.route("/", chapters);
 if (brand.features.prayerCalendar && brand.features.prayerTimes) app.route("/", calendar);
+if (brand.features.trivia) app.route("/", trivia);
 app.route("/admin", admin);
 
 app.notFound((c) => c.json({ message: "That page isn't here." }, 404));

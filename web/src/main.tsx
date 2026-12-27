@@ -34,6 +34,8 @@ import { FeedbackPage } from "./pages/feedback";
 import { PrayerPage } from "./pages/prayer";
 import { CalendarPage, hasCalendar } from "./pages/calendar";
 import { QiblaPage } from "./pages/qibla";
+import { JoinTriviaPage, NewTriviaPage, TriviaGamePage, TriviaHomePage } from "./pages/trivia";
+import { AdminTriviaPage } from "./admin/trivia";
 import { TasbihPage } from "./pages/tasbih";
 import { InvocationsPage } from "./pages/invocations";
 import { MessagesPage } from "./pages/messages";
@@ -79,6 +81,13 @@ const PAGES: PageEntry[] = [
   ...(brand.features.prayerTimes ? [[/^\/daily\/prayer$/, "anyone", () => <PrayerPage />]] satisfies PageEntry[] : []),
   ...(hasCalendar ? [[/^\/daily\/prayer\/calendar$/, "listener", () => <CalendarPage />]] satisfies PageEntry[] : []),
   ...(brand.features.qibla ? [[/^\/daily\/qibla$/, "anyone", () => <QiblaPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.trivia ? [
+    [/^\/daily\/trivia$/, "listener", () => <TriviaHomePage />],
+    [/^\/daily\/trivia\/new$/, "listener", () => <NewTriviaPage />],
+    [/^\/daily\/trivia\/join\/([\w-]+)$/, "listener", (code) => <JoinTriviaPage key={code} code={code} />],
+    [/^\/daily\/trivia\/game\/([\w-]+)$/, "listener", (id) => <TriviaGamePage key={id} id={id} />],
+    [/^\/admin\/trivia$/, "owner", () => <AdminTriviaPage />],
+  ] satisfies PageEntry[] : []),
   [/^\/search$/, "anyone", () => <SearchPage />],
   [/^\/look$/, "anyone", () => <LookPage />],
   [/^\/privacy$/, "anyone", () => <Privacy />],

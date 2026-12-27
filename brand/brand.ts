@@ -26,6 +26,12 @@ export const brand = {
   payments: { currency: "cad", live: false, refundDays: 3 },
   /** The lowest level, from `tiers`, that can put prayer in a work calendar. Name a higher one here if you add it. */
   calendar: { tier: "member" },
+  /**
+   * The lowest level, from `tiers`, that can play trivia and start challenges. Anyone else can play `freeGames`
+   * challenges in all, when someone gives them a code. Use 0 to keep every game for members.
+   * `round` is how many questions are in a round.
+   */
+  trivia: { tier: "member", freeGames: 3, round: 10 },
   /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
   quietHours: { from: 22, until: 6 },
   /** Shown to visitors who haven't signed in. */
@@ -69,6 +75,8 @@ export const brand = {
     qibla: true,
     /** Puts prayer in the listener's work calendar, at times they can move. It needs prayerTimes. Its words are in daily.ts. */
     prayerCalendar: true,
+    /** Questions to answer alone, against friends, or family against family. Its words are in trivia.ts. */
+    trivia: true,
     /** Morning adhkar, evening adhkar and salawat reminders, in the Daily tab. */
     dailyReminders: true,
     /** A goal listeners type for themselves. It floats above every page, and shrinks to an olive seed. */
