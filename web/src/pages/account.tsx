@@ -5,6 +5,7 @@ import { tiers, EMAIL_CONSENT, LISTENING_NOTICE, TARGETING_CONSENT } from "../wo
 import { NOTICE_VERSION } from "../../../brand/wording";
 import type { Topic } from "../../../shared/types";
 import { float, setFloat } from "../Goal";
+import { forgetAdhkar } from "../adhkar";
 import { api } from "../api";
 import { refreshLibrary } from "../library";
 import { refreshOwnTags } from "../ownTags";
@@ -194,6 +195,7 @@ export function Account() {
   const remove = useSubmit(async () => {
     await forgetThisPhone();
     await api("/me", { method: "DELETE" });
+    await forgetAdhkar(who.email).catch((failure) => console.warn("Adhkar not deleted from this device:", failure));
     await leave();
   });
 

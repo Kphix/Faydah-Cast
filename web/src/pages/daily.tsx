@@ -1,9 +1,12 @@
+import { useEffect } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import { daily } from "../wording";
-import { DailyReminders } from "../DailyReminders";
+import { DailyBell, DailyReminders } from "../DailyReminders";
 import { clockTime, fullDay, hijri } from "../format";
 import { readChoice } from "../prayer";
 import { Link } from "../router";
+import { OwnBell } from "../ownReminders";
+import { me } from "../state";
 import { Icon, TabIcon, useTitle } from "../ui";
 import { until, usePrayers } from "./prayer";
 import { say } from "../say";
@@ -19,9 +22,15 @@ function NextPrayer() {
   );
 }
 
+/** For everyone when it needs no level, and otherwise for members and anyone who could become one. */
+const isFor = (tier: string | null, who: ReturnType<typeof me.get>) => tier === null || !!(who?.paying || who?.canBuy);
+
 export function DailyPage() {
   useTitle(daily.title);
-  const { tasbih, prayerTimes, qibla, dailyReminders } = brand.features;
+  const who = me.use();
+  const { tasbih, prayerTimes, qibla, dailyReminders, adhkar, prayerPoints } = brand.features;
+  const wantsReminders = new URLSearchParams(location.search).get("at") === "reminders";
+  useEffect(() => { if (wantsReminders) document.getElementById("reminders")?.scrollIntoView(); }, [wantsReminders]);
   const today = new Date();
   return (
     <>
@@ -32,10 +41,12 @@ export function DailyPage() {
       </p>
       {prayerTimes && <NextPrayer />}
       <ul class="tiles">
-        {tasbih && <li><Icon name="beads" size={28} /><Link to="/daily/tasbih" class="name">{daily.tasbih.name}</Link><p class="meta">{daily.tasbih.about}</p></li>}
+        {tasbih && <li><Icon name="beads" size={28} /><Link to="/daily/tasbih" class="name">{daily.tasbih.name}</Link><p class="meta">{daily.tasbih.about}</p>{dailyReminders && <DailyBell only={["tasbih", "salawat"]} />}</li>}
+        {adhkar && isFor(brand.adhkar.tier, who) && <li><Icon name="book" size={28} /><Link to="/daily/adhkar" class="name">{daily.adhkar.name}</Link><p class="meta">{daily.adhkar.about}</p><OwnBell kind="dhikr" /></li>}
+        {prayerPoints && isFor(brand.prayerPoints.tier, who) && <li><Icon name="hands" size={28} /><Link to="/daily/prayer-points" class="name">{daily.prayerPoints.name}</Link><p class="meta">{daily.prayerPoints.about}</p><OwnBell kind="point" /></li>}
         {qibla && <li><TabIcon name="qibla" /><Link to="/daily/qibla" class="name">{daily.qibla.name}</Link><p class="meta">{daily.qibla.about}</p></li>}
       </ul>
-      {dailyReminders && <section><h2>{say`Daily reminders`}</h2><DailyReminders /></section>}
+      {dailyReminders && <section id="reminders"><h2>{say`Daily reminders`}</h2><p class="meta">{say`Tick one to switch it on, and tap its time to change it.`}</p><DailyReminders /></section>}
     </>
   );
 }

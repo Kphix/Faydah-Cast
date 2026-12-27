@@ -169,6 +169,13 @@ export interface OwnNote extends OwnComment { comments: OwnComment[] }
 /** One a listener switched on. minute is counted from midnight where they are. */
 export interface DailyReminder { kind: string; minute: number }
 
+/** Something a listener wants to ask for in their du'a. */
+export interface PrayerPoint { id: string; message: string; createdAt: number }
+/** Set on one of a listener's own adhkar or prayer points. Days count from Sunday, which is 0. name is empty for a prayer point. */
+export interface OwnReminder { kind: "dhikr" | "point"; itemId: string; name: string; minute: number; days: number[] }
+/** open is false for anyone below the level each one needs. */
+export interface OwnReminders { open: Record<OwnReminder["kind"], boolean>; reminders: OwnReminder[] }
+
 export interface Episode {
   id: string;
   showId: string;

@@ -99,7 +99,7 @@ export function UpgradePage() {
       <h1>{say`Membership`}</h1>
       {who.membership ? <Membership /> : data.open ? <p>{say`Everything for members is already open to you.`}</p> : (
         <>
-          <ul class="points">{[say`Every members' episode`, say`Reflections without a limit`, say`Your choice of fonts`, ...(brand.features.prayerCalendar && brand.features.prayerTimes && brand.calendar.tier === brand.tiers[0]!.id ? [say`Prayer times in your work calendar`] : [])].map((point) => <li key={point}><Icon name="check" size={20} />{point}</li>)}</ul>
+          <ul class="points">{[say`Every members' episode`, say`Reflections without a limit`, say`Your choice of fonts`, ...(brand.features.prayerCalendar && brand.features.prayerTimes && brand.calendar.tier === brand.tiers[0]!.id ? [say`Prayer times in your work calendar`] : []), ...(brand.features.adhkar && brand.adhkar.tier === brand.tiers[0]!.id ? [say`Your own adhkar, typed or in your voice`] : []), ...(brand.features.prayerPoints && brand.prayerPoints.tier === brand.tiers[0]!.id ? [say`Prayer points with reminders`] : [])].map((point) => <li key={point}><Icon name="check" size={20} />{point}</li>)}</ul>
           {data.offers.length > 0 ? <section class="offer"><OfferList offers={data.offers} /></section> : <p>{say`Membership isn't open yet.`}</p>}
         </>
       )}

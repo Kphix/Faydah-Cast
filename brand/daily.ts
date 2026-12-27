@@ -52,6 +52,19 @@ export const daily = {
       ["Have you sent salawat today?", "Count your own on the tasbih."],
       ["Send your salawat", "A few now, and more when you can."],
     ] },
+    { id: "tasbih", name: "Tasbih", usually: "20:30", opens: "/daily/tasbih", lines: [
+      ["Time for your tasbih", "Your beads are ready when you are."],
+      ["A quiet minute with your beads", "Tap to carry on counting."],
+    ] },
   ] as { id: string; name: string; usually: string; opens: string; lines: [title: string, under: string][] }[],
+  /** Adhkar each person keeps for themselves: typed, recorded, or added as a sound or a picture. They stay on that person's device. */
+  adhkar: {
+    name: "My adhkar",
+    about: "Type, record or add your own, and play them back.",
+  },
+  prayerPoints: {
+    name: "Prayer points",
+    about: "What you want to ask for, with a reminder for each.",
+  },
   qibla: { name: "Qiblah", about: "The direction of the Kaaba from where you are." },
 };
