@@ -110,4 +110,4 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 
 ## Licences
 
-Voice messages are turned into MP3 by `@breezystack/lamejs`, under the LGPL-3.0 licence. The fonts are under the SIL Open Font Licence. The city list for prayer times comes from GeoNames, under CC BY 4.0. PDFs are shown with Mozilla's `pdfjs-dist`, under the Apache 2.0 licence.
+Voice messages are turned into MP3 by `@breezystack/lamejs`, under the LGPL-3.0 licence. The fonts are under the SIL Open Font Licence. The city list for prayer times comes from GeoNames, under CC BY 4.0. The adhan is recited by Aaqib Azeez, from Wikimedia Commons (uploaded by Atcovi), under CC0. PDFs are shown with Mozilla's `pdfjs-dist`, under the Apache 2.0 licence.

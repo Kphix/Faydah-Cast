@@ -440,7 +440,8 @@ form.inline + .drawer { margin-top: 24px; }
 .cheer p { margin: 0; font-weight: 600; }
 .cheer .opens { font-size: 1.2rem; text-align: start; }
 .cheer .closes { font-weight: 400; font-size: 0.875rem; }
-.cheer .round { color: inherit; }
+.cheer .round, .cheer .quiet { color: inherit; }
+.cheer .quiet { background: none; border-color: currentColor; }
 @keyframes arrive { from { transform: translateY(-20px); opacity: 0; } }
 @media (min-width: 720px) { .cheer { top: calc(var(--nav) + 12px); } }
 .own-note { margin-top: 10px; padding: 14px 16px; border-radius: 20px; background: var(--raised); }

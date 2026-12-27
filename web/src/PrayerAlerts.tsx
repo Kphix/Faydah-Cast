@@ -74,6 +74,7 @@ function Choices() {
       {usesAdhan && adhans.length > 1 && (
         <label>{say`Which adhan`}<select value={mine!.adhan} onChange={(event) => { const adhan = event.currentTarget.value; sample("adhan", adhan); save({ ...mine!, adhan }); }}>{adhans.map(({ id, name }) => <option key={id} value={id}>{translate(name)}</option>)}</select></label>
       )}
+      {now.fajr === "adhan" && !adhans.find(({ id }) => id === mine!.adhan)?.fajr && <p class="meta">{say`The adhan for Fajr has an extra line, and we don't have a recording of it yet. Fajr gets a beep for now.`}</p>}
       {usesAdhan && <div class="actions"><button class="quiet" onClick={stopAdhan}>{say`Stop the sound`}</button></div>}
       {problem && <Problem message={problem} />}
       {elsewhere && <p class="meta">{say`Your alerts are for ${translate(mine.where)}.`} <button class="quiet" onClick={followPlace}>{say`Use ${here.name} instead`}</button></p>}

@@ -108,6 +108,26 @@ try {
     assert.equal(new URL(page.url()).search, "");
   });
 
+  await step("the adhan plays by itself on the minute, and stops when asked", async () => {
+    await card().getByRole("button", { name: "Close" }).click();
+    await drawer().locator("summary").click();
+    await page.getByLabel("Every prayer").selectOption("Adhan");
+    await page.getByText("Fajr gets a beep for now").waitFor();
+    await looks("alerts-adhan");
+    await page.getByRole("button", { name: "Stop the sound" }).click();
+    await page.waitForTimeout(500);
+    await comeTo(next);
+    await card().getByText("It's time for Dhuhr").waitFor({ timeout: 10_000 });
+    await card().getByRole("button", { name: "Stop", exact: true }).click();
+    await card().getByRole("button", { name: "Play the adhan" }).waitFor();
+    assert.equal(await page.evaluate(() => window.notes), 0, "the adhan shouldn't come with a beep");
+    await page.screenshot({ path: `${shots}alerts-adhan-card.png` });
+    // From the notification's own button.
+    await page.goto(`${server.url}/daily/prayer?play=1&alert=dhuhr&at=${await page.evaluate(() => Date.now())}`);
+    await card().getByRole("button", { name: "Play the adhan" }).click();
+    await card().getByRole("button", { name: "Stop", exact: true }).waitFor();
+  });
+
   await step("turning every alert off deletes them", async () => {
     await card().getByRole("button", { name: "Close" }).click();
     await drawer().locator("summary").click();

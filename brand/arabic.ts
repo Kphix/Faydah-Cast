@@ -473,6 +473,8 @@ export const arabic: Record<string, string | Counted> = {
   "Every prayer": "كل الصلوات",
   "Different for each": "مختلف لكل صلاة",
   "Which adhan": "أي أذان",
+  "Aaqib Azeez": "عاقب عزيز",
+  "The adhan for Fajr has an extra line, and we don't have a recording of it yet. Fajr gets a beep for now.": "في أذان الفجر عبارة زائدة، وليس لدينا تسجيل له بعد، لذلك يصدر الفجر صفيرًا حاليًا.",
   "Stop the sound": "إيقاف الصوت",
   "Play the adhan": "تشغيل الأذان",
   "It's time for {0}": "حان وقت {0}",
