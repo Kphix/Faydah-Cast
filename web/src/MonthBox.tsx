@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
-import { DAY, LAST_MONTH, monthAt, monthLength, monthStart } from "../../shared/hijri";
+import { DAY, LAST_MONTH, type Method, monthAt, monthLength, monthStart } from "../../shared/hijri";
 import { HIJRI_MONTHS, shortDay } from "./format";
-import { dateOf, monthOf, shift, type SpecialDay, useToday } from "./hijri";
+import { dateOf, method, monthOf, shift, type SpecialDay, useToday } from "./hijri";
 import { locale, say } from "./say";
 import { Icon } from "./ui";
 import { daily } from "./wording";
@@ -21,8 +21,8 @@ function span(first: number, last: number): string {
   return from === to ? from! : say`${from} to ${to}`;
 }
 
-function MonthTable({ shown, today, ahead }: { shown: number; today: number; ahead: number }) {
-  const [first, length] = [monthStart(shown) - ahead * DAY, monthLength(shown)];
+function MonthTable({ shown, today, ahead, by }: { shown: number; today: number; ahead: number; by: Method }) {
+  const [first, length] = [monthStart(shown, by) - ahead * DAY, monthLength(shown, by)];
   const blanks = new Date(first).getUTCDay();
   const special = daily.hijri.days.filter((one) => one.month === monthAt(shown).month);
   const cells = [...Array<null>(blanks).fill(null), ...Array.from({ length }, (_, i) => i + 1)];
@@ -56,8 +56,8 @@ function MonthTable({ shown, today, ahead }: { shown: number; today: number; ahe
 
 /** One Hijri month at a time, starting with this one. */
 export function MonthBox() {
-  const [today, ahead] = [useToday(), shift.use()];
-  const now = monthOf(today + ahead * DAY);
+  const [today, ahead, by] = [useToday(), shift.use(), method.use()];
+  const now = monthOf(today + ahead * DAY, by);
   /** Null follows today. */
   const [chosen, setChosen] = useState<number | null>(null);
   const shown = chosen ?? now;
@@ -69,7 +69,7 @@ export function MonthBox() {
         <button class="round before" disabled={shown === 0} aria-label={say`Previous month`} onClick={() => setChosen(shown - 1)}><Icon name="down" /></button>
         <button class="round after" disabled={shown === LAST_MONTH} aria-label={say`Next month`} onClick={() => setChosen(shown + 1)}><Icon name="down" /></button>
       </header>
-      <MonthTable shown={shown} today={today} ahead={ahead} />
+      <MonthTable shown={shown} today={today} ahead={ahead} by={by} />
       {shown !== now && <button class="quiet" onClick={() => setChosen(null)}>{say`Back to today`}</button>}
     </section>
   );
