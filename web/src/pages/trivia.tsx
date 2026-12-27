@@ -110,7 +110,7 @@ export function TriviaHomePage() {
           </section>
           <section class="offer">
             <h2>{say`Play together`}</h2>
-            <p>{say`Everyone gets the same questions and plays when it suits them. Whoever you invite doesn't need to be a member.`}</p>
+            <p>{say`Everyone gets the same questions and plays when it suits them.`} {brand.trivia.freeGames > 0 && say`People who aren't members get ${brand.trivia.freeGames} free games.`}</p>
             <div class="actions"><Link to={`${PATH}/new`} class="primary">{say`Start a challenge`}</Link></div>
           </section>
         </>
