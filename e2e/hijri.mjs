@@ -28,8 +28,9 @@ try {
   page.on("pageerror", (error) => problems.push(`hijri: ${error.message}`));
   page.on("console", (message) => message.type() === "error" && problems.push(`hijri: ${message.text()}`));
   await page.goto(server.url);
-  const card = page.getByRole("button", { name: /18 Rajab 1448 AH.*Sunday, 27 December 2026/ });
+  const card = page.getByRole("button", { name: /18 Rajab 1448 AH Sun, 27 Dec 2026/ });
   await card.waitFor();
+  assert.ok((await card.boundingBox()).width < 200, "The widget should stay small");
   await looks("home-hijri");
   const glass = page.getByRole("dialog", { name: "Islamic calendar" });
   const today = page.locator(".month [aria-current=date]");
@@ -92,6 +93,8 @@ try {
   await page.getByRole("button", { name: /18 رجب|17 رجب/ }).click();
   await page.getByText("أول أيام رمضان بعد 44 يومًا").waitFor();
   await looks("glass-arabic");
+  await page.keyboard.press("Escape");
+  await looks("home-arabic");
 
   assert.deepEqual(problems, []);
   console.log("The Islamic calendar and the converter work in Chrome.");

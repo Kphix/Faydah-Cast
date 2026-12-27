@@ -1,5 +1,6 @@
 import "@fontsource-variable/rubik/index.css";
 import "@fontsource-variable/figtree/index.css";
+import "@fontsource/oxanium/latin-600.css";
 import "../../brand/theme.css";
 import "../../brand/arabic.css";
 import "./styles.css";

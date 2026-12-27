@@ -346,6 +346,7 @@ export const arabic: Record<string, string | Counted> = {
   "{0} is tomorrow": "{0} غدًا",
   "{0} in {1} days": { two: "{0} بعد يومين", few: "{0} بعد {1} أيام", many: "{0} بعد {1} يومًا", other: "{0} بعد {1} يوم" },
   "{0} {1} AH": "{0} {1} هـ",
+  "{0} AH": "{0} هـ",
   "Previous month": "الشهر السابق",
   "Next month": "الشهر التالي",
   "Back to today": "العودة إلى اليوم",

@@ -31,6 +31,9 @@ export const percent = (fraction: number | null) => (fraction === null ? say`Non
 export const fullDay = (day: Date) =>
   say`${day.toLocaleDateString(locale ?? "en", { weekday: "long" })}, ${day.getDate()} ${day.toLocaleDateString(locale ?? "en", { month: "long" })} ${day.getFullYear()}`;
 
+/** Sun, 27 Dec 2026. */
+export const briefDay = (day: Date) => day.toLocaleDateString(locale ?? "en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
 /** 1 Jan. */
 export const shortDay = (day: Date) => day.toLocaleDateString(locale ?? "en-GB", { day: "numeric", month: "short" });
 

@@ -1,6 +1,6 @@
 import { useRef, useState } from "preact/hooks";
-import { DAY } from "../../shared/hijri";
-import { fullDay, hijri } from "./format";
+import { DAY, toHijri } from "../../shared/hijri";
+import { briefDay, fullDay, hijri, HIJRI_MONTHS } from "./format";
 import { comingDays, dateOf, shift, useToday } from "./hijri";
 import { MonthBox, untilDay } from "./MonthBox";
 import { Link } from "./router";
@@ -14,13 +14,15 @@ export function HijriCard() {
   const glass = useRef<HTMLDialogElement>(null);
   const [isOpen, setOpen] = useState(false);
   const next = comingDays(today, ahead)[0];
-  const dates = <><strong>{hijri(today + ahead * DAY)}</strong><span class="meta">{fullDay(dateOf(today))}</span></>;
+  const { year, month, day } = toHijri(today + ahead * DAY);
   return (
     <>
-      <button class="today" aria-haspopup="dialog" onClick={() => { setOpen(true); glass.current!.showModal(); }}>{dates}</button>
+      <button class="date-widget" aria-haspopup="dialog" onClick={() => { setOpen(true); glass.current!.showModal(); }}>
+        <span class="day">{day}</span> <strong>{HIJRI_MONTHS[month - 1]}</strong> <span class="year">{say`${year} AH`}</span> <small>{briefDay(dateOf(today))}</small>
+      </button>
       <dialog class="glass" ref={glass} aria-label={daily.hijri.name} onClose={() => setOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
         <div class="pane">
-          <header><p class="hijri-today">{dates}</p><button class="round" aria-label={say`Close`} onClick={() => glass.current!.close()}><Icon name="close" /></button></header>
+          <header><p class="hijri-today"><strong>{hijri(today + ahead * DAY)}</strong><span class="meta">{fullDay(dateOf(today))}</span></p><button class="round" aria-label={say`Close`} onClick={() => glass.current!.close()}><Icon name="close" /></button></header>
           {isOpen && <MonthBox />}
           {next && <p class="meta">{untilDay(next, today)}</p>}
           <div class="actions"><Link to="/daily/convert" class="quiet">{say`Convert a date`}</Link><Link to="/daily/hijri" class="quiet">{say`See more`}</Link></div>
