@@ -26,6 +26,8 @@ export const brand = {
   payments: { currency: "cad", live: false, refundDays: 3 },
   /** The lowest level, from `tiers`, that can put prayer in a work calendar. Name a higher one here if you add it. */
   calendar: { tier: "member" },
+  /** The lowest level that can have the adhan, a beep or a vibration at prayer times. */
+  prayerAlerts: { tier: "member" },
   /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
   quietHours: { from: 22, until: 6 },
   /** Shown to visitors who haven't signed in. */
@@ -69,6 +71,8 @@ export const brand = {
     qibla: true,
     /** Puts prayer in the listener's work calendar, at times they can move. It needs prayerTimes. Its words are in daily.ts. */
     prayerCalendar: true,
+    /** Alerts at prayer times. It needs prayerTimes. The words are in daily.ts and the recordings in adhans.ts. */
+    prayerAlerts: true,
     /** Morning adhkar, evening adhkar and salawat reminders, in the Daily tab. */
     dailyReminders: true,
     /** A goal listeners type for themselves. It floats above every page, and shrinks to an olive seed. */

@@ -4,6 +4,8 @@ import { clockTime, fullDay } from "../format";
 import { type Choice, keepChoice, type Method, readChoice, timesFor } from "../prayer";
 import { useTitle } from "../ui";
 import { where } from "../where";
+import { alerts } from "../alerts";
+import { AlertsDrawer, AlertsPlaceNote, followPlace } from "../PrayerAlerts";
 import { CalendarLink } from "./calendar";
 import { WherePicker } from "../WherePicker";
 import { rich, say } from "../say";
@@ -36,16 +38,18 @@ export function PrayerPage() {
     const next = { ...choice, ...part };
     keepChoice(next);
     setChoice(next);
+    followPlace();
   };
   const { names, methods } = daily.prayer;
   return (
     <div class="narrow">
       <h1>{daily.prayer.name}</h1>
       <p class="meta">{fullDay(now)}</p>
-      <WherePicker />
+      <WherePicker note={alerts.use() ? AlertsPlaceNote() : undefined} onPick={followPlace} />
       {here && today.length === 0 && <p>{say`The sun doesn't rise and set there today, so the times can't be worked out. Follow your local mosque.`}</p>}
       {next && <p class="next-prayer">{rich`${<strong>{names[next.name]}</strong>} in ${until(next.at.getTime() - now.getTime())}`}</p>}
       {today.length > 0 && <dl class="facts prayers">{today.map(({ name, at }) => <div key={name} aria-current={next?.at.getTime() === at.getTime() ? "true" : undefined}><dt>{names[name]}</dt><dd>{clockTime(at)}</dd></div>)}</dl>}
+      <AlertsDrawer />
       <CalendarLink />
       {here && (
         <>

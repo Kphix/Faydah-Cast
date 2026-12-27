@@ -26,6 +26,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | The Daily tab: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
 | Prayer in a listener's work calendar: its name, and how long before sunset Asr stops | `calendar` in `brand/daily.ts` |
 | Which level can use it | `calendar` in `brand/brand.ts` |
+| Adhan alerts: the wording, and which level can use them | `alerts` in `brand/daily.ts`, and `prayerAlerts` in `brand/brand.ts` |
+| The adhan recordings members can choose | `brand/adhans.ts` |
 | The reminder for someone who has been away | `away` in `brand/brand.ts` |
 | Encouraging words after a count, a dhikr session, an episode or a goal | `brand/encouragement.ts` |
 | Words in the upgrade invitation | `brand/upgrade.ts` |
@@ -76,6 +78,8 @@ Changing `BETTER_AUTH_SECRET` disconnects every calendar. On the paid Cloudflare
 
 On the paid Cloudflare plan, raise `NOTIFICATIONS_PER_RUN` in `wrangler.jsonc` to 500 so notifications to many people go out faster.
 
+Adhan alerts go out the minute a prayer begins, and everyone in one city shares that minute. With `NOTIFICATIONS_PER_RUN` at 12, 6 to 12 people get theirs on time and the next few a minute later, so move to the paid plan before more members than that turn them on.
+
 Two scheduled jobs are set in `wrangler.jsonc`: one sends reminders and notifications every minute, and one prepares the stats each night.
 
 ### The test copy
@@ -101,6 +105,7 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm run build && npm run test:e2e` | The whole owner and listener journey in Chrome |
 | `npm run build && npm run test:payments` | Buying, membership and refunds in Chrome, with a stand-in for Stripe |
 | `npm run build && npm run test:calendar` | Prayer in a work calendar in Chrome, with a stand-in for Google and Outlook |
+| `npm run build && npm run test:alerts` | Adhan alerts in Chrome, with the clock moved to a prayer |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |
 
 ## Licences

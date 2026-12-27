@@ -36,6 +36,14 @@ export const daily = {
     /** Asr blocks end this many minutes before sunset, to stay clear of the last part of its time. */
     asrStopsBeforeSunset: 20,
   },
+  /** Alerts at prayer times, for the level named under `prayerAlerts` in brand.ts. */
+  alerts: {
+    name: "Adhan alerts",
+    about: "Hear the adhan, or get a beep, a vibration or a silent note at each prayer.",
+    /** What the notification says. */
+    title: (prayer: string) => `It's time for ${prayer}`,
+    rings: { off: "Off", adhan: "Adhan", beep: "Beep", vibrate: "Vibration", muted: "Muted" },
+  },
   /** Reminders each listener can switch on, at a time they choose. The words take turns, a new pair each day: a title, then a line under it. */
   reminders: [
     { id: "morning", name: "Morning adhkar", usually: "07:00", opens: "/invocations", lines: [
