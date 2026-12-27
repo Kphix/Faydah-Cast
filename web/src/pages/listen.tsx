@@ -12,6 +12,7 @@ import { ComeBackCard } from "../leaving";
 import { Moods } from "../moods";
 import { homeParts } from "./arrange";
 import { LibraryTabs } from "./browse";
+import { HijriCard } from "../HijriCard";
 import { HomeTabs } from "../HomeTabs";
 import { AskLink, MessageCard } from "./messages";
 import { HomeCard } from "./notifications";
@@ -54,7 +55,9 @@ export function Home() {
 
   const { order: all, hidden } = who?.home ?? homeLayout(null);
   const order = all.filter((part) => !hidden.includes(part));
+  const firstToHear = order.find((part) => part !== "hijri");
   const parts: Record<HomePart, ComponentChildren> = {
+    hijri: brand.features.hijri && <HijriCard />,
     keep: <>{unfinished[0] && <section><h2>{homeParts.keep}</h2><LastListened episode={unfinished[0]} /></section>}<Cards title={say`Also started`} episodes={unfinished.slice(1)} /></>,
     opened: <Cards title={homeParts.opened} episodes={mine.opened} />,
     recommended: <Cards title={homeParts.recommended} episodes={mine.recommended} />,
@@ -89,7 +92,7 @@ export function Home() {
       {who && <ComeBackCard />}
       {who && !tourComesFirst() && <UpgradeInvite />}
       <Row title={say`You asked to be reminded`} episodes={due} />
-      {order.map((part, i) => <Fragment key={part}>{parts[part]}{i === 0 && who && <HomeCard listened={mine.history.length > 0} />}</Fragment>)}
+      {order.map((part) => <Fragment key={part}>{parts[part]}{part === firstToHear && who && <HomeCard listened={mine.history.length > 0} />}</Fragment>)}
       {who && <div class="actions foot">{brand.features.questions && !who.hasReply && <AskLink />}{brand.features.feedback && <Link to="/feedback" class="quiet">{say`Send feedback`}</Link>}<Link to="/arrange" class="quiet">{say`Arrange this page`}</Link></div>}
     </>
   );
