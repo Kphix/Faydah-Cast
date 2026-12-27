@@ -13,6 +13,7 @@
     "test:e2e": "node e2e/run.mjs",
     "test:payments": "node e2e/payments.mjs",
     "test:hijri": "node e2e/hijri.mjs",
+    "hijri:months": "node scripts/hijri-months.mjs",
     "test:calendar": "node e2e/calendar.mjs",
     "test:adhkar": "node e2e/adhkar.mjs",
     "test:stress": "node e2e/stress.mjs",
@@ -41,11 +42,14 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
     "@types/node": "^26.6.12",
+    "astronomy-engine": "^2.1.19",
     "pdfjs-dist": "^6.5.438",
     "playwright-core": "^1.66.1",
+    "topojson-client": "^3.1.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
+    "world-atlas": "^2.0.2",
     "wrangler": "^4.177.0"
   }
 }

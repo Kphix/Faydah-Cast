@@ -4,7 +4,7 @@ import { daily } from "../wording";
 import { DailyBell, DailyReminders } from "../DailyReminders";
 import { DAY } from "../../../shared/hijri";
 import { clockTime, fullDay, hijri } from "../format";
-import { dateOf, shift, useToday } from "../hijri";
+import { dateOf, method, shift, useToday } from "../hijri";
 import { readChoice } from "../prayer";
 import { Link } from "../router";
 import { OwnBell } from "../ownReminders";
@@ -33,13 +33,13 @@ export function DailyPage() {
   const { tasbih, prayerTimes, qibla, dailyReminders, adhkar, prayerPoints, hijri: hasHijri } = brand.features;
   const wantsReminders = new URLSearchParams(location.search).get("at") === "reminders";
   useEffect(() => { if (wantsReminders) document.getElementById("reminders")?.scrollIntoView(); }, [wantsReminders]);
-  const [today, ahead] = [useToday(), shift.use()];
+  const [today, ahead, by] = [useToday(), shift.use(), method.use()];
   return (
     <>
       <h1>{say`Today`}</h1>
       <p class="meta">
         {fullDay(dateOf(today))}
-        {hasHijri && ` · ${hijri(today + ahead * DAY)}`}
+        {hasHijri && ` · ${hijri(today + ahead * DAY, by)}`}
       </p>
       {prayerTimes && <NextPrayer />}
       <ul class="tiles">

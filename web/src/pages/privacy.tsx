@@ -55,7 +55,7 @@ export function Privacy() {
       {(features.prayerTimes || features.qibla) && (
         <>
           <h2>Prayer times and Qiblah</h2>
-          <p>These need to know roughly where you are. You can allow your location or choose a city instead. Either way it stays on your device, where the times and direction are worked out. It is never sent to us{features.prayerCalendar && features.prayerTimes && ", unless you put prayer in your calendar"}.</p>
+          <p>These need to know roughly where you are. You can allow your location or choose a city instead. Either way it stays on your device, where the times and direction are worked out. It is never sent to us{features.prayerCalendar && features.prayerTimes && ", unless you put prayer in your calendar"}.{features.qibla && features.qiblaCamera && " If you look for the Qiblah through your camera, the picture is only shown on your screen. It is never recorded or sent to us."}</p>
         </>
       )}
       {features.prayerCalendar && features.prayerTimes && (
@@ -66,7 +66,7 @@ export function Privacy() {
       )}
       {features.tasbih && <><h2>Tasbih</h2><p>Your counts stay on your device. We never see them.</p></>}
       {features.adhkar && <><h2>Your own adhkar</h2><p>The words you type, your recordings, and the sounds and pictures you add stay on your device. They are never sent to us. If you clear your browser's data or lose the device, they are gone. Deleting your account also deletes them from the device you do it on. If you set a reminder, we keep the name you gave the dhikr, so the notification can say it.</p></>}
-      {features.hijri && <><h2>Islamic calendar</h2><p>The dates you convert, and any change you make to match your local moon, stay on your device. We never see them.</p></>}
+      {features.hijri && <><h2>Islamic calendar</h2><p>The dates you convert, the way you choose to work out the calendar, and any change you make to match your local moon stay on your device. We never see them.</p></>}
       <h2>How long we keep it</h2>
       <p>We keep your information while you have an account. Deleting your account on the You page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, notes, goals, prayer points, tags, calendar settings, messages, voice messages sent only to you, feedback, notification records and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay. If you paid for something, any membership ends, and we keep the amount, date and what it was for, without your name or email. If you told us why you cancelled, we keep only which reason you picked, without what you wrote or who you are. Stripe keeps its own record of payments for as long as the law asks it to.</p>
       <h2>Your rights</h2>

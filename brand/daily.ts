@@ -1,3 +1,5 @@
+import type { Method } from "../shared/hijri";
+
 // The Daily tab: tools people can use every day. Switch each one on or off under `features` in brand.ts.
 export const daily = {
   title: "Daily",
@@ -69,6 +71,14 @@ export const daily = {
   hijri: {
     name: "Islamic calendar",
     about: "Today's Islamic date, each month, and the days to come.",
+    /** Used until someone picks another. One of the keys below. */
+    method: "ummAlQura" as Method,
+    methods: {
+      ummAlQura: { name: "Umm al-Qura, Saudi Arabia", about: "Saudi Arabia's official calendar." },
+      global: { name: "One calendar for the world", about: "A month begins everywhere once the new moon could be seen from any land. The Fiqh Council of North America uses this rule. Turkey uses nearly the same one." },
+      southeastAsia: { name: "Southeast Asia (MABIMS)", about: "A month begins once the new moon could be seen from Indonesia. Malaysia, Singapore and Brunei share the rule, but can be a day apart." },
+      pattern: { name: "Fixed pattern", about: "Months of 30 and 29 days take turns, without checking the moon. Found in older books and tables, and often a day out." },
+    } satisfies Record<Method, { name: string; about: string }>,
     /** Days marked in the calendar and counted down to on the home page, by the month's number and the date in it. */
     days: [
       { month: 1, date: 1, name: "Islamic New Year" },
@@ -80,5 +90,5 @@ export const daily = {
     ],
   },
   convert: { name: "Date converter", about: "Turn a Hijri date into a Gregorian one, or the other way round." },
-  qibla: { name: "Qiblah", about: "The direction of the Kaaba from where you are." },
+  qibla: { name: "Qiblah", about: "See the direction of the Kaaba through your camera, or by compass." },
 };
