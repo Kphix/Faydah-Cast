@@ -10,6 +10,7 @@ import { date, length } from "./format";
 import { play, player, progress, toggle } from "./player";
 import { Moon } from "./Moon";
 import { Link } from "./router";
+import { TimeButton } from "./reminders";
 import { say } from "./say";
 
 const ICONS = {
@@ -143,6 +144,7 @@ export function EpisodeCard({ episode }: { episode: Episode }) {
       <div class="picture"><Cover src={episode.coverUrl} title={episode.showTitle} isDunes={!episode.isFree} /><PlayButton episode={episode} /></div>
       <Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link>
       <p class="meta">{place(episode, at)}{!episode.isFree && say` · Members`}</p>
+      <TimeButton episode={episode} />
     </li>
   );
 }
@@ -153,7 +155,7 @@ export function LastListened({ episode }: { episode: Episode }) {
   return (
     <div class="last" data-fx={episode.isFree ? undefined : "dust"}>
       <Moon part={at ? at.positionMs / episode.durationMs : 0} />
-      <div class="about"><Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{place(episode, at)}</p></div>
+      <div class="about"><Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link><p class="meta">{place(episode, at)}</p><TimeButton episode={episode} /></div>
       <PlayButton episode={episode} />
     </div>
   );
@@ -170,6 +172,7 @@ export function EpisodeRow({ episode, showName = true, picture = showName, rank,
         <Link to={`/episode/${episode.id}`} class="name">{episode.title}</Link>
         <p class="meta">{showName ? `${episode.showTitle} · ` : episode.isInvocation ? "" : `${date(episode.publishAt)} · `}{place(episode, at)}{!episode.isFree && say` · Members`}</p>
         {part > 0.01 && <div class="bar"><span style={{ width: `${part * 100}%` }} /></div>}
+        <TimeButton episode={episode} />
       </div>
       <PlayButton episode={episode} repeat={repeat} />
     </li>

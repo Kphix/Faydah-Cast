@@ -48,6 +48,7 @@ import { refreshProgress } from "./player";
 import { refreshInvocations } from "./invocations";
 import { letGo } from "./repeat";
 import { refreshLibrary } from "./library";
+import { TimeSheet } from "./reminders";
 import { refreshOwnTags } from "./ownTags";
 import { Cheer } from "./Cheer";
 import { cameBack, FloatingGoal } from "./Goal";
@@ -175,6 +176,7 @@ function App() {
       <PlayerBar />
       <FloatingGoal />
       <Cheer />
+      <TimeSheet />
       <Tour />
     </>
   );

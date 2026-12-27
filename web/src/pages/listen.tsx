@@ -18,7 +18,7 @@ import { HomeCard } from "./notifications";
 import { OwnTags } from "../ownTags";
 import { Search } from "./search";
 import { play, refreshProgress, wanted } from "../player";
-import { ReminderRow, RemindMe } from "../reminders";
+import { isDue, ReminderRow, TimeButton } from "../reminders";
 import { usual } from "../repeat";
 import { goSignIn, Link } from "../router";
 import { startStorm } from "../scene";
@@ -49,7 +49,8 @@ export function Home() {
   useEffect(() => { refreshLibrary().catch((problem) => console.warn("Library not refreshed:", problem)); }, [who?.ready]);
   if (error) return <Problem message={error} retry={reload} />;
   if (!data) return <Loading />;
-  const due = mine.reminders.filter((item) => item.remindAt <= Date.now());
+  const due = mine.reminders.filter(isDue);
+  const next = mine.reminders.find((item) => item.remindAt > Date.now());
   const unfinished = mine.history.filter((item) => !item.progress?.finished && !item.isInvocation).slice(0, 3);
 
   const { order: all, hidden } = who?.home ?? homeLayout(null);
@@ -89,6 +90,7 @@ export function Home() {
       {who && <ComeBackCard />}
       {who && !tourComesFirst() && <UpgradeInvite />}
       <Row title={say`You asked to be reminded`} episodes={due} />
+      {next && <section><h2>{say`Next on your listening plan`}</h2><ul class="episodes"><ReminderRow reminder={next} /></ul></section>}
       {order.map((part, i) => <Fragment key={part}>{parts[part]}{i === 0 && who && <HomeCard listened={mine.history.length > 0} />}</Fragment>)}
       {who && <div class="actions foot">{brand.features.questions && !who.hasReply && <AskLink />}{brand.features.feedback && <Link to="/feedback" class="quiet">{say`Send feedback`}</Link>}<Link to="/arrange" class="quiet">{say`Arrange this page`}</Link></div>}
     </>
@@ -146,7 +148,7 @@ export function EpisodePage({ id }: { id: string }) {
       <div class="quick">
         <MarkButton list="favourites" episode={episode} onProblem={setProblem} />
         <MarkButton list="saved" episode={episode} onProblem={setProblem} />
-        {brand.features.reminders && <RemindMe episode={episode} />}
+        <TimeButton episode={episode} large />
         <ShareButton episode={episode} onProblem={setProblem} />
       </div>
       {problem && <Problem message={problem} />}
@@ -187,7 +189,7 @@ export function LibraryPage() {
         <Cards title={say`Last listened`} episodes={mine.history} small />
         <Cards title={say`Favourites`} episodes={mine.favourites} small />
         <Cards title={say`Saved for later`} episodes={mine.saved} small />
-        {mine.reminders.length > 0 && <section><h2>{say`Reminders`}</h2><ul class="episodes">{mine.reminders.map((item) => <ReminderRow key={item.id} reminder={item} />)}</ul></section>}
+        {mine.reminders.length > 0 && <section><h2>{say`Your listening plan`}</h2><ul class="episodes">{mine.reminders.map((item) => <ReminderRow key={item.id} reminder={item} />)}</ul></section>}
         {/* One hint for whatever is still empty, rather than a heading over each gap. */}
         {!(mine.favourites.length && mine.saved.length) && <p class="meta foot">{say`Tap Favourite or Save for later on an episode to keep it here.`}{mine.history.length === 0 && ` ${say`Episodes you play show up here too.`}`}</p>}
       </Search>

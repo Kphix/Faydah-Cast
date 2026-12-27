@@ -8,8 +8,8 @@ import { me, useApi } from "./state";
 import { Loading, Problem } from "./ui";
 import { say } from "./say";
 
-const toMinute = (time: string) => { const [h, m] = time.split(":").map(Number); return h! * 60 + m!; };
-const toTime = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+export const toMinute = (time: string) => { const [h, m] = time.split(":").map(Number); return h! * 60 + m!; };
+export const toTime = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 /** Each one is off until the listener switches it on, and comes at the time they pick. */
 export function DailyReminders() {

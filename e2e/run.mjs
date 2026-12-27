@@ -406,20 +406,40 @@ try {
     await sheet.getByRole("button", { name: "Pause" }).click();
   });
 
-  await step("the listener favourites and sets a reminder", async () => {
+  await step("the listener favourites, and sets a time to listen", async () => {
     const sheet = listener.getByRole("dialog", { name: "Now playing" });
     await sheet.getByRole("button", { name: "Favourite" }).click();
     assert.equal(await sheet.getByRole("button", { name: "Reflect", exact: true }).count(), 0); // Not until payments.
     await sheet.getByRole("button", { name: "Close player" }).click();
     await listener.getByRole("button", { name: "Favourited" }).waitFor();
-    await listener.getByRole("button", { name: "Remind me" }).click();
-    await shot(listener, "remind");
-    await listener.getByRole("button", { name: /^Tomorrow morning/ }).click();
-    await listener.getByText(/We'll email you/).waitFor();
-    await listener.getByRole("button", { name: "Done" }).click();
-    await listener.getByRole("button", { name: "Reminder set" }).waitFor();
+    await listener.getByRole("button", { name: "Set a time", exact: true }).click();
+    const times = listener.getByRole("dialog", { name: "Set a time to listen" });
+    await times.getByRole("button", { name: "On my way to work" }).click();
+    assert.equal(await times.getByLabel("Time").inputValue(), "08:00");
+    await looks(listener, "set-time");
+    await times.getByRole("button", { name: "Set this time" }).click();
+    await times.getByText(/We'll email you/).waitFor();
+    await times.getByRole("button", { name: "Done" }).click();
+    await listener.getByRole("button", { name: /^(Today|\w{3}), 8:00 AM$/ }).click();
+    // The same one, on chosen days instead.
+    assert.equal(await times.getByRole("button", { name: "On my way to work" }).getAttribute("aria-pressed"), "true");
+    await times.getByRole("button", { name: "Choose days" }).click();
+    assert.ok(await times.getByRole("button", { name: "Set this time" }).isDisabled());
+    await times.getByRole("button", { name: "Monday", exact: true }).click();
+    await times.getByRole("button", { name: "Thursday" }).click();
+    await times.getByLabel("Time").fill("07:30");
+    await looks(listener, "set-days");
+    await times.getByRole("button", { name: "Set this time" }).click();
+    await times.getByText("Mon, Thu at 7:30 AM").waitFor();
+    await times.getByText("It will be waiting at the top of your home page.").waitFor();
+    await looks(listener, "time-set");
+    await times.getByRole("button", { name: "Done" }).click();
+    await listener.getByRole("link", { name: "Home", exact: true }).click();
+    await listener.getByRole("heading", { name: "Next on your listening plan" }).waitFor();
+    await listener.getByRole("button", { name: /, 7:30 AM: Starting with gratitude/ }).first().waitFor();
+    await looks(listener, "home-plan");
     await listener.getByRole("link", { name: "Library" }).click();
-    await listener.getByRole("button", { name: "Remove the reminder for Starting with gratitude" }).waitFor();
+    await listener.getByRole("button", { name: "Change the time for Starting with gratitude" }).waitFor();
     await shot(listener, "library");
     await looks(listener, "library");
   });
@@ -552,7 +572,7 @@ try {
     await sheet.getByRole("button", { name: /^Repeat/ }).click();
     await shot(listener, "repeat-choices");
     await sheet.getByLabel("Your own number").fill("2");
-    await sheet.getByRole("button", { name: "Set" }).click();
+    await sheet.getByRole("button", { name: "Set", exact: true }).click();
     await sheet.getByRole("button", { name: "Play again" }).click();
     await sheet.getByRole("button", { name: "Repeat: 2 of 2" }).waitFor();
     await sheet.getByRole("button", { name: "Play again" }).waitFor();

@@ -6,6 +6,7 @@ import { daily } from "../brand/daily";
 import { encouragement } from "../brand/encouragement";
 import { greetings, hello, specialDay } from "../brand/greetings";
 import { suggestions } from "../brand/looks";
+import { listenTimes } from "../brand/listenTimes";
 import { leaving } from "../brand/leaving";
 import { moods } from "../brand/moods";
 import { share } from "../brand/share";
@@ -19,6 +20,7 @@ const { NOTICE_VERSION, ...agreed } = wording;
 const settings = {
   // What a reminder's notification says is sent by the server, in English for now.
   daily: { ...daily, reminders: daily.reminders.map(({ name }) => name) },
+  moments: listenTimes.moments.map(({ name }) => name),
   encouragement, greetings, hello, specialDay, suggestions, share, moods, leaving: leaving.reasons, upgrade, tour, agreed,
   brand: { invocations: brand.invocations, tiers: brand.tiers, welcome: brand.welcome },
 };

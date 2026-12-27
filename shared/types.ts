@@ -256,8 +256,16 @@ export interface LibraryItem extends Episode {
   progress: Progress | null;
 }
 
+/** When someone wants to listen to an episode. */
 export interface Reminder extends Episode {
+  /** The next time. One that comes once keeps its time after it has passed. */
   remindAt: number;
+  /** The weekdays it comes on, from Sunday as 0. Null when it comes once. */
+  days: number[] | null;
+  /** The part of the day they picked, from brand/listenTimes.ts, or null for their own time. */
+  moment: string | null;
+  /** Its time has come and they haven't pressed play yet. */
+  isDue: boolean;
 }
 
 export interface Library {
