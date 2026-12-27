@@ -984,7 +984,7 @@ try {
   });
 
   await step("the Daily tab counts beads, and gives prayer times and the qibla", async () => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: "America/Edmonton", permissions: ["geolocation", "accelerometer", "gyroscope", "magnetometer"], geolocation: { latitude: 53.5461, longitude: -113.4938 } });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: "America/Edmonton", permissions: ["geolocation", "camera", "accelerometer", "gyroscope", "magnetometer"], geolocation: { latitude: 53.5461, longitude: -113.4938 } });
     const page = await context.newPage();
     page.on("pageerror", (error) => problems.push(`daily: ${error.message}`));
     page.on("console", (message) => message.type() === "error" && problems.push(`daily: ${message.text()}`));
@@ -1035,6 +1035,36 @@ try {
     await face(12); // Edmonton's qibla is about 26 degrees from true north, and its compasses read about 14 too few.
     await page.getByText("You are facing the Qiblah").waitFor();
     await shot(page, "qibla");
+    await page.evaluate(() => { clearInterval(window.turning); window.turning = 0; });
+
+    await page.getByRole("button", { name: "See it through your camera" }).click();
+    const camera = page.getByRole("dialog", { name: "Qiblah" });
+    const hold = (bearing, beta) => page.evaluate(({ alpha, beta }) => {
+      clearInterval(window.turning);
+      window.turning = setInterval(() => window.dispatchEvent(Object.assign(new Event("deviceorientationabsolute"), { absolute: true, alpha, beta, gamma: 0 })), 16);
+    }, { alpha: (360 - bearing) % 360, beta });
+    await hold(12, 5);
+    await camera.getByText("Hold your phone up in front of you").waitFor();
+    await hold(345, 80);
+    await camera.getByText("Turn right").waitFor();
+    await page.waitForTimeout(1000);
+    await shot(page, "qibla-camera-turn");
+    await hold(40, 95);
+    await camera.getByText("Turn left").waitFor();
+    await hold(12, 76);
+    await camera.getByText("You are facing the Qiblah").waitFor();
+    await page.waitForTimeout(1000);
+    await shot(page, "qibla-camera");
+    await readable(page, "qibla-camera");
+    assert.equal(await camera.locator("video").evaluate((video) => video.videoWidth > 0 && !video.paused), true);
+    await page.evaluate(() => { window.track = document.querySelector("dialog.sight video").srcObject.getTracks()[0]; });
+    await camera.getByRole("button", { name: "Close the camera" }).click();
+    await camera.waitFor({ state: "detached" });
+    assert.equal(await page.evaluate(() => window.track.readyState), "ended", "The camera must go off when it is closed");
+    // Someone who says no to the camera still has the compass.
+    await page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("No", "NotAllowedError")); });
+    await page.getByRole("button", { name: "See it through your camera" }).click();
+    await page.getByText("The camera wasn't allowed.").waitFor();
     assert.deepEqual(sent.filter((what) => /53\.5|113\.4/.test(what)), [], "The place must never leave the device");
     await context.close();
   });
