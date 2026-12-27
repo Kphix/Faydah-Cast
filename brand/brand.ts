@@ -63,12 +63,14 @@ export const brand = {
     /** The past week's most played episodes. Hidden until enough people are listening. */
     trending: true,
     reminders: true,
-    /** Three tools in the Daily tab. Their words are in daily.ts. With all three off, the tab goes. */
+    /** Tools in the Daily tab. Their words are in daily.ts. With every one off, the tab goes. */
     tasbih: true,
     prayerTimes: true,
     qibla: true,
     /** Shows the Qiblah through the phone's camera, open to every listener. It needs qibla. */
     qiblaCamera: true,
+    /** The Islamic calendar, today's Islamic date on the home page, and the date converter. Open to everyone. */
+    hijri: true,
     /** Puts prayer in the listener's work calendar, at times they can move. It needs prayerTimes. Its words are in daily.ts. */
     prayerCalendar: true,
     /** Morning adhkar, evening adhkar and salawat reminders, in the Daily tab. */
