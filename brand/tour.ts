@@ -5,7 +5,8 @@ export const tour = {
   offer: { title: "Welcome! Shall we show you around?", body: "It takes about a minute, and shows you what each button does." },
   steps: [
     { id: "home", title: "Home", body: "Start here. New episodes, and ones chosen for you, are on this page." },
-    { id: "listen", title: "Listening", body: "Tap a picture to open an episode, then tap Play. You can also favourite it, save it for later or share it. Tap Set a time to choose when you'd like to hear it, and we'll remind you." },
+    { id: "listen", title: "Listening", body: "Tap a picture to open an episode, then tap Play. You can also favourite it, save it for later or share it." },
+    { id: "time", title: "Choose when to listen", body: "No time right now? Tap Set a time on any episode, and we'll remind you then, once or every day." },
     { id: "player", title: "The player", body: "While something plays, a bar stays at the bottom of the screen. Tap it to change the speed, repeat, write a reflection, or read the words and chapters when the episode has them." },
     { id: "top", title: "Quick buttons", body: "The bell shows what's new. Next to it you can search, and change the colours and how reading looks." },
     { id: "goals", title: "Your goals", body: "This little seed holds what you are working towards. Tap it to open or close it, and drag it wherever you like." },

@@ -1,3 +1,4 @@
+import { toHijri } from "../../shared/hijri";
 import { locale, say } from "./say";
 
 export function clock(seconds: number): string {
@@ -30,18 +31,20 @@ export const percent = (fraction: number | null) => (fraction === null ? say`Non
 export const fullDay = (day: Date) =>
   say`${day.toLocaleDateString(locale ?? "en", { weekday: "long" })}, ${day.getDate()} ${day.toLocaleDateString(locale ?? "en", { month: "long" })} ${day.getFullYear()}`;
 
+/** Sun, 27 Dec 2026. */
+export const briefDay = (day: Date) => day.toLocaleDateString(locale ?? "en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+/** 1 Jan. */
+export const shortDay = (day: Date) => day.toLocaleDateString(locale ?? "en-GB", { day: "numeric", month: "short" });
+
 /** The last day an episode is free, from the moment it becomes one for members. */
 export const lastFreeDay = (paidFrom: number) => fullDay(new Date(paidFrom - 1));
 
-const HIJRI_MONTHS = [say`Muharram`, say`Safar`, say`Rabi al-Awwal`, say`Rabi al-Thani`, say`Jumada al-Ula`, say`Jumada al-Akhirah`, say`Rajab`, say`Shaban`, say`Ramadan`, say`Shawwal`, say`Dhul Qadah`, say`Dhul Hijjah`];
-/**
- * 16 Rajab 1448 AH, by the Umm al-Qura calendar. Only the numbers come from the phone: some Android phones have no
- * Hijri names, and write the seventh month as July and the era as BC.
- */
-export function hijri(day: Date): string {
-  const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "numeric", year: "numeric" }).formatToParts(day);
-  const part = (type: string) => parseInt(parts.find((one) => one.type === type)?.value ?? "", 10);
-  return say`${part("day")} ${HIJRI_MONTHS[part("month") - 1]} ${part("year")} AH`;
+export const HIJRI_MONTHS = [say`Muharram`, say`Safar`, say`Rabi al-Awwal`, say`Rabi al-Thani`, say`Jumada al-Ula`, say`Jumada al-Akhirah`, say`Rajab`, say`Shaban`, say`Ramadan`, say`Shawwal`, say`Dhul Qadah`, say`Dhul Hijjah`];
+/** 16 Rajab 1448 AH, for a day in shared/hijri.ts. */
+export function hijri(at: number): string {
+  const { year, month, day } = toHijri(at);
+  return say`${day} ${HIJRI_MONTHS[month - 1]} ${year} AH`;
 }
 
 /** Times are always written like 10 PM, never 22:00, even on a phone set to a 24-hour clock. */

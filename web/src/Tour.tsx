@@ -16,7 +16,7 @@ export const tourComesFirst = () => wasShown || me.get()?.tour === true;
 const tab = (address: string) => `#main-tabs a[href="${address}"]:not(.brand)`;
 /** What each step points at. The player step points at nothing, because the player is only there while something plays. */
 const TARGETS: Record<string, string | null> = {
-  home: tab("/"), listen: "main .shelf .card, main ul.episodes > li", player: null, top: ".hometop .round", goals: ".goal .seed",
+  home: tab("/"), listen: "main .shelf .card .picture, main ul.episodes > li", time: "main .when", player: null, top: ".hometop .round", goals: ".goal .seed",
   library: tab("/library"), daily: tab("/daily"), manage: tab("/admin"), you: tab("/account"),
 };
 interface Box { top: number; left: number; width: number; height: number }
