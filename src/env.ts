@@ -14,11 +14,18 @@ export interface Secrets {
   YOUTUBE_API_KEY?: string;
   /** Takes payments, at stripe.com. A key that starts with sk_test_ never moves real money. Without it, nothing is for sale. */
   STRIPE_SECRET_KEY?: string;
+  /** Let listeners connect a Google or Outlook calendar. Each needs both of its values. README.md says how to get them. */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  MICROSOFT_CLIENT_ID?: string;
+  MICROSOFT_CLIENT_SECRET?: string;
   /** Only for tests, which use stand-ins for these services. */
   SONIOX_URL?: string;
   AI_URL?: string;
   YOUTUBE_URL?: string;
   STRIPE_URL?: string;
+  GOOGLE_URL?: string;
+  MICROSOFT_URL?: string;
 }
 
 /** `ASSETS` serves the app's own pages. The test copy keeps them in R2 instead. */

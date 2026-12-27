@@ -36,7 +36,7 @@ describe("tasbih", () => {
 
 describe("prayer times", () => {
   it("come in order, all year, from the equator to the far north", () => {
-    for (const place of [MECCA, EDMONTON, LAGOS, { name: "Oslo", latitude: 59.91, longitude: 10.75 }]) {
+    for (const place of [MECCA, EDMONTON, LAGOS, { latitude: 59.91, longitude: 10.75 }]) {
       for (let month = 0; month < 12; month++) {
         const times = timesFor(place, new Date(2026, month, 21), usual).map(({ at }) => at.getTime());
         expect(times).toHaveLength(6);
@@ -58,7 +58,7 @@ describe("prayer times", () => {
   });
 
   it("are left out where the sun doesn't rise", () => {
-    expect(timesFor({ name: "Tromsø", latitude: 69.65, longitude: 18.96 }, new Date(2026, 11, 25), usual)).toEqual([]);
+    expect(timesFor({ latitude: 69.65, longitude: 18.96 }, new Date(2026, 11, 25), usual)).toEqual([]);
   });
 });
 

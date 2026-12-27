@@ -4,6 +4,7 @@ import { clockTime, fullDay } from "../format";
 import { type Choice, keepChoice, type Method, readChoice, timesFor } from "../prayer";
 import { useTitle } from "../ui";
 import { where } from "../where";
+import { CalendarLink } from "./calendar";
 import { WherePicker } from "../WherePicker";
 import { rich, say } from "../say";
 
@@ -45,6 +46,7 @@ export function PrayerPage() {
       {here && today.length === 0 && <p>{say`The sun doesn't rise and set there today, so the times can't be worked out. Follow your local mosque.`}</p>}
       {next && <p class="next-prayer">{rich`${<strong>{names[next.name]}</strong>} in ${until(next.at.getTime() - now.getTime())}`}</p>}
       {today.length > 0 && <dl class="facts prayers">{today.map(({ name, at }) => <div key={name} aria-current={next?.at.getTime() === at.getTime() ? "true" : undefined}><dt>{names[name]}</dt><dd>{clockTime(at)}</dd></div>)}</dl>}
+      <CalendarLink />
       {here && (
         <>
           <label>{say`How it's worked out`}<select value={choice.method} onChange={(event) => change({ method: event.currentTarget.value as Method })}>{Object.entries(methods).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>

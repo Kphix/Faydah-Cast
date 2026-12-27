@@ -4,7 +4,7 @@ import { emailOTP } from "better-auth/plugins";
 import type { MiddlewareHandler } from "hono";
 import { sendCode } from "./email";
 import type { AppContext, AppEnv, Bindings } from "./env";
-import { accessGivenTo } from "./access";
+import { accessGivenTo, ownerEmails } from "./access";
 import { isLiveKey } from "./stripe";
 import { DAY_MS, emailAddress, fail, keyedHash } from "./util";
 
@@ -97,7 +97,7 @@ export const loadListener: MiddlewareHandler<AppEnv> = async (c, next) => {
     renewed = headers.getSetCookie();
     if (response) {
       const { id, email, emailVerified } = response.user;
-      const isAdmin = emailVerified && adminEmails(c.env).includes(email.toLowerCase());
+      const isAdmin = emailVerified && ownerEmails(c.env).includes(email.toLowerCase());
       const [profile, access, paid, shop] = await Promise.all([
         c.env.MAIN_DB.prepare("SELECT display_name, font FROM profiles WHERE user_id = ?").bind(id).first<{ display_name: string | null; font: string | null }>(),
         emailVerified ? accessGivenTo(c.env.MAIN_DB, email) : null,
@@ -121,10 +121,6 @@ export const loadListener: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
   for (const cookie of renewed) c.header("set-cookie", cookie, { append: true });
 };
-
-export function adminEmails(env: Bindings): string[] {
-  return (env.ADMIN_EMAILS ?? "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
-}
 
 export function signedIn(c: AppContext) {
   return c.get("listener") ?? fail(401, "Sign in to continue.");

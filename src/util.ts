@@ -51,6 +51,15 @@ export async function keyedHash(secret: string, value: string): Promise<string> 
   return [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** A name every part of the app can use, such as "America/Edmonton". */
+export function timeZone(value: unknown): string {
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: text(value, "Time zone", 60) }).resolvedOptions().timeZone;
+  } catch {
+    return "UTC";
+  }
+}
+
 /** How many minutes after midnight it is in a time zone. */
 export function localMinutes(at: number, timeZone: string): number {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(at);

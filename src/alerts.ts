@@ -1,6 +1,6 @@
 import type { OwnerNews } from "../shared/types";
 import { wakingTime } from "./announcements";
-import { adminEmails } from "./auth";
+import { ownerEmails } from "./access";
 import type { Bindings } from "./env";
 import { type Notice, type Phone, push } from "./push";
 
@@ -37,7 +37,7 @@ export async function sendOwnerAlerts(env: Bindings, now: number): Promise<void>
   const db = env.MAIN_DB;
   const { results: owners } = await db.prepare(
     `SELECT a.* FROM owner_alerts a JOIN "user" u ON u."id" = a.user_id WHERE u."emailVerified" = 1 AND lower(u."email") IN (SELECT value FROM json_each(?))`,
-  ).bind(JSON.stringify(adminEmails(env))).all<{ user_id: string; signups: number; questions: number; sales: number; signups_told_at: number; questions_told_at: number; sales_told_at: number }>();
+  ).bind(JSON.stringify(ownerEmails(env))).all<{ user_id: string; signups: number; questions: number; sales: number; signups_told_at: number; questions_told_at: number; sales_told_at: number }>();
 
   for (const owner of owners) {
     const { results: phones } = await db.prepare("SELECT endpoint, p256dh, auth, time_zone FROM ringing_phones WHERE user_id = ? ORDER BY created_at DESC LIMIT ?")

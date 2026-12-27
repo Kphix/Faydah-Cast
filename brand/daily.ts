@@ -28,6 +28,14 @@ export const daily = {
       Dubai: "Dubai", Kuwait: "Kuwait", Qatar: "Qatar", Singapore: "Singapore", Turkey: "Turkey (Diyanet)", Tehran: "Tehran",
     },
   },
+  /** Prayer in the listener's own work calendar, for the level named under `calendar` in brand.ts. */
+  calendar: {
+    name: "Prayer in my calendar",
+    about: "Keep time for prayer in your work calendar, so colleagues can see you're busy.",
+    jumuah: "Jumu'ah",
+    /** Asr blocks end this many minutes before sunset, to stay clear of the last part of its time. */
+    asrStopsBeforeSunset: 20,
+  },
   /** Reminders each listener can switch on, at a time they choose. The words take turns, a new pair each day: a title, then a line under it. */
   reminders: [
     { id: "morning", name: "Morning adhkar", usually: "07:00", opens: "/invocations", lines: [

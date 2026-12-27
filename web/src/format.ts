@@ -47,7 +47,7 @@ export function hijri(day: Date): string {
 /** Times are always written like 10 PM, never 22:00, even on a phone set to a 24-hour clock. */
 const TWELVE_HOUR = { hour: "numeric", hour12: true } as const;
 export const hour = (value: number) => new Date(2000, 0, 1, value).toLocaleTimeString(locale, TWELVE_HOUR);
-export const clockTime = (at: Date) => together(at.toLocaleTimeString(locale, { ...TWELVE_HOUR, minute: "2-digit" }));
+export const clockTime = (at: Date, timeZone?: string) => together(at.toLocaleTimeString(locale, { ...TWELVE_HOUR, minute: "2-digit", timeZone }));
 export const dayAndTime = (time: number) => together(new Date(time).toLocaleString(locale, { weekday: "short", day: "numeric", month: "short", ...TWELVE_HOUR, minute: "2-digit" }));
 /** The value a date and time field expects, in this device's own time. */
 export const fieldTime = (time: Date) => new Date(time.getTime() - time.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);

@@ -11,6 +11,7 @@ import { stopWaiting } from "../announcements";
 import { readyListener, signedIn } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { fail, readJson, text } from "../util";
+import { disconnect } from "../calendars";
 import { comeBackFor } from "../leaving";
 import { countUnread, wasHere } from "../updates";
 import { clearVoices, voicesOf, welcomeThem } from "../voice";
@@ -168,6 +169,7 @@ export const account = new Hono<AppEnv>()
   .delete("/me", async (c) => {
     const listener = signedIn(c);
     await endMemberships(c.env, listener.id);
+    await disconnect(c.env, listener.id, Date.now());
     // Listening history goes first: if anything fails, the account still exists and they can try again.
     await c.env.LISTENING_DB.batch(
       ["play_events", "playback_progress", "listener_stats"].map((table) =>

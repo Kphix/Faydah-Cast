@@ -17,7 +17,7 @@ export default defineConfig({
         r2Buckets: ["MEDIA"],
         bindings: {
           BASE_URL: "http://localhost:8787",
-          EMAIL_FROM: "", DAILY_CODE_LIMIT: "90", NOTIFICATIONS_PER_RUN: "15", RESEND_API_KEY: "", SONIOX_API_KEY: "a-test-key", AI_URL: "https://ai.test", YOUTUBE_API_KEY: "a-youtube-key", STRIPE_SECRET_KEY: "sk_test_pretend", STRIPE_URL: "https://stripe.test", PUSH_KEY: JSON.stringify(pushKey),
+          EMAIL_FROM: "", DAILY_CODE_LIMIT: "90", NOTIFICATIONS_PER_RUN: "15", CALENDARS_PER_RUN: "5", GOOGLE_CLIENT_ID: "google-id", GOOGLE_CLIENT_SECRET: "google-secret", GOOGLE_URL: "https://google.test", MICROSOFT_CLIENT_ID: "microsoft-id", MICROSOFT_CLIENT_SECRET: "microsoft-secret", MICROSOFT_URL: "https://microsoft.test", RESEND_API_KEY: "", SONIOX_API_KEY: "a-test-key", AI_URL: "https://ai.test", YOUTUBE_API_KEY: "a-youtube-key", STRIPE_SECRET_KEY: "sk_test_pretend", STRIPE_URL: "https://stripe.test", PUSH_KEY: JSON.stringify(pushKey),
           BETTER_AUTH_SECRET: "a-test-secret-that-is-long-enough-to-use", ADMIN_EMAILS: "Owner@example.com",
           MAIN_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, "migrations/main")),
           LISTENING_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, "migrations/listening")),

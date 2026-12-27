@@ -1,7 +1,7 @@
 import { Store } from "./state";
 import { say } from "./say";
 
-/** Where the listener is, for prayer times and the qibla. It is kept on this device and never sent anywhere. */
+/** Where the listener is, for prayer times and the qibla. It is kept on this device. Only someone who puts prayer in their calendar sends it, rounded to about 10 km. */
 export interface Where { name: string; latitude: number; longitude: number }
 
 const KEY = "where";
