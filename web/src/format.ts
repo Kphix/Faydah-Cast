@@ -1,4 +1,4 @@
-import { toHijri } from "../../shared/hijri";
+import { type Method, toHijri } from "../../shared/hijri";
 import { locale, say } from "./say";
 
 export function clock(seconds: number): string {
@@ -42,8 +42,8 @@ export const lastFreeDay = (paidFrom: number) => fullDay(new Date(paidFrom - 1))
 
 export const HIJRI_MONTHS = [say`Muharram`, say`Safar`, say`Rabi al-Awwal`, say`Rabi al-Thani`, say`Jumada al-Ula`, say`Jumada al-Akhirah`, say`Rajab`, say`Shaban`, say`Ramadan`, say`Shawwal`, say`Dhul Qadah`, say`Dhul Hijjah`];
 /** 16 Rajab 1448 AH, for a day in shared/hijri.ts. */
-export function hijri(at: number): string {
-  const { year, month, day } = toHijri(at);
+export function hijri(at: number, method: Method): string {
+  const { year, month, day } = toHijri(at, method);
   return say`${day} ${HIJRI_MONTHS[month - 1]} ${year} AH`;
 }
 

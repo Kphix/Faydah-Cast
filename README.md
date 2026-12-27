@@ -24,7 +24,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | The walkthrough for new listeners | `brand/tour.ts` |
 | Greetings and compliments | `brand/greetings.ts` |
 | The Daily tab: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
-| The days marked in the Islamic calendar | `hijri` in `brand/daily.ts` |
+| The days marked in the Islamic calendar, and the calculation it starts with | `hijri` in `brand/daily.ts` |
 | Prayer in a listener's work calendar: its name, and how long before sunset Asr stops | `calendar` in `brand/daily.ts` |
 | Which level can use it | `calendar` in `brand/brand.ts` |
 | Adhan alerts: the wording, and which level can use them | `alerts` in `brand/daily.ts`, and `prayerAlerts` in `brand/brand.ts` |
