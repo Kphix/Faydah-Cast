@@ -36,6 +36,14 @@ export const daily = {
     /** Asr blocks end this many minutes before sunset, to stay clear of the last part of its time. */
     asrStopsBeforeSunset: 20,
   },
+  /** Marking each solat, and the days of Ramadan, for members. Everything marked stays on their own device. */
+  solat: {
+    name: "Solat tracker",
+    about: "Mark each solat, and keep your streak.",
+    /** Days in a row that earn a full moon. */
+    milestones: [3, 7, 14, 30, 40, 100, 200, 354],
+  },
+  fasting: { name: "Fasting tracker", about: "Your days of Ramadan, and fasts to make up." },
   /** Reminders each listener can switch on, at a time they choose. The words take turns, a new pair each day: a title, then a line under it. */
   reminders: [
     { id: "morning", name: "Morning adhkar", usually: "07:00", opens: "/invocations", lines: [

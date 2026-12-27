@@ -25,6 +25,8 @@ export interface Me {
   comeBack: ComeBack | null;
   /** Payments are open to them. */
   canBuy: boolean;
+  /** The solat and fasting trackers are open to them. */
+  trackers: boolean;
   /** The id of the font pairing they chose, or null for the app's own. Always null for someone who isn't paying. */
   font: string | null;
   /** How they arranged their home page. */

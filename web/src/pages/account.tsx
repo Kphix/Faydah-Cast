@@ -12,6 +12,7 @@ import { date } from "../format";
 import { LanguageChoice } from "../LanguageChoice";
 import { LookPanel } from "../LookPanel";
 import { forgetThisPhone } from "../notify";
+import { forgetTracker } from "../tracker";
 import { refreshProgress, stop } from "../player";
 import { refreshReflections } from "../reflections";
 import { go, Link, nextPage } from "../router";
@@ -194,6 +195,7 @@ export function Account() {
   const remove = useSubmit(async () => {
     await forgetThisPhone();
     await api("/me", { method: "DELETE" });
+    forgetTracker();
     await leave();
   });
 

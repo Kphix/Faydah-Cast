@@ -25,6 +25,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Greetings and compliments | `brand/greetings.ts` |
 | The Daily tab: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
 | Prayer in a listener's work calendar: its name, and how long before sunset Asr stops | `calendar` in `brand/daily.ts` |
+| Solat and fasting trackers: names, and the streaks worth reaching | `solat` and `fasting` in `brand/daily.ts` |
+| Which level can mark in the trackers | `trackers` in `brand/brand.ts` |
 | Which level can use it | `calendar` in `brand/brand.ts` |
 | The reminder for someone who has been away | `away` in `brand/brand.ts` |
 | Encouraging words after a count, a dhikr session, an episode or a goal | `brand/encouragement.ts` |
@@ -78,6 +80,10 @@ On the paid Cloudflare plan, raise `NOTIFICATIONS_PER_RUN` in `wrangler.jsonc` t
 
 Two scheduled jobs are set in `wrangler.jsonc`: one sends reminders and notifications every minute, and one prepares the stats each night.
 
+### The solat and fasting trackers
+
+Members mark their solat and fasts, and sisters can turn on menstruation mode. All of it stays on the member's own device and must never be sent to the server, because it includes health information and the privacy notice promises it. The app only pauses for the times a member records. It doesn't rule on which solat or fasts to make up. The logic is in `shared/tracker.ts`.
+
 ### The test copy
 
 `wrangler.test.jsonc` holds the settings for a separate test copy, with its own storage, that search engines are asked to skip. Use `npm run db:test`, then `npm run deploy:test`. Set its secrets with `npx wrangler secret put NAME -c wrangler.test.jsonc`, and set `BASE_URL` in that file to its address.
@@ -101,6 +107,7 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm run build && npm run test:e2e` | The whole owner and listener journey in Chrome |
 | `npm run build && npm run test:payments` | Buying, membership and refunds in Chrome, with a stand-in for Stripe |
 | `npm run build && npm run test:calendar` | Prayer in a work calendar in Chrome, with a stand-in for Google and Outlook |
+| `npm run build && npm run test:tracker` | The solat and fasting trackers in Chrome, and that nothing marked leaves the device |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |
 
 ## Licences

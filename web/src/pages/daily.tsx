@@ -4,6 +4,7 @@ import { DailyReminders } from "../DailyReminders";
 import { clockTime, fullDay, hijri } from "../format";
 import { readChoice } from "../prayer";
 import { Link } from "../router";
+import { TrackerTiles } from "../trackerParts";
 import { Icon, TabIcon, useTitle } from "../ui";
 import { until, usePrayers } from "./prayer";
 import { say } from "../say";
@@ -33,6 +34,7 @@ export function DailyPage() {
       {prayerTimes && <NextPrayer />}
       <ul class="tiles">
         {tasbih && <li><Icon name="beads" size={28} /><Link to="/daily/tasbih" class="name">{daily.tasbih.name}</Link><p class="meta">{daily.tasbih.about}</p></li>}
+        <TrackerTiles />
         {qibla && <li><TabIcon name="qibla" /><Link to="/daily/qibla" class="name">{daily.qibla.name}</Link><p class="meta">{daily.qibla.about}</p></li>}
       </ul>
       {dailyReminders && <section><h2>{say`Daily reminders`}</h2><DailyReminders /></section>}

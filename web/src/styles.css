@@ -379,6 +379,53 @@ button:not(:disabled):active, .primary:active, .quiet:active { filter: brightnes
 .dial .top { fill: var(--soft); }
 .dial.there circle { stroke: var(--accent); stroke-width: 6; }
 
+/* The solat and fasting trackers. The heart and apple keep their own colours in every look. */
+.tracker { --started: light-dark(#c4122f, #ff5a6e); --ended: light-dark(#3f7d12, #9bd34a); --istihadah: light-dark(#b06a00, #f2b04c); }
+.marking { margin: 0; padding: 0; border: 0; }
+.heart, .apple { display: inline-grid; vertical-align: -2px; }
+.heart { color: var(--started); }
+.apple { color: var(--ended); }
+.streak { display: flex; align-items: center; gap: 16px; margin: 16px 0; padding: 14px 16px; border-radius: 24px; background: var(--raised); }
+.streak .moon { width: 60px; }
+.streak strong { font: 700 1.5rem/1.25 var(--display); }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.day { display: grid; justify-items: center; align-content: start; gap: 4px; width: 100%; min-height: 78px; padding: 6px 0; border: 2px solid transparent; border-radius: 16px; font-size: 0.8125rem; }
+.day .moon { width: 26px; }
+.day[aria-pressed="true"], .fast[aria-pressed="true"] { border-color: var(--accent); background: var(--raised); }
+.signs { display: flex; justify-content: center; gap: 2px; min-height: 14px; }
+.tracker [data-kind] { box-shadow: inset 0 -4px 0 var(--started); }
+.tracker [data-kind="istihadah"] { box-shadow: inset 0 -4px 0 var(--istihadah); }
+.solats { display: grid; gap: 8px; }
+.solat { display: flex; align-items: flex-start; gap: 8px; padding: 0 12px 0 16px; border-radius: 20px; background: var(--raised); }
+[dir="rtl"] .solat { padding: 0 16px 0 12px; }
+.solat details { flex: 1; min-width: 0; }
+.solat summary { min-height: 64px; color: inherit; }
+.solat summary::-webkit-details-marker { display: none; }
+.solat summary { list-style: none; }
+.solat summary .meta { display: block; font-weight: 400; }
+.solat .chips { padding-bottom: 14px; }
+.tick { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-top: 10px; padding: 0; border: 2px solid var(--field-line); border-radius: 50%; }
+.tick[aria-pressed="true"] { border-color: var(--fill); background: var(--fill); color: var(--on-fill); }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; }
+.between h2 { margin: 0; }
+.chevron { display: grid; transform: rotate(-90deg); }
+.chevron.before, [dir="rtl"] .chevron { transform: rotate(90deg); }
+[dir="rtl"] .chevron.before { transform: rotate(-90deg); }
+.month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.legend [data-kind] { padding-bottom: 6px; }
+.ramadan { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 16px 0; }
+.fast { display: grid; place-items: center; align-content: center; min-height: 54px; padding: 4px 0; border: 2px solid transparent; border-radius: 16px; background: var(--raised); font-variant-numeric: tabular-nums; }
+.fast[data-status="fasted"], .fast[data-status="madeUp"] { background: var(--fill); color: var(--on-fill); }
+.fast[data-status="fasted"] :is(.heart, .apple) { color: inherit; }
+.fast[data-status="missed"] { border-style: dashed; border-color: var(--field-line); }
+.fast[aria-pressed="true"] { border: 2px solid var(--accent); }
+.spell { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.spell p { margin: 4px 0; }
+.spell .actions { margin: 8px 0 0; }
+.menses .drawer { margin-top: 12px; }
+.drawer + .marking > .drawer, .marking + .drawer { margin-top: 10px; }
+
 /* What's new, books and daily reminders */
 .hometop .round { position: relative; flex: none; }
 .hometop .round .count { position: absolute; top: -4px; inset-inline-end: -4px; margin: 0; }
