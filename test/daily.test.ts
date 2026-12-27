@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { heading, northOffset } from "../web/src/compass";
+import { heading, northFinder, northOffset } from "../web/src/compass";
+import { along, between, ease, looking, onScreen, sightFrom, toKaaba } from "../web/src/sight";
 import { type Choice, qiblaFrom, timesFor } from "../web/src/prayer";
 import { counted, type Tasbih, undone } from "../web/src/tasbih";
 
@@ -59,6 +60,67 @@ describe("prayer times", () => {
 
   it("are left out where the sun doesn't rise", () => {
     expect(timesFor({ latitude: 69.65, longitude: 18.96 }, new Date(2026, 11, 25), usual)).toEqual([]);
+  });
+});
+
+describe("the Qiblah camera", () => {
+  const turn = (degrees: number) => ((degrees % 360) + 360) % 360;
+  /** What a phone reports when its camera looks along a bearing, leaning by beta. */
+  const held = (bearing: number, beta: number) => ({ alpha: turn(-bearing), beta, gamma: 0 });
+
+  it("knows where the camera looks, however the phone is held", () => {
+    for (const bearing of [0, 63, 180, 300]) for (const beta of [50, 89, 91, 120]) {
+      const seen = looking(sightFrom(held(bearing, beta)));
+      expect(Math.abs(between(seen.bearing, bearing))).toBeLessThan(0.001);
+      expect(seen.height).toBeCloseTo(beta - 90);
+    }
+    // Upright on its side, camera to the north: the same picture, turned a quarter.
+    const side = sightFrom({ alpha: 90, beta: 0, gamma: -90 }, 90);
+    expect(Math.abs(between(looking(side).bearing, 0))).toBeLessThan(0.001);
+    expect(side.up[2]).toBeCloseTo(1);
+  });
+
+  it("puts what is ahead in the middle of the screen, and what is to the right on the right", () => {
+    const sight = sightFrom(held(40, 90));
+    expect(onScreen(sight, along(40, 10), 1000)!.map(Math.round).map(Math.abs)).toEqual([0, 0]);
+    expect(onScreen(sight, along(50, 10), 1000)![0]).toBeCloseTo(Math.tan(Math.PI / 18) * 1000);
+    expect(onScreen(sight, along(40, 10, 0, -1), 1000)![1]).toBeCloseTo(100);
+    expect(onScreen(sight, along(220, 10), 1000)).toBeNull();
+  });
+
+  it("keeps an iPhone's direction as it is raised past upright, where its own compass turns round", () => {
+    const find = northFinder();
+    const iPhone = (bearing: number, beta: number) => {
+      const topEdge = turn(beta <= 90 ? bearing : bearing + 180);
+      const [alpha, gamma] = [turn(-bearing + 137), 0]; // It counts from wherever it started.
+      return find({ webkitCompassHeading: topEdge, webkitCompassAccuracy: 10, absolute: false, alpha, beta, gamma });
+    };
+    expect(iPhone(200, 85)).toBeNull(); // It hasn't leaned back yet, so north isn't known.
+    for (const beta of [40, 60, 75, 89, 91, 110]) {
+      const { bearing } = looking(sightFrom(iPhone(200, beta)!));
+      expect(Math.abs(between(bearing, 200))).toBeLessThan(0.001);
+    }
+    expect(looking(sightFrom(iPhone(290, 95)!)).bearing).toBeCloseTo(290);
+  });
+
+  it("only trusts readings that are measured from north", () => {
+    const angles = { alpha: 10, beta: 80, gamma: 0 };
+    expect(northFinder()({ absolute: true, ...angles })).toEqual(angles);
+    expect(northFinder()({ absolute: false, ...angles })).toBeUndefined();
+    expect(northFinder()({ absolute: false, webkitCompassHeading: 20, webkitCompassAccuracy: -1, ...angles, beta: 30 })).toBeNull();
+  });
+
+  it("settles on a new direction without tipping over", () => {
+    let sight = sightFrom(held(350, 80));
+    for (let i = 0; i < 60; i++) sight = ease(sight, sightFrom(held(20, 100)), 0.15);
+    expect(Math.abs(between(looking(sight).bearing, 20))).toBeLessThan(0.1);
+    expect(Math.hypot(...sight.right)).toBeCloseTo(1);
+  });
+
+  it("knows how far the Kaaba is", () => {
+    expect(toKaaba({ latitude: 51.5074, longitude: -0.1278 })).toBeGreaterThan(4700);
+    expect(toKaaba({ latitude: 51.5074, longitude: -0.1278 })).toBeLessThan(4900);
+    expect(toKaaba({ latitude: 21.4225, longitude: 39.8262 })).toBe(0);
   });
 });
 

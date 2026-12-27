@@ -54,7 +54,7 @@ export function Privacy() {
       {(features.prayerTimes || features.qibla) && (
         <>
           <h2>Prayer times and Qiblah</h2>
-          <p>These need to know roughly where you are. You can allow your location or choose a city instead. Either way it stays on your device, where the times and direction are worked out. It is never sent to us{features.prayerCalendar && features.prayerTimes && ", unless you put prayer in your calendar"}.</p>
+          <p>These need to know roughly where you are. You can allow your location or choose a city instead. Either way it stays on your device, where the times and direction are worked out. It is never sent to us{features.prayerCalendar && features.prayerTimes && ", unless you put prayer in your calendar"}.{features.qibla && features.qiblaCamera && " If you look for the Qiblah through your camera, the picture is only shown on your screen. It is never recorded or sent to us."}</p>
         </>
       )}
       {features.prayerCalendar && features.prayerTimes && (
