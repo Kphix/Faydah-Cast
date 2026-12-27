@@ -104,7 +104,7 @@ describe("arranging the home page", () => {
   it("keeps each listener's own order, and ignores parts it doesn't know", async () => {
     const [ada, grace] = [await signIn("ada@example.com"), await signIn("grace@example.com")];
     expect((await send("/me/home", "PUT", ada, { order: ["latest", "nonsense", "keep"], hidden: ["shows", 5] })).status).toBe(200);
-    expect((await read("/me", ada)).home).toEqual({ order: ["latest", "keep", ...HOME_PARTS.filter((part) => part !== "latest" && part !== "keep")], hidden: ["shows"] });
+    expect((await read("/me", ada)).home).toEqual({ order: ["hijri", "latest", "keep", ...HOME_PARTS.filter((part) => !["hijri", "latest", "keep"].includes(part))], hidden: ["shows"] });
     expect((await read("/me", grace)).home).toEqual(homeLayout(null));
     expect((await send("/me/home", "PUT", ada, { order: "latest" })).status).toBe(400);
   });

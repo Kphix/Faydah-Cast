@@ -379,6 +379,46 @@ button:not(:disabled):active, .primary:active, .quiet:active { filter: brightnes
 .dial .top { fill: var(--soft); }
 .dial.there circle { stroke: var(--accent); stroke-width: 6; }
 
+/* The Islamic calendar */
+button.today { width: 100%; text-align: start; font-weight: 400; }
+button.today:not(:disabled):is(:hover, :focus-visible) { transform: none; }
+/* The month floats on a pane of glass, and the whole page blurs behind it for as long as it is open. */
+.glass { width: min(100% - 24px, 420px); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 1px solid light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.28)); border-radius: 28px; overflow: auto; background: light-dark(rgb(255 255 255 / 0.55), rgb(20 34 32 / 0.55)); color: var(--ink); box-shadow: 0 16px 48px rgb(0 0 0 / 0.3); }
+.glass::backdrop { background: light-dark(rgb(255 255 255 / 0.18), rgb(8 18 18 / 0.35)); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); }
+.glass[open] { animation: float-up 0.24s ease-out; }
+.glass[open]::backdrop { animation: appear-in 0.24s ease-out; }
+@keyframes float-up { from { opacity: 0; transform: scale(0.92); } }
+@keyframes appear-in { from { opacity: 0; } }
+.pane { padding: 18px 16px 4px; }
+.pane header { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.pane .hijri-today { margin: 0; }
+.pane .month-box { margin: 14px 0 12px; padding: 0; background: none; }
+.hijri-today { margin: 12px 0 0; }
+.hijri-today strong, .converted strong { display: block; font: 700 1.6rem/1.3 var(--display); }
+.month-box { margin: 20px 0; padding: 16px; border-radius: 24px; background: var(--raised); }
+.month-box header { display: flex; align-items: center; }
+.month-box h2 { flex: 1; margin: 0; }
+.before svg { transform: rotate(90deg); }
+.after svg { transform: rotate(-90deg); }
+[dir="rtl"] .before svg { transform: rotate(-90deg); }
+[dir="rtl"] .after svg { transform: rotate(90deg); }
+.month { table-layout: fixed; margin: 8px 0; }
+.month :is(th, td) { min-width: 0; padding: 6px 0; border: 0; text-align: center; white-space: nowrap; overflow-wrap: normal; }
+.month :is(b, small) { display: block; line-height: 1.25; }
+.month b { font-size: 1.1rem; }
+.month small { font-size: 0.75rem; color: var(--soft); }
+.month td { border-radius: 12px; }
+.month .special { box-shadow: inset 0 0 0 2px var(--accent); }
+.month [aria-current] { background: var(--fill); }
+.month [aria-current] :is(b, small) { color: var(--on-fill); }
+.special-day b { display: inline-block; min-width: 1.6em; color: var(--accent); }
+.coming dt { flex: 1; }
+.coming dd { white-space: nowrap; }
+.convert-from { margin: 16px 0; }
+.date-fields { display: grid; grid-template-columns: 1fr 1.8fr 1fr; align-items: end; gap: 10px; }
+.date-fields label { min-width: 0; }
+.converted { margin: 8px 0 20px; padding: 16px; border-radius: 24px; background: var(--raised); }
+
 /* What's new, books and daily reminders */
 .hometop .round { position: relative; flex: none; }
 .hometop .round .count { position: absolute; top: -4px; inset-inline-end: -4px; margin: 0; }

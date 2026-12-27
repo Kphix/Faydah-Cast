@@ -889,7 +889,14 @@ try {
     await listener.getByRole("heading", { name: "Latest" }).waitFor();
     assert.ok((await headings()).indexOf("Shows") < (await headings()).indexOf("Latest"));
     assert.ok(!(await headings()).includes("Your journey"));
+    // Today's Islamic date opens over the page, and closes again.
+    await listener.evaluate(() => scrollTo(0, 0));
+    await listener.getByRole("button", { name: / AH/ }).click();
+    await listener.getByRole("dialog", { name: "Islamic calendar" }).waitFor();
+    await looks(listener, "home-glass");
+    await listener.keyboard.press("Escape");
     await listener.goto(`${server.url}/arrange`);
+    await listener.getByRole("button", { name: "Hide Islamic date" }).waitFor();
     const reset = listener.getByRole("button", { name: "Put it back as it was" });
     await reset.click();
     await reset.waitFor({ state: "detached" });
@@ -1269,7 +1276,7 @@ try {
     // The listener has something on every page, so they show whether any wording was missed.
     const post = await listener.evaluate(() => fetch("/api/updates").then((answer) => answer.json()).then((all) => all.find((one) => one.kind !== "episode").id));
     const places = ["/", "/invocations", "/reflections", "/updates", "/search", "/look", "/library", "/library/shows", "/library/books", "/library/notes", "/library/answers", "/library/my-notes",
-      "/daily", "/daily/tasbih", "/daily/prayer", "/daily/qibla", "/account", "/notifications", "/messages", "/feedback", "/privacy", "/nowhere", `/post/${post}`];
+      "/daily", "/daily/tasbih", "/daily/prayer", "/daily/qibla", "/daily/hijri", "/daily/convert", "/account", "/notifications", "/messages", "/feedback", "/privacy", "/nowhere", `/post/${post}`];
     const missed = [];
     const look = async (page, name) => {
       await page.waitForTimeout(700);
