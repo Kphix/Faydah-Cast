@@ -24,6 +24,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | The walkthrough for new listeners | `brand/tour.ts` |
 | Greetings and compliments | `brand/greetings.ts` |
 | The Daily tab: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
+| The days marked in the Islamic calendar | `hijri` in `brand/daily.ts` |
 | Prayer in a listener's work calendar: its name, and how long before sunset Asr stops | `calendar` in `brand/daily.ts` |
 | Solat and fasting trackers: names, and the streaks worth reaching | `solat` and `fasting` in `brand/daily.ts` |
 | Which level can mark in the trackers | `trackers` in `brand/brand.ts` |
@@ -106,6 +107,7 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm test` | Sign-in, access, privacy, uploads, stats, reminders and reflections rules |
 | `npm run build && npm run test:e2e` | The whole owner and listener journey in Chrome |
 | `npm run build && npm run test:payments` | Buying, membership and refunds in Chrome, with a stand-in for Stripe |
+| `npm run build && npm run test:hijri` | The Islamic calendar and the date converter in Chrome |
 | `npm run build && npm run test:calendar` | Prayer in a work calendar in Chrome, with a stand-in for Google and Outlook |
 | `npm run build && npm run test:tracker` | The solat and fasting trackers in Chrome, and that nothing marked leaves the device |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |

@@ -53,7 +53,7 @@ function DayButton({ state, day, today, chosen, windows, label, choose }: { stat
   const isPaused = asked === 0;
   const about = [fullDay(noon(day)), isPaused ? say`Paused` : say`${prayed} of ${asked} prayed`, starts && say`Started`, ends && say`Ended`].filter(Boolean).join(". ");
   return (
-    <button class="day" data-kind={kind ?? undefined} aria-pressed={day === chosen} aria-label={about} disabled={day > today} onClick={() => choose(day)}>
+    <button class="tracked" data-kind={kind ?? undefined} aria-pressed={day === chosen} aria-label={about} disabled={day > today} onClick={() => choose(day)}>
       <span>{label}</span><Moon part={asked ? Math.min(1, prayed / asked) : 0} /><span class="signs">{starts && <Heart />}{ends && <Apple />}</span>
     </button>
   );
@@ -68,11 +68,11 @@ function Month({ state, chosen, today, windows, choose }: { state: Tracker; chos
   return (
     <>
       <div class="between">
-        <button class="quiet" aria-label={say`Month before`} onClick={() => move(-1)}><span class="chevron before"><Icon name="down" /></span></button>
+        <button class="quiet" aria-label={say`Month before`} onClick={() => move(-1)}><span class="chevron back-one"><Icon name="down" /></span></button>
         <strong>{noon(first).toLocaleDateString(locale, { month: "long", year: "numeric" })}</strong>
         <button class="quiet" aria-label={say`Month after`} disabled={month >= today.slice(0, 7)} onClick={() => move(1)}><span class="chevron"><Icon name="down" /></span></button>
       </div>
-      <div class="month">
+      <div class="tracked-month">
         {Array.from({ length: count }, (_, i) => {
           const day = addDays(first, i);
           return <div key={day} style={i === 0 ? { gridColumnStart: noon(day).getDay() + 1 } : undefined}><DayButton state={state} day={day} today={today} chosen={chosen} windows={windows} label={String(i + 1)} choose={choose} /></div>;

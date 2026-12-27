@@ -1,5 +1,6 @@
 import "@fontsource-variable/rubik/index.css";
 import "@fontsource-variable/figtree/index.css";
+import "@fontsource/oxanium/latin-600.css";
 import "../../brand/theme.css";
 import "../../brand/arabic.css";
 import "./styles.css";
@@ -31,6 +32,7 @@ import { Account, rememberSource, SignIn, Welcome } from "./pages/account";
 import { EpisodePage, Home, LibraryPage, ShowPage } from "./pages/listen";
 import { DailyPage } from "./pages/daily";
 import { FeedbackPage } from "./pages/feedback";
+import { ConvertPage, HijriPage } from "./pages/hijri";
 import { PrayerPage } from "./pages/prayer";
 import { CalendarPage, hasCalendar } from "./pages/calendar";
 import { QiblaPage } from "./pages/qibla";
@@ -83,6 +85,7 @@ const PAGES: PageEntry[] = [
   ...(brand.features.qibla ? [[/^\/daily\/qibla$/, "anyone", () => <QiblaPage />]] satisfies PageEntry[] : []),
   ...(brand.features.solatTracker ? [[/^\/daily\/solat$/, "listener", () => <SolatPage />]] satisfies PageEntry[] : []),
   ...(brand.features.fastingTracker ? [[/^\/daily\/fasting$/, "listener", () => <FastingPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.hijri ? [[/^\/daily\/hijri$/, "anyone", () => <HijriPage />], [/^\/daily\/convert$/, "anyone", () => <ConvertPage />]] satisfies PageEntry[] : []),
   [/^\/search$/, "anyone", () => <SearchPage />],
   [/^\/look$/, "anyone", () => <LookPage />],
   [/^\/privacy$/, "anyone", () => <Privacy />],

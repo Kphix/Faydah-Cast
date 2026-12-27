@@ -7,8 +7,8 @@ import { Icon, Logo } from "./ui";
 import { invocationWords } from "./wording";
 import { say } from "./say";
 
-const { tasbih, prayerTimes, qibla, solatTracker, fastingTracker, dailyReminders } = brand.features;
-export const hasDaily = tasbih || prayerTimes || qibla || solatTracker || fastingTracker || dailyReminders;
+const { tasbih, prayerTimes, qibla, solatTracker, fastingTracker, dailyReminders, hijri } = brand.features;
+export const hasDaily = tasbih || prayerTimes || qibla || solatTracker || fastingTracker || dailyReminders || hijri;
 
 /** The parts of the main page. A part with nothing for this person has no tab. */
 export function HomeTabs({ here }: { here: "/" | "/invocations" | "/reflections" }) {

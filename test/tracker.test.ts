@@ -91,6 +91,7 @@ describe("spells", () => {
 describe("fasting", () => {
   it("finds Ramadan, and takes the listener's own dates", () => {
     expect(ramadanOf(EMPTY, 1447)).toEqual({ first: "2026-02-18", length: 30 });
+    expect(ramadanOf(EMPTY, 1447, -1).first).toBe("2026-02-19");
     for (let year = 1440; year < 1475; year++) {
       const [{ first, length }, next] = [ramadanOf(EMPTY, year), ramadanOf(EMPTY, year + 1)];
       expect([29, 30]).toContain(length);

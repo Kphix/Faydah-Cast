@@ -1,3 +1,4 @@
+import { DAY, monthLength, monthNumber, monthStart, toHijri } from "./hijri";
 import { addDays, type Choice, type Place, timesFor } from "./prayer";
 
 // The solat and fasting trackers. Everything here is worked out on the listener's device, from what they marked themselves.
@@ -168,23 +169,16 @@ export function spellsOn(state: Tracker, day: string, now: number): { kind: Kind
   return { kind: found.some(({ kind }) => kind === "menses") ? "menses" : found[0]?.kind ?? null, starts: found.some(({ start }) => within(start)), ends: found.some(({ end }) => within(end)) };
 }
 
-const hijriClock = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" });
-function hijriOf(day: string): { year: number; month: number; date: number } {
-  const parts = Object.fromEntries(hijriClock.formatToParts(Date.parse(day)).map(({ type, value }) => [type, parseInt(value, 10)]));
-  return { year: parts.year!, month: parts.month!, date: parts.day! };
-}
-/** Ramadan of a Hijri year: as they set it, or by the Umm al-Qura calendar. The moon may be seen a day earlier or later where they are. */
-export function ramadanOf(state: Tracker, year: number): { first: string; length: 29 | 30 } {
+const RAMADAN = 9;
+/** Ramadan of a Hijri year: as they set it, or by the Umm al-Qura calendar, moved by the days their own calendar is ahead of it. */
+export function ramadanOf(state: Tracker, year: number, ahead = 0): { first: string; length: 29 | 30 } {
   const own = state.ramadans[year];
   if (own) return own;
-  // Ramadan begins about 236 days into a year of about 354.37. The first of Muharram of year 1 was 19 July 622, by this calendar.
-  let day = new Date(Date.UTC(622, 6, 19) + Math.round((year - 1) * 354.36708 + 230) * 86_400_000).toISOString().slice(0, 10);
-  while (hijriOf(day).month !== 9) day = addDays(day, 1);
-  while (hijriOf(day).date !== 1) day = addDays(day, -1);
-  return { first: day, length: hijriOf(addDays(day, 29)).month === 9 ? 30 : 29 };
+  const month = monthNumber({ year, month: RAMADAN });
+  return { first: new Date(monthStart(month) - ahead * DAY).toISOString().slice(0, 10), length: monthLength(month) === 30 ? 30 : 29 };
 }
 /** The Ramadan to show: this year's until a month after it ends, then the next. */
 export function ramadanYear(today: string): number {
-  const { year, month } = hijriOf(today);
-  return month > 10 ? year + 1 : year;
+  const { year, month } = toHijri(Date.parse(today));
+  return month > RAMADAN + 1 ? year + 1 : year;
 }

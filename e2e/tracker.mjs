@@ -116,8 +116,8 @@ try {
     await tick("Isha").click();
     await page.getByText("5 days in a row").waitFor();
     await open("Calendar");
-    assert.equal(await page.locator(".month .heart").count(), 1);
-    assert.equal(await page.locator(".month .apple").count(), 1);
+    assert.equal(await page.locator(".tracked-month .heart").count(), 1);
+    assert.equal(await page.locator(".tracked-month .apple").count(), 1);
     await looks("solat-calendar");
     await page.locator("details.drawer > summary", { hasText: "What you recorded" }).click();
     await page.getByText(/Ended Sun/).waitFor();
