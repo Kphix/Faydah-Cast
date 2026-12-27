@@ -114,6 +114,8 @@ try {
     await page.getByLabel("Every prayer").selectOption("Adhan");
     await page.getByText("Fajr gets a beep for now").waitFor();
     await looks("alerts-adhan");
+    await page.evaluate(() => document.querySelector("main details[open]").scrollIntoView());
+    await page.screenshot({ path: `${shots}alerts-choices.png` });
     await page.getByRole("button", { name: "Stop the sound" }).click();
     await page.waitForTimeout(500);
     await comeTo(next);
