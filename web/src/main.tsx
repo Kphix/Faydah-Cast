@@ -33,6 +33,7 @@ import { DailyPage } from "./pages/daily";
 import { FeedbackPage } from "./pages/feedback";
 import { PrayerPage } from "./pages/prayer";
 import { CalendarPage, hasCalendar } from "./pages/calendar";
+import { DeedsPage } from "./pages/deeds";
 import { QiblaPage } from "./pages/qibla";
 import { TasbihPage } from "./pages/tasbih";
 import { InvocationsPage } from "./pages/invocations";
@@ -79,6 +80,7 @@ const PAGES: PageEntry[] = [
   ...(brand.features.prayerTimes ? [[/^\/daily\/prayer$/, "anyone", () => <PrayerPage />]] satisfies PageEntry[] : []),
   ...(hasCalendar ? [[/^\/daily\/prayer\/calendar$/, "listener", () => <CalendarPage />]] satisfies PageEntry[] : []),
   ...(brand.features.qibla ? [[/^\/daily\/qibla$/, "anyone", () => <QiblaPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.deeds ? [[/^\/daily\/deeds$/, "listener", () => <DeedsPage />]] satisfies PageEntry[] : []),
   [/^\/search$/, "anyone", () => <SearchPage />],
   [/^\/look$/, "anyone", () => <LookPage />],
   [/^\/privacy$/, "anyone", () => <Privacy />],

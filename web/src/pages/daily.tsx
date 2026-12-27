@@ -7,6 +7,7 @@ import { Link } from "../router";
 import { Icon, TabIcon, useTitle } from "../ui";
 import { until, usePrayers } from "./prayer";
 import { say } from "../say";
+import { DeedsTile } from "./deeds";
 
 function NextPrayer() {
   const { now, today, next } = usePrayers(readChoice());
@@ -34,6 +35,7 @@ export function DailyPage() {
       <ul class="tiles">
         {tasbih && <li><Icon name="beads" size={28} /><Link to="/daily/tasbih" class="name">{daily.tasbih.name}</Link><p class="meta">{daily.tasbih.about}</p></li>}
         {qibla && <li><TabIcon name="qibla" /><Link to="/daily/qibla" class="name">{daily.qibla.name}</Link><p class="meta">{daily.qibla.about}</p></li>}
+        <DeedsTile />
       </ul>
       {dailyReminders && <section><h2>{say`Daily reminders`}</h2><DailyReminders /></section>}
     </>

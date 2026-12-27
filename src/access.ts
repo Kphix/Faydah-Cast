@@ -23,9 +23,12 @@ export const HAS_ACCESS = `(EXISTS (SELECT 1 FROM given_access g WHERE g.email =
 export const currentTiers = () => JSON.stringify(brand.tiers.map(({ id }) => id));
 export const accessValues = (now: number) => [now, currentTiers(), currentTiers()] as const;
 
+/** The ids of this level and every higher one, to use with HAS_ACCESS. */
+export const tiersFrom = (tier: string) => JSON.stringify(brand.tiers.slice(Math.max(1, levelOf(tier)) - 1).map(({ id }) => id));
+
 /** The same as reaches, for someone who isn't here to ask. */
 export async function reachesNow(env: Bindings, userId: string, tier: string, now: number): Promise<boolean> {
-  const tiers = JSON.stringify(brand.tiers.slice(Math.max(1, levelOf(tier)) - 1).map(({ id }) => id));
+  const tiers = tiersFrom(tier);
   const row = await env.MAIN_DB.prepare(`SELECT lower(u."email") AS email, ${HAS_ACCESS} AS has FROM "user" u WHERE u."id" = ?`).bind(now, tiers, tiers, userId).first<{ email: string; has: number }>();
   return row !== null && (row.has === 1 || ownerEmails(env).includes(row.email));
 }

@@ -53,5 +53,11 @@ export const daily = {
       ["Send your salawat", "A few now, and more when you can."],
     ] },
   ] as { id: string; name: string; usually: string; opens: string; lines: [title: string, under: string][] }[],
+  /** Good deeds people plan for themselves. One tap on an idea fills it in, and they can type anything else. */
+  deeds: {
+    name: "Good deeds",
+    about: "Plan them, be reminded, and tick them off.",
+    ideas: ["Visit the sick", "Visit family", "Call family", "Give sadaqah", "Help a neighbour", "Feed someone"],
+  },
   qibla: { name: "Qiblah", about: "The direction of the Kaaba from where you are." },
 };
