@@ -1,7 +1,9 @@
 import { brand } from "../../../brand/brand";
 import { daily, trivia } from "../wording";
 import { DailyReminders } from "../DailyReminders";
+import { DAY } from "../../../shared/hijri";
 import { clockTime, fullDay, hijri } from "../format";
+import { dateOf, shift, useToday } from "../hijri";
 import { readChoice } from "../prayer";
 import { Link } from "../router";
 import { Icon, TabIcon, useTitle } from "../ui";
@@ -21,20 +23,22 @@ function NextPrayer() {
 
 export function DailyPage() {
   useTitle(daily.title);
-  const { tasbih, prayerTimes, qibla, dailyReminders, trivia: hasTrivia } = brand.features;
-  const today = new Date();
+  const { tasbih, prayerTimes, qibla, dailyReminders, hijri: hasHijri, trivia: hasTrivia } = brand.features;
+  const [today, ahead] = [useToday(), shift.use()];
   return (
     <>
       <h1>{say`Today`}</h1>
       <p class="meta">
-        {fullDay(today)}
-        {prayerTimes && ` · ${hijri(today)}`}
+        {fullDay(dateOf(today))}
+        {hasHijri && ` · ${hijri(today + ahead * DAY)}`}
       </p>
       {prayerTimes && <NextPrayer />}
       <ul class="tiles">
         {tasbih && <li><Icon name="beads" size={28} /><Link to="/daily/tasbih" class="name">{daily.tasbih.name}</Link><p class="meta">{daily.tasbih.about}</p></li>}
         {qibla && <li><TabIcon name="qibla" /><Link to="/daily/qibla" class="name">{daily.qibla.name}</Link><p class="meta">{daily.qibla.about}</p></li>}
         {hasTrivia && <li><Icon name="quiz" size={28} /><Link to="/daily/trivia" class="name">{trivia.name}</Link><p class="meta">{trivia.about}</p></li>}
+        {hasHijri && <li><Icon name="calendar" size={28} /><Link to="/daily/hijri" class="name">{daily.hijri.name}</Link><p class="meta">{daily.hijri.about}</p></li>}
+        {hasHijri && <li><Icon name="convert" size={28} /><Link to="/daily/convert" class="name">{daily.convert.name}</Link><p class="meta">{daily.convert.about}</p></li>}
       </ul>
       {dailyReminders && <section><h2>{say`Daily reminders`}</h2><DailyReminders /></section>}
     </>

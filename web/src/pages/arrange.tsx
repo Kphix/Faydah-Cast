@@ -7,11 +7,11 @@ import { me, refreshMe } from "../state";
 import { Icon, Problem, useTitle } from "../ui";
 
 export const homeParts: Record<HomePart, string> = {
-  keep: say`Keep listening`, opened: say`Opened for you`, recommended: say`Recommended for you`, trending: say`Trending this week`,
+  hijri: say`Islamic date`, keep: say`Keep listening`, opened: say`Opened for you`, recommended: say`Recommended for you`, trending: say`Trending this week`,
   journey: say`Your journey`, latest: say`Latest`, shows: say`Shows`,
 };
-const { recommended, trending, achievements, goal } = brand.features;
-const isOn: Partial<Record<HomePart, boolean>> = { recommended, trending, journey: achievements || goal };
+const { recommended, trending, achievements, goal, hijri } = brand.features;
+const isOn: Partial<Record<HomePart, boolean>> = { hijri, recommended, trending, journey: achievements || goal };
 
 /** Where a listener chooses what comes first on their home page. */
 export function ArrangePage() {

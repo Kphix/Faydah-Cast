@@ -64,6 +64,7 @@ export function Privacy() {
         </>
       )}
       {features.tasbih && <><h2>Tasbih</h2><p>Your counts stay on your device. We never see them.</p></>}
+      {features.hijri && <><h2>Islamic calendar</h2><p>The dates you convert, and any change you make to match your local moon, stay on your device. We never see them.</p></>}
       <h2>How long we keep it</h2>
       <p>We keep your information while you have an account. Deleting your account on the You page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, notes, goals, tags, calendar settings, messages, voice messages sent only to you, feedback, trivia, notification records and listening history straight away. Trivia rounds are deleted after 90 days in any case. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay. If you paid for something, any membership ends, and we keep the amount, date and what it was for, without your name or email. If you told us why you cancelled, we keep only which reason you picked, without what you wrote or who you are. Stripe keeps its own record of payments for as long as the law asks it to.</p>
       <h2>Your rights</h2>
