@@ -55,7 +55,8 @@ function Pinned({ tools }: { tools: ShownTool[] }) {
   const chosen = pins.use();
   const sheet = useRef<HTMLDialogElement>(null);
   const open = tools.filter(({ isLocked }) => !isLocked);
-  const shown = open.filter(({ id }) => (chosen ?? words.pinned).includes(id));
+  const ids = chosen ?? words.pinned.filter((id) => open.some((tool) => tool.id === id)).slice(0, words.mostPinned);
+  const shown = open.filter(({ id }) => ids.includes(id));
   const toggle = (id: string) => {
     const ids: string[] = shown.map((tool) => tool.id);
     pins.keep(ids.includes(id) ? ids.filter((one) => one !== id) : [...ids, id]);

@@ -13,6 +13,7 @@ import { date } from "../format";
 import { LanguageChoice } from "../LanguageChoice";
 import { LookPanel } from "../LookPanel";
 import { forgetThisPhone } from "../notify";
+import { forgetTracker } from "../tracker";
 import { refreshProgress, stop } from "../player";
 import { refreshReflections } from "../reflections";
 import { go, Link, nextPage } from "../router";
@@ -196,6 +197,7 @@ export function Account() {
     await forgetThisPhone();
     await api("/me", { method: "DELETE" });
     await forgetAdhkar(who.email).catch((failure) => console.warn("Adhkar not deleted from this device:", failure));
+    forgetTracker();
     await leave();
   });
 

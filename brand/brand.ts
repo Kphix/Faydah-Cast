@@ -29,6 +29,8 @@ export const brand = {
   /** The lowest level that can keep their own adhkar, and the lowest that can write prayer points. null opens one to everyone who signs in. */
   adhkar: { tier: "member" as string | null },
   prayerPoints: { tier: "member" as string | null },
+  /** The lowest level that can mark in the solat and fasting trackers. */
+  trackers: { tier: "member" },
   /** The lowest level that can plan and track good deeds. */
   deeds: { tier: "member" },
   /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
@@ -78,6 +80,12 @@ export const brand = {
     hijri: true,
     /** Puts prayer in the listener's work calendar, at times they can move. It needs prayerTimes. Its words are in daily.ts. */
     prayerCalendar: true,
+    /** Marks each solat with a streak, for members. Its words are in daily.ts. */
+    solatTracker: true,
+    /** Marks the fasts of Ramadan and the ones to make up, for members. */
+    fastingTracker: true,
+    /** Lets sisters record when menses start and end, which pauses both trackers. Each switches it on for herself. */
+    menstruationMode: true,
     /** Morning adhkar, evening adhkar, salawat and tasbih reminders, in the Tools tab. */
     dailyReminders: true,
     /** Adhkar people type, record or add themselves, kept on their own device. In the Tools tab. Words in daily.ts. */

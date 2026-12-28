@@ -162,6 +162,12 @@ try {
       await sheet.getByRole("button", { name: "Not now" }).click();
       await sheet.waitFor({ state: "detached" });
     }
+    await free.getByRole("button", { name: /Solat tracker/ }).click();
+    const tracker = free.getByRole("dialog", { name: "Solat tracker" });
+    await tracker.getByText("Not yet").waitFor();
+    await looks(free, "tools-preview-solat");
+    await tracker.getByRole("button", { name: "Not now" }).click();
+    await tracker.waitFor({ state: "detached" });
     await free.evaluate(() => localStorage.setItem("language", "ar"));
     await free.reload();
     await free.getByRole("button", { name: /احجز وقتًا للصلاة في العمل/ }).click();
