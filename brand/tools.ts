@@ -3,6 +3,7 @@
 const sections = [
   { id: "prayer", name: "Prayer", tools: ["prayer", "qibla", "calendar"] },
   { id: "remembrance", name: "Remembrance", tools: ["tasbih"] },
+  { id: "growth", name: "Growth", tools: ["deeds"] },
   { id: "guides", name: "Calendar and guides", tools: ["hijri", "convert"] },
 ] as const;
 
@@ -27,6 +28,13 @@ export const tools = {
       },
     },
     tasbih: { line: "Count with beads" },
+    deeds: {
+      line: "Plan them, and tick them off",
+      preview: {
+        about: "Plan good deeds in your own words, be reminded at the time you choose, and see what you've done.",
+        sample: [{ name: "Call family", at: 18 * 60 + 30, done: true }, { name: "Visit the sick", at: 16 * 60, done: false }, { name: "Give sadaqah", note: "Every Friday", done: false }],
+      },
+    },
     hijri: { line: "Each month, and the days to come" },
     convert: { line: "Hijri to Gregorian, and back" },
   } as Record<ToolId, { line: string; preview?: Preview }>,

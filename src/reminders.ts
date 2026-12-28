@@ -1,5 +1,5 @@
 import { listenTimes } from "../brand/listenTimes";
-import { addDays, dayOf, momentOf } from "../shared/prayer";
+import { nextReminder } from "../shared/deeds";
 import type { Reminder } from "../shared/types";
 import { sendReminder } from "./email";
 import type { Bindings } from "./env";
@@ -33,14 +33,7 @@ export async function listReminders(env: Bindings, userId: string): Promise<Remi
 
 /** The next time a clock in this time zone shows `minute` on one of these weekdays, written like "12345". */
 export function nextOn(now: number, days: string, minute: number, timeZone: string): number {
-  const today = dayOf(now, timeZone);
-  // A week and a day, in case today is the only weekday and its time has passed.
-  for (let i = 0; i <= 7; i++) {
-    const day = addDays(today, i);
-    const at = momentOf(day, minute, timeZone);
-    if (days.includes(String(new Date(day).getUTCDay())) && at > now) return at;
-  }
-  throw new Error(`No next time on days "${days}"`);
+  return nextReminder(now, { every: "week", days: [...days].map(Number) }, minute, timeZone)!; // There is always another week.
 }
 
 /** People travel. A reminder that comes round keeps the same time on the clock wherever they open the app. */
