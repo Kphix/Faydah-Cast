@@ -8,6 +8,7 @@ import { PlayerReflections } from "./reflections";
 import { RepeatPanel } from "./RepeatPanel";
 import { Link } from "./router";
 import { Moon } from "./Moon";
+import { TimeButton } from "./reminders";
 import { startStorm } from "./scene";
 import { Track } from "./Track";
 import { Cover, Icon } from "./ui";
@@ -93,6 +94,7 @@ export function PlayerBar() {
         )}
         {chapters.length > 0 && reading === "chapters" && <ChapterList chapters={chapters} at={at} onPick={seek} />}
         {lines.length > 0 && reading === "words" && <Transcript key={episode.id} lines={lines} />}
+        <TimeButton episode={episode} />
         <RepeatPanel />
         <PlayerReflections key={episode.id} episode={episode} lines={lines} />
         {error && <p class="problem" role="alert">{error}</p>}

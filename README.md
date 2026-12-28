@@ -30,6 +30,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Solat and fasting trackers: names, and the streaks worth reaching | `solat` and `fasting` in `brand/daily.ts` |
 | Which level can mark in the trackers | `trackers` in `brand/brand.ts` |
 | Which level can use it | `calendar` in `brand/brand.ts` |
+| Set a time to listen: the parts of the day offered, what its notification says, and who can use it | `brand/listenTimes.ts` |
 | Which level can keep their own adhkar, and write prayer points | `adhkar` and `prayerPoints` in `brand/brand.ts` |
 | Trivia topics and wording | `brand/trivia.ts` |
 | Who can play trivia, free games for invited people, questions in a round | `trivia` in `brand/brand.ts` |

@@ -25,7 +25,7 @@ export function Privacy() {
         {features.goal && <li><strong>Goals you set yourself,</strong> and how many you've reached. The publisher's pages never show them.</li>}
         {features.deeds && <li><strong>Good deeds you plan,</strong> with your notes, their days and reminder times, your time zone, and the days you did them. The publisher's pages never show them.</li>}
         <li><strong>Tags you put on episodes and reflections,</strong> to help you find them. The publisher's pages never show them.</li>
-        <li><strong>Your favourites, saved episodes and reminders,</strong> to show them in your library and remind you when you asked.</li>
+        <li><strong>Your favourites, saved episodes and reminders,</strong> to show them in your library and remind you when you asked. If a reminder repeats, that includes the days, the time and your time zone.</li>
         <li><strong>Whether you've seen or closed an invitation to upgrade,</strong> so we don't show it too often.</li>
         <li><strong>If you turn on notifications,</strong> the address and keys your browser gives us to reach your device, its time zone so we don't send at night, which kinds you chose, and which ones we sent you and you opened.</li>
         <li><strong>When you last opened the app and What's new,</strong> to mark what you haven't seen and, if you agreed to news, to tell you once when you've been away.</li>

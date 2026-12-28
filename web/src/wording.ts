@@ -3,6 +3,7 @@ import { daily as dailyWords } from "../../brand/daily";
 import { encouragement as cheers } from "../../brand/encouragement";
 import * as greetingWords from "../../brand/greetings";
 import { leaving as leavingWords } from "../../brand/leaving";
+import { listenTimes as listenWords } from "../../brand/listenTimes";
 import { suggestions as offers } from "../../brand/looks";
 import { moods as moodWords } from "../../brand/moods";
 import { share as shareWords } from "../../brand/share";
@@ -19,6 +20,8 @@ export const encouragement = localize(cheers);
 export const { hello, greetings, specialDay } = localize({ ...greetingWords });
 // The notification is sent by the server, in English for now.
 export const leaving = localize({ reasons: leavingWords.reasons });
+// What its notifications say is sent by the server, in English for now.
+export const moments = localize(listenWords.moments.map(({ id, name, usually }) => ({ id, name, usually })));
 export const moods = localize(moodWords);
 export const suggestions = localize(offers);
 export const share = { ...localize(shareWords), ...inArabic?.share };

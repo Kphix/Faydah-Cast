@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { brand } from "../brand/brand";
 import { greetings } from "../brand/greetings";
+import { listenTimes } from "../brand/listenTimes";
 import { publicKey } from "../src/push";
-import { sendDueReminders } from "../src/reminders";
+import { nextOn, sendDueReminders } from "../src/reminders";
 import { nightly } from "../src/stats";
 import { sunIsUp, timeOfDay } from "../web/src/dawn";
 import { addEpisode, call, count, PHONE_KEYS, DURATION_MS, env, openShop, OWNER, signIn } from "./helpers";
@@ -136,6 +137,66 @@ describe("reminders", () => {
     await sendDueReminders(env, at + 5000);
     expect(await count(env.MAIN_DB, "SELECT COUNT(*) AS n FROM push_subscriptions")).toBe(0);
     expect(log.mock.calls.flat().filter((line) => String(line).startsWith("[reminder]"))).toHaveLength(1);
+  });
+
+  it("comes round on the days they chose, once each time, until they remove it", async () => {
+    const NOON = Date.UTC(2027, 0, 20, 12); // A Wednesday.
+    vi.useFakeTimers({ toFake: ["Date"], now: NOON });
+    const [id, ada] = [await addEpisode(), await signIn("ada@example.com")];
+    await send("/phones", "POST", ada, { endpoint: phone, ...PHONE_KEYS, timeZone: "UTC" });
+    const calls = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 201 }));
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const mine = async () => (await read("/library", ada)).reminders[0];
+    const set = (body: object) => send(`/reminders/${id}`, "PUT", ada, body);
+
+    expect((await set({ days: [], minute: 780, timeZone: "UTC" })).status).toBe(400);
+    expect((await set({ days: [7], minute: 780, timeZone: "UTC" })).status).toBe(400);
+    expect((await set({ days: [5, 3, 3], minute: 780, timeZone: "UTC", moment: "commute" })).status).toBe(200);
+    const [wednesday, friday] = [NOON + 3_600_000, NOON + 2 * DAY + 3_600_000];
+    expect(await mine()).toMatchObject({ days: [3, 5], remindAt: wednesday, moment: "commute", isDue: false });
+
+    await Promise.all([sendDueReminders(env, wednesday), sendDueReminders(env, wednesday)]);
+    await sendDueReminders(env, wednesday + DAY);
+    expect(calls).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(wednesday + 1000);
+    expect(await mine()).toMatchObject({ remindAt: friday, isDue: true });
+    // Pressing play settles this time and keeps the next.
+    await send("/listens", "POST", ada, { listenId: crypto.randomUUID(), episodeId: id, startMs: 0, positionMs: 0, secondsListened: 0 });
+    expect(await mine()).toMatchObject({ remindAt: friday, isDue: false });
+
+    // Too late to be any use, so that time is skipped. Without a phone it never becomes an email.
+    await sendDueReminders(env, friday + 3 * 3_600_000);
+    expect(calls).toHaveBeenCalledTimes(1);
+    await env.MAIN_DB.prepare("DELETE FROM push_subscriptions").run();
+    await sendDueReminders(env, wednesday + 7 * DAY);
+    expect(log.mock.calls.flat().filter((line) => String(line).startsWith("[reminder]"))).toEqual([]);
+    vi.setSystemTime(wednesday + 7 * DAY);
+    expect(await mine()).toMatchObject({ remindAt: friday + 7 * DAY, isDue: true });
+
+    // They travel, and it keeps the same time on the clock.
+    await send("/phones", "POST", ada, { endpoint: phone, ...PHONE_KEYS, timeZone: "Asia/Tokyo" });
+    expect((await mine()).remindAt).toBe(friday + 7 * DAY - 9 * 3_600_000);
+    await send(`/reminders/${id}`, "DELETE", ada);
+    expect(await mine()).toBeUndefined();
+  });
+
+  it("finds the next chosen day where they are, through a change of clocks", () => {
+    const zone = "America/New_York";
+    expect(nextOn(Date.UTC(2027, 0, 20, 12), "3", 7 * 60, zone)).toBe(Date.UTC(2027, 0, 27, 12)); // It is 7:00 there now, so next week.
+    expect(nextOn(Date.UTC(2027, 0, 21, 3), "3", 23 * 60, zone)).toBe(Date.UTC(2027, 0, 21, 4)); // Still Wednesday there.
+    expect(nextOn(Date.UTC(2027, 2, 13, 15), "0123456", 7 * 60, zone)).toBe(Date.UTC(2027, 2, 14, 11)); // Clocks go forward that night.
+  });
+
+  it("can be kept for members", async () => {
+    const [id, ada, owner] = [await addEpisode(), await signIn("ada@example.com"), await signIn(OWNER)];
+    const before = listenTimes.tier;
+    listenTimes.tier = "member";
+    try {
+      expect((await send(`/reminders/${id}`, "PUT", ada, { at: Date.now() + DAY })).status).toBe(402);
+      expect((await send(`/reminders/${id}`, "PUT", owner, { at: Date.now() + DAY })).status).toBe(200);
+    } finally {
+      listenTimes.tier = before;
+    }
   });
 
   it("never sends to an address that isn't a real push service", async () => {

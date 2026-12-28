@@ -6,7 +6,7 @@ import { heardAs, mustBeOpen, OPENED, openedValues } from "../access";
 import { readyListener } from "../auth";
 import type { AppContext, AppEnv } from "../env";
 import { EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, FOR_MEMBERS, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
-import { listReminders } from "../reminders";
+import { clearDue, listReminders } from "../reminders";
 import { recommended } from "../suggest";
 import { fail, readJson, uuid, whole } from "../util";
 
@@ -84,7 +84,7 @@ export const listening = new Hono<AppEnv>()
       ).bind(listener.id, episodeId, position, reachedEnd, now),
     ]);
     // Pressing play is what a due reminder was for, so it has done its job.
-    if (claimed === 0) await c.env.MAIN_DB.prepare("DELETE FROM reminders WHERE user_id = ? AND episode_id = ? AND remind_at <= ?").bind(listener.id, episodeId, now).run();
+    if (claimed === 0) await clearDue(c.env, listener.id, episodeId, now);
     return c.json({ ok: true });
   })
   /** Where this listener is up to in everything they played recently, by episode. */

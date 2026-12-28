@@ -1,5 +1,7 @@
 import { Hono } from "hono";
 import { daily } from "../../brand/daily";
+import { listenTimes } from "../../brand/listenTimes";
+import { reaches } from "../access";
 import { readyListener } from "../auth";
 import { listDaily, moveDaily, nextAt } from "../daily";
 import { moveDeeds } from "../deeds";
@@ -7,23 +9,39 @@ import type { AppEnv } from "../env";
 import { moveOwnReminders } from "../ownReminders";
 import { liveEpisode } from "../episodes";
 import { isPhoneKey, isPushAddress, publicKey } from "../push";
+import { moveReminders, nextOn } from "../reminders";
 import { DAY_MS, fail, readJson, text, timeZone, whole } from "../util";
 
 const MAX_WAITING = 30;
+
+/** When to come: once at a set moment, or round again on chosen weekdays at the same time of day. */
+function readTime(body: Record<string, unknown>, now: number): { at: number; days: string | null; minute: number | null; zone: string | null } {
+  if (body.days === undefined) {
+    const at = whole(body.at, "Time", 0, now + 366 * DAY_MS);
+    return at < now ? fail(400, "Pick a time that hasn't passed.") : { at, days: null, minute: null, zone: null };
+  }
+  if (!Array.isArray(body.days) || body.days.length === 0) fail(400, "Choose at least one day.");
+  const days = [...new Set(body.days.map((day) => whole(day, "Day", 0, 6)))].sort().join("");
+  const [minute, zone] = [whole(body.minute, "Time", 0, 1439), timeZone(body.timeZone)];
+  return { at: nextOn(now, days, minute, zone), days, minute, zone };
+}
 
 export const reminders = new Hono<AppEnv>()
   .put("/reminders/:episodeId", async (c) => {
     const listener = readyListener(c);
     const episode = await liveEpisode(c.env, c.req.param("episodeId"));
     if (!episode) fail(404, "That episode isn't here.");
-    const now = Date.now();
-    const at = whole((await readJson(c)).at, "Time", 0, now + 366 * DAY_MS);
-    if (at < now) fail(400, "Pick a time that hasn't passed.");
+    if (listenTimes.tier !== "free" && !reaches(listener, listenTimes.tier)) fail(402, "Setting a time to listen is for members.");
+    const [now, body] = [Date.now(), await readJson(c)];
+    const { at, days, minute, zone } = readTime(body, now);
+    const moment = listenTimes.moments.find(({ id }) => id === body.moment)?.id ?? null;
     const waiting = await c.env.MAIN_DB.prepare("SELECT COUNT(*) AS n FROM reminders WHERE user_id = ? AND sent_at IS NULL AND remind_at > ? AND episode_id <> ?")
       .bind(listener.id, now, episode.id).first<{ n: number }>();
     if (waiting!.n >= MAX_WAITING) fail(409, `You can have ${MAX_WAITING} reminders waiting. Remove one first.`);
-    await c.env.MAIN_DB.prepare("INSERT INTO reminders (user_id, episode_id, remind_at) VALUES (?1, ?2, ?3) ON CONFLICT (user_id, episode_id) DO UPDATE SET remind_at = ?3, sent_at = NULL")
-      .bind(listener.id, episode.id, at).run();
+    await c.env.MAIN_DB.prepare(
+      `INSERT INTO reminders (user_id, episode_id, remind_at, days, minute, time_zone, moment) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+       ON CONFLICT (user_id, episode_id) DO UPDATE SET remind_at = ?3, days = ?4, minute = ?5, time_zone = ?6, moment = ?7, sent_at = NULL, due_at = NULL`,
+    ).bind(listener.id, episode.id, at, days, minute, zone, moment).run();
     return c.json({ ok: true });
   })
   .delete("/reminders/:episodeId", async (c) => {
@@ -59,7 +77,11 @@ export const reminders = new Hono<AppEnv>()
        ON CONFLICT (endpoint) DO UPDATE SET user_id = ?2, created_at = ?3, p256dh = ?4, auth = ?5, time_zone = ?6`,
     )
       .bind(endpoint, listener.id, Date.now(), p256dh, auth, zone).run();
-    await Promise.all([moveDaily(c.env, listener.id, zone, Date.now()), moveOwnReminders(c.env, listener.id, zone, Date.now()), moveDeeds(c.env, listener.id, zone, Date.now())]);
+    const now = Date.now();
+    await Promise.all([
+      moveDaily(c.env, listener.id, zone, now), moveOwnReminders(c.env, listener.id, zone, now),
+      moveReminders(c.env, listener.id, zone, now), moveDeeds(c.env, listener.id, zone, now),
+    ]);
     return c.json({ ok: true });
   })
   .post("/phones/remove", async (c) => {
