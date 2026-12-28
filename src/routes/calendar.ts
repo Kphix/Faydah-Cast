@@ -1,14 +1,14 @@
 import { type Context, Hono } from "hono";
 import { brand } from "../../brand/brand";
-import { daily } from "../../brand/daily";
-import { addDays, blocksFor, dayOf, DAYS_AHEAD, fit, type Method, type Plan, type Slot, SLOTS, windowsOn } from "../../shared/prayer";
+import { addDays, blocksFor, dayOf, DAYS_AHEAD, fit, type Plan, type Slot, SLOTS, windowsOn } from "../../shared/prayer";
 import type { CalendarProvider } from "../../shared/types";
 import { reaches } from "../access";
 import { readyListener } from "../auth";
 import { calendarFile, calendarFor, disconnect, keepLink, readPlan, saveChange, syncSoon } from "../calendars";
 import { finishSignIn, providersOn, signInPage } from "../calendarServices";
 import type { AppContext, AppEnv } from "../env";
-import { fail, keyedHash, readJson, text, timeZone, whole } from "../util";
+import { readPlace } from "../place";
+import { fail, keyedHash, readJson, whole } from "../util";
 
 const PAGE = "/daily/prayer/calendar";
 const LONGEST = 180;
@@ -22,18 +22,11 @@ function allowed(c: AppContext) {
 const record = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null ? (value as Record<string, unknown>) : fail(400, "That request was not understood."));
 const slotIn = (value: unknown): Slot => SLOTS.find((slot) => slot === value) ?? fail(400, "That prayer isn't here.");
 
-/** About 10 km. The times change by less than a minute within that, and it says less about where someone lives. */
-function degrees(value: unknown, most: number): number {
-  if (typeof value !== "number" || !(Math.abs(value) <= most)) fail(400, "That place was not understood.");
-  return Math.round(value * 10) / 10;
-}
-
 function readNewPlan(body: Record<string, unknown>): Plan {
-  if (!Object.hasOwn(daily.prayer.methods, String(body.method)) || typeof body.laterAsr !== "boolean" || !["name", "busy"].includes(String(body.shows))) fail(400, "That request was not understood.");
+  if (!["name", "busy"].includes(String(body.shows))) fail(400, "That request was not understood.");
   const prayers = record(body.prayers);
   return {
-    latitude: degrees(body.latitude, 90), longitude: degrees(body.longitude, 180), where: text(body.where, "Place", 100), timeZone: timeZone(body.timeZone),
-    method: body.method as Method, laterAsr: body.laterAsr, shows: body.shows as Plan["shows"],
+    ...readPlace(body), shows: body.shows as Plan["shows"],
     prayers: Object.fromEntries(SLOTS.map((slot) => {
       const { on, minute, length } = record(prayers[slot]);
       if (typeof on !== "boolean") fail(400, "That request was not understood.");

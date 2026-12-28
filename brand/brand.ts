@@ -26,6 +26,8 @@ export const brand = {
   payments: { currency: "cad", live: false, refundDays: 3 },
   /** The lowest level, from `tiers`, that can put prayer in a work calendar. Name a higher one here if you add it. */
   calendar: { tier: "member" },
+  /** The lowest level that can have the adhan, a beep or a vibration at prayer times. */
+  prayerAlerts: { tier: "member" },
   /** The lowest level that can mark in the solat and fasting trackers. */
   trackers: { tier: "member" },
   /** The lowest level that can plan and track good deeds. */
@@ -77,6 +79,8 @@ export const brand = {
     hijri: true,
     /** Puts prayer in the listener's work calendar, at times they can move. It needs prayerTimes. Its words are in daily.ts. */
     prayerCalendar: true,
+    /** Alerts at prayer times. It needs prayerTimes. The words are in daily.ts and the recordings in adhans.ts. */
+    prayerAlerts: true,
     /** Marks each solat with a streak, for members. Its words are in daily.ts. */
     solatTracker: true,
     /** Marks the fasts of Ramadan and the ones to make up, for members. */

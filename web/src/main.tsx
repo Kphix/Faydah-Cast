@@ -61,6 +61,8 @@ import { cameBack, FloatingGoal } from "./Goal";
 import { CancelPage } from "./leaving";
 import { BoughtPage, UpgradePage } from "./shop";
 import { SearchPage } from "./pages/search";
+import { AlertCard } from "./AlertCard";
+import { arrived, refreshAlerts, startAlerts } from "./alerts";
 import { startLook } from "./look";
 import { LookPage } from "./LookPanel";
 import { PlayerBar } from "./PlayerBar";
@@ -185,6 +187,7 @@ function App() {
       <main><Page /></main>
       <PlayerBar />
       <FloatingGoal />
+      <AlertCard />
       <Cheer />
       <Tour />
     </>
@@ -194,13 +197,14 @@ function App() {
 startLook();
 startScene();
 startTaps();
+startAlerts();
 cameBack();
-if (/[?&](n|play)=/.test(location.search)) history.replaceState(null, "", countOpening(location.href));
+if (/[?&](n|play|alert)=/.test(location.search)) history.replaceState(null, "", countOpening(location.href));
 rememberSource();
 render(<App />, document.getElementById("app")!);
 
 // If this fails they are most likely offline. Show the public pages, which explain that themselves.
-refreshMe().then(() => Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags(), refreshPhone().catch((error) => console.warn("Notifications not refreshed:", error))])).catch(() => me.get() === undefined && me.set(null));
+refreshMe().then(() => Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags(), refreshAlerts().catch((error) => console.warn("Alerts not refreshed:", error)), refreshPhone().catch((error) => console.warn("Notifications not refreshed:", error))])).catch(() => me.get() === undefined && me.set(null));
 refreshInvocations().catch((error) => console.warn("Invocations not loaded:", error));
 void letGo(); // A track held for repeating last time, if the app was closed part-way.
 document.addEventListener("visibilitychange", () => {
@@ -213,6 +217,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
   // A tapped notification opens its page in the window that is already open.
   navigator.serviceWorker.addEventListener("message", (event) => {
     if (typeof event.data?.open === "string") go(countOpening(event.data.open));
+    if (typeof event.data?.prayer === "string") arrived(event.data.prayer);
     if (event.data?.arrived && me.get()) refreshMe().catch((error) => console.warn("Not refreshed:", error)); // So a reply or question shows straight away.
   });
 }

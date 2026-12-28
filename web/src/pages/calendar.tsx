@@ -9,7 +9,7 @@ import { Link } from "../router";
 import { say, translate } from "../say";
 import { me, useApi } from "../state";
 import { Drawer, Icon, Loading, Problem, useTitle } from "../ui";
-import { where } from "../where";
+import { deviceZone, placeNow, where } from "../where";
 import { WherePicker } from "../WherePicker";
 import { daily } from "../wording";
 
@@ -17,7 +17,6 @@ export const hasCalendar = brand.features.prayerCalendar && brand.features.praye
 const OLD_MS = 2 * 60_000;
 const SERVICES: Record<CalendarProvider, string> = { google: "Google Calendar", microsoft: "Outlook" };
 const nameOf = (slot: Slot) => (slot === "jumuah" ? daily.calendar.jumuah : daily.prayer.names[slot]);
-const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const toTime = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 /** The middle of that day on this device, which is only for showing its date. */
 const noon = (day: string) => new Date(`${day}T12:00`);
@@ -31,10 +30,6 @@ export function CalendarLink() {
   return <Link to="/daily/prayer/calendar" class="drawer onward"><span class="about"><strong>{daily.calendar.name}</strong><span class="meta">{daily.calendar.about}</span></span></Link>;
 }
 
-const placeNow = () => {
-  const { name, latitude, longitude } = where.get()!;
-  return { where: name, latitude, longitude, timeZone: deviceZone() };
-};
 const PlaceNote = () => say`To keep your calendar right as the sun moves, we save your place to about 10 km, and your time zone. You can delete them here at any time.`;
 
 /** Everything that changes the calendar goes through here. The newest answer is the one shown. */

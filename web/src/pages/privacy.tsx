@@ -31,6 +31,7 @@ export function Privacy() {
         <li><strong>When you last opened the app and What's new,</strong> to mark what you haven't seen and, if you agreed to news, to tell you once when you've been away.</li>
         {features.dailyReminders && <li><strong>Daily reminders you switch on,</strong> with the time you chose and your time zone.</li>}
         {features.prayerCalendar && features.prayerTimes && <li><strong>If you put prayer in your calendar,</strong> your place to about 10 km, your time zone, the prayers, times and calculation you chose, and the blocks we added. If you connect Google Calendar or Outlook, also that account's email address and a key that lets us in, which we keep encrypted.</li>}
+        {features.prayerAlerts && features.prayerTimes && <li><strong>If you turn on adhan alerts,</strong> your place to about 10 km, your time zone, how your times are worked out, and the sound you chose for each prayer.</li>}
         <li><strong>Questions you send us, and our replies.</strong> Only you and the publisher can read them.</li>
         <li><strong>Voice messages the publisher sends you.</strong> When one goes to several people, the publisher sees how many played it.</li>
         <li><strong>Feedback you send us,</strong> with your email address so we can reply.</li>
@@ -50,11 +51,11 @@ export function Privacy() {
       <h2>Cookies</h2>
       <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed, your language, your choice of light or dark, how you first found us, where you left your goals on the screen, and which tools you pinned and sections you left open.</p>
       <h2>Greetings</h2>
-      <p>The greeting on the home page uses the time and time zone your device already shows. It never asks for your location. Your time zone is sent to us only if you turn on notifications or a reminder{features.prayerCalendar && features.prayerTimes && ", or put prayer in your calendar"}.</p>
+      <p>The greeting on the home page uses the time and time zone your device already shows. It never asks for your location. Your time zone is sent to us only if you turn on notifications or a reminder{features.prayerCalendar && features.prayerTimes && ", or put prayer in your calendar"}{features.prayerAlerts && features.prayerTimes && ", or turn on adhan alerts"}.</p>
       {(features.prayerTimes || features.qibla) && (
         <>
           <h2>Prayer times and Qiblah</h2>
-          <p>These need to know roughly where you are. You can allow your location or choose a city instead. Either way it stays on your device, where the times and direction are worked out. It is never sent to us{features.prayerCalendar && features.prayerTimes && ", unless you put prayer in your calendar"}.{features.qibla && features.qiblaCamera && " If you look for the Qiblah through your camera, the picture is only shown on your screen. It is never recorded or sent to us."}</p>
+          <p>These need to know roughly where you are. You can allow your location or choose a city instead. Either way it stays on your device, where the times and direction are worked out. It is never sent to us{features.prayerCalendar && features.prayerTimes && ", unless you put prayer in your calendar"}{features.prayerAlerts && features.prayerTimes && ", unless you turn on adhan alerts. Then we save your place, rounded to about 10 km, to send each alert on time. Turning every alert off deletes it"}.{features.qibla && features.qiblaCamera && " If you look for the Qiblah through your camera, the picture is only shown on your screen. It is never recorded or sent to us."}</p>
         </>
       )}
       {features.prayerCalendar && features.prayerTimes && (
@@ -72,7 +73,7 @@ export function Privacy() {
       )}
       {features.hijri && <><h2>Islamic calendar</h2><p>The dates you convert, the way you choose to work out the calendar, and any change you make to match your local moon stay on your device. We never see them.</p></>}
       <h2>How long we keep it</h2>
-      <p>We keep your information while you have an account. Deleting your account on the You page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, notes, goals, good deeds, tags, calendar settings, messages, voice messages sent only to you, feedback, notification records and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay. If you paid for something, any membership ends, and we keep the amount, date and what it was for, without your name or email. If you told us why you cancelled, we keep only which reason you picked, without what you wrote or who you are. Stripe keeps its own record of payments for as long as the law asks it to.</p>
+      <p>We keep your information while you have an account. Deleting your account on the You page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, notes, goals, good deeds, tags, calendar settings, adhan alerts, messages, voice messages sent only to you, feedback, notification records and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay. If you paid for something, any membership ends, and we keep the amount, date and what it was for, without your name or email. If you told us why you cancelled, we keep only which reason you picked, without what you wrote or who you are. Stripe keeps its own record of payments for as long as the law asks it to.</p>
       <h2>Your rights</h2>
       <p>
         You can ask to see, correct or delete what we hold about you, or complain to us or to your privacy regulator.
