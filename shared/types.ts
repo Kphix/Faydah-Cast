@@ -499,5 +499,49 @@ export interface PrayerCalendar {
   link: { provider: CalendarProvider; account: string; syncedAt: number | null; isWaiting: boolean; problem: "reconnect" | "later" | null } | null;
 }
 
+/** A question in one language. In a saved question the right answer is the first; in a game they are mixed. */
+export interface TriviaWords { question: string; answers: string[]; explanation: string; source: string }
+export type TriviaKind = "solo" | "friends" | "families";
+export type TriviaSide = "a" | "b";
+export interface AdminTriviaQuestion { id: string; topic: string; english: TriviaWords; arabic: TriviaWords | null; approved: boolean }
+export interface AdminTrivia {
+  questions: AdminTriviaQuestion[];
+  /** How many starter questions haven't been added yet. */
+  startersLeft: number;
+  board: { userId: string; name: string; hidden: boolean }[];
+}
+export interface TriviaChallenge { id: string; kind: TriviaKind; families: [string, string] | null; endsAt: number; isDone: boolean; players: number }
+export interface TriviaPage {
+  /** Whether they can start rounds and challenges. */
+  open: boolean;
+  /** How many more challenges they can play free with a code. null when they don't need to count. */
+  freeLeft: number | null;
+  /** Topics with enough questions for a round. `any` is false when there aren't enough in all. */
+  topics: string[]; any: boolean;
+  challenges: TriviaChallenge[];
+  board: { rank: number; name: string; correct: number; isMe: boolean }[];
+  /** How many different questions they got right this week, and the name they show on the board. */
+  mine: { correct: number; name: string | null; hidden: boolean };
+}
+/** What someone sees before they join with a code. */
+export interface TriviaInvite { id: string; kind: TriviaKind; host: string | null; families: [string, string] | null; endsAt: number; total: number; seconds: number; joined: boolean }
+export interface TriviaPlayer { id: string; name: string; side: TriviaSide | null; isMe: boolean; isDone: boolean; answered: number; correct: number | null }
+export interface TriviaGame {
+  id: string; kind: TriviaKind; topic: string | null; code: string | null; seconds: number; total: number;
+  families: [string, string] | null;
+  endsAt: number | null; ended: boolean; isHost: boolean;
+  mine: { answered: number; correct: number };
+  /** The same as in TriviaPage. */
+  freeLeft: number | null;
+  /** They need to join before they can play this one. */
+  locked: boolean;
+  players: TriviaPlayer[];
+  /** Each family's average number right, from everyone whose round counts. */
+  averages: Record<TriviaSide, number | null> | null;
+}
+export interface TriviaAsked { number: number; english: Pick<TriviaWords, "question" | "answers">; arabic: Pick<TriviaWords, "question" | "answers"> | null; msLeft: number | null }
+type TriviaWhy = Pick<TriviaWords, "explanation" | "source">;
+export interface TriviaResult { isRight: boolean; right: number; picked: number | null; english: TriviaWhy; arabic: TriviaWhy | null; isLast: boolean }
+
 /** Alerts at prayer times. open is false for anyone below the level it needs. */
 export interface PrayerAlerts { open: boolean; alerts: Alerts | null }

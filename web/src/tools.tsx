@@ -11,7 +11,7 @@ import { Store, useApi } from "./state";
 import { localDay } from "./tasbih";
 import { tracker } from "./tracker";
 import { Icon, TabIcon } from "./ui";
-import { daily, tools as words } from "./wording";
+import { daily, tools as words, trivia as triviaWords } from "./wording";
 
 export interface Tool {
   name: string;
@@ -22,6 +22,8 @@ export interface Tool {
   tier?: string | null;
   /** For a tool that decides for itself who can open it, in place of everyone who pays. */
   opensFor?: (who: Me) => boolean;
+  /** People below that level can still open it with a code from someone who has it. */
+  takesCodes?: boolean;
   /** For those who can use it, where things stand now, in place of the line under its name. Shows nothing until there is something to say. */
   Now?: (props: { usual: string }) => ComponentChildren;
 }
@@ -52,7 +54,7 @@ function DeedsToday({ usual }: { usual: string }) {
   return <>{today.length > 0 ? say`Today: ${today.filter(({ done }) => done.includes(day)).length} of ${today.length} done` : usual}</>;
 }
 
-const { prayerTimes, qibla, solatTracker, tasbih, deeds, fastingTracker, hijri } = brand.features;
+const { prayerTimes, qibla, solatTracker, tasbih, deeds, fastingTracker, hijri, trivia } = brand.features;
 /** Every tool in the Tools tab. To add one, give it a place and a line in brand/tools.ts, then an entry here. */
 const TOOLS: Record<ToolId, Tool> = {
   prayer: { name: daily.prayer.name, to: "/daily/prayer", icon: <Icon name="clock" size={26} />, isOn: prayerTimes },
@@ -64,17 +66,21 @@ const TOOLS: Record<ToolId, Tool> = {
   fasting: { name: daily.fasting.name, to: "/daily/fasting", icon: <Icon name="moon" size={26} />, isOn: fastingTracker, tier: brand.trackers.tier, opensFor: canOpenTrackers, Now: FastsLeft },
   hijri: { name: daily.hijri.name, to: "/daily/hijri", icon: <Icon name="calendar" size={26} />, isOn: hijri },
   convert: { name: daily.convert.name, to: "/daily/convert", icon: <Icon name="convert" size={26} />, isOn: hijri },
+  trivia: { name: triviaWords.name, to: "/daily/trivia", icon: <Icon name="quiz" size={26} />, isOn: trivia, tier: brand.trivia.tier, takesCodes: true },
 };
 const opensFor = ({ tier, opensFor }: Tool, who: Me | null | undefined) => !tier || (!!who && (opensFor?.(who) ?? who.paying));
 export const hasTools = brand.features.dailyReminders || Object.values(TOOLS).some(({ isOn }) => isOn);
 
 export interface ShownTool extends Tool { id: ToolId; isLocked: boolean }
-/** The sections this person sees. Tools for members show to members, and to anyone who could become one. */
+/** The sections this person sees. Tools for members show to members, and to anyone who could become one. One that takes codes opens for everyone else signed in. */
 export function sectionsFor(who: Me | null | undefined): { id: string; name: string; tools: ShownTool[] }[] {
-  return words.sections.map(({ id, name, tools }) => ({
-    id, name,
-    tools: tools.map((id) => ({ ...TOOLS[id], id, isLocked: !opensFor(TOOLS[id], who) })).filter(({ isOn, isLocked }) => isOn && (!isLocked || who?.canBuy)),
-  })).filter(({ tools }) => tools.length > 0);
+  const shown = (id: ToolId): ShownTool[] => {
+    const tool = TOOLS[id];
+    const isForOthers = !opensFor(tool, who);
+    if (!tool.isOn || (isForOthers && !who?.canBuy && !(who && tool.takesCodes))) return [];
+    return [{ ...tool, id, isLocked: isForOthers && !!who?.canBuy }];
+  };
+  return words.sections.map(({ id, name, tools }) => ({ id, name, tools: tools.flatMap(shown) })).filter(({ tools }) => tools.length > 0);
 }
 
 /** A list kept on this device only. null until they change it. */
