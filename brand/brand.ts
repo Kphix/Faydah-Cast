@@ -32,6 +32,8 @@ export const brand = {
    * `round` is how many questions are in a round.
    */
   trivia: { tier: "member", freeGames: 3, round: 10 },
+  /** The lowest level that can plan and track good deeds. */
+  deeds: { tier: "member" },
   /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
   quietHours: { from: 22, until: 6 },
   /** Shown to visitors who haven't signed in. */
@@ -83,6 +85,8 @@ export const brand = {
     trivia: true,
     /** Morning adhkar, evening adhkar and salawat reminders, in the Tools tab. */
     dailyReminders: true,
+    /** Good deeds members plan, are reminded of and tick off, in the Tools tab. The words are in daily.ts. */
+    deeds: true,
     /** A goal listeners type for themselves. It floats above every page, and shrinks to an olive seed. */
     goal: true,
     /** What each listener has done so far, on their home page. */

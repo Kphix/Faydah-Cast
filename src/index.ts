@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { handleAuth, limitCodes, loadListener } from "./auth";
 import type { AppEnv, Bindings } from "./env";
 import { calendar } from "./routes/calendar";
+import { deeds } from "./routes/deeds";
 import { syncCalendars } from "./calendars";
 import { account } from "./routes/account";
 import { admin } from "./routes/admin";
@@ -30,6 +31,7 @@ import { chapters } from "./routes/chapters";
 import { sendOwnerAlerts } from "./alerts";
 import { sendAnnouncements } from "./announcements";
 import { sendDaily } from "./daily";
+import { sendDeeds } from "./deeds";
 import { sendDueReminders } from "./reminders";
 import { episodePage } from "./preview";
 import { nightly } from "./stats";
@@ -88,6 +90,7 @@ app.route("/", postDrafts);
 app.route("/", chapters);
 if (brand.features.prayerCalendar && brand.features.prayerTimes) app.route("/", calendar);
 if (brand.features.trivia) app.route("/", trivia);
+if (brand.features.deeds) app.route("/", deeds);
 app.route("/admin", admin);
 
 app.notFound((c) => c.json({ message: "That page isn't here." }, 404));
@@ -101,7 +104,7 @@ app.onError((error, c) => {
 async function sendToMany(env: Bindings, now: number): Promise<void> {
   const most = Number(env.NOTIFICATIONS_PER_RUN);
   let left = most;
-  for (const send of [sendDaily, inviteBack, remindAway]) {
+  for (const send of [sendDaily, sendDeeds, inviteBack, remindAway]) {
     left -= await send(env, now, left - Math.floor(most / 2)).catch((error) => {
       console.error(error);
       return 0;

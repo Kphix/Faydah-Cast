@@ -35,6 +35,7 @@ import { FeedbackPage } from "./pages/feedback";
 import { ConvertPage, HijriPage } from "./pages/hijri";
 import { PrayerPage } from "./pages/prayer";
 import { CalendarPage, hasCalendar } from "./pages/calendar";
+import { DeedsPage } from "./pages/deeds";
 import { QiblaPage } from "./pages/qibla";
 import { JoinTriviaPage, NewTriviaPage, TriviaGamePage, TriviaHomePage } from "./pages/trivia";
 import { AdminTriviaPage } from "./admin/trivia";
@@ -91,6 +92,7 @@ const PAGES: PageEntry[] = [
     [/^\/daily\/trivia\/game\/([\w-]+)$/, "listener", (id) => <TriviaGamePage key={id} id={id} />],
     [/^\/admin\/trivia$/, "owner", () => <AdminTriviaPage />],
   ] satisfies PageEntry[] : []),
+  ...(brand.features.deeds ? [[/^\/daily\/deeds$/, "listener", () => <DeedsPage />]] satisfies PageEntry[] : []),
   ...(brand.features.hijri ? [[/^\/daily\/hijri$/, "anyone", () => <HijriPage />], [/^\/daily\/convert$/, "anyone", () => <ConvertPage />]] satisfies PageEntry[] : []),
   [/^\/search$/, "anyone", () => <SearchPage />],
   [/^\/look$/, "anyone", () => <LookPage />],

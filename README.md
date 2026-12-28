@@ -31,6 +31,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Trivia topics and wording | `brand/trivia.ts` |
 | Who can play trivia, free games for invited people, questions in a round | `trivia` in `brand/brand.ts` |
 | Trivia questions | The Trivia page in Manage. The ones to begin with are in `brand/triviaQuestions.ts` |
+| The ideas offered for good deeds | `deeds` in `brand/daily.ts` |
+| Which level can plan good deeds | `deeds` in `brand/brand.ts` |
 | The reminder for someone who has been away | `away` in `brand/brand.ts` |
 | Encouraging words after a count, a dhikr session, an episode or a goal | `brand/encouragement.ts` |
 | Words in the upgrade invitation | `brand/upgrade.ts` |
