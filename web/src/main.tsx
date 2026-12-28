@@ -30,7 +30,7 @@ import { AdminPostPage, AdminPostsPage } from "./admin/posts";
 import { StatsPage } from "./admin/stats";
 import { Account, rememberSource, SignIn, Welcome } from "./pages/account";
 import { EpisodePage, Home, LibraryPage, ShowPage } from "./pages/listen";
-import { DailyPage } from "./pages/daily";
+import { DailyPage, RemindersPage } from "./pages/daily";
 import { FeedbackPage } from "./pages/feedback";
 import { ConvertPage, HijriPage } from "./pages/hijri";
 import { PrayerPage } from "./pages/prayer";
@@ -67,7 +67,7 @@ import { Tour, TourPage } from "./Tour";
 import { ReflectionsPage, refreshReflections } from "./reflections";
 import { Back, go, Link, path } from "./router";
 import { me, refreshMe } from "./state";
-import { hasDaily } from "./HomeTabs";
+import { hasTools } from "./tools";
 import { Empty, Icon, Loading, Logo, TabIcon } from "./ui";
 import { rich, say } from "./say";
 
@@ -78,7 +78,8 @@ const PAGES: PageEntry[] = [
   [/^\/show\/([\w-]+)$/, "anyone", (id) => <ShowPage key={id} id={id} />],
   [/^\/episode\/([\w-]+)$/, "anyone", (id) => <EpisodePage key={id} id={id} />],
   [/^\/invocations$/, "anyone", () => <InvocationsPage />],
-  ...(hasDaily ? [[/^\/daily$/, "anyone", () => <DailyPage />]] satisfies PageEntry[] : []),
+  ...(hasTools ? [[/^\/daily$/, "anyone", () => <DailyPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.dailyReminders ? [[/^\/daily\/reminders$/, "anyone", () => <RemindersPage />]] satisfies PageEntry[] : []),
   ...(brand.features.tasbih ? [[/^\/daily\/tasbih$/, "anyone", () => <TasbihPage />]] satisfies PageEntry[] : []),
   ...(brand.features.prayerTimes ? [[/^\/daily\/prayer$/, "anyone", () => <PrayerPage />]] satisfies PageEntry[] : []),
   ...(hasCalendar ? [[/^\/daily\/prayer\/calendar$/, "listener", () => <CalendarPage />]] satisfies PageEntry[] : []),
@@ -179,7 +180,7 @@ function App() {
         <Link to="/" class="brand"><Logo />{brand.name}</Link>
         {tab("/", "home", say`Home`)}
         {tab("/library", "library", say`Library`)}
-        {hasDaily && tab("/daily", "daily", daily.title)}
+        {hasTools && tab("/daily", "daily", daily.title)}
         {who?.isAdmin && tab("/admin", "manage", say`Manage`, who.waiting)}
         {tab(who ? "/account" : "/sign-in", "you", who ? say`You` : say`Sign in`, who?.hasReply ? 1 : 0)}
       </nav>

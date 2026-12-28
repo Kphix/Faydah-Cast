@@ -1,4 +1,4 @@
-// The trivia in the Daily tab. Who can play is `trivia` in brand.ts, and the questions to begin with are in triviaQuestions.ts.
+// The trivia in the Tools tab. Who can play is `trivia` in brand.ts, and the questions to begin with are in triviaQuestions.ts.
 // Everything else about questions is on the Trivia page in Manage.
 export const trivia = {
   name: "Trivia",

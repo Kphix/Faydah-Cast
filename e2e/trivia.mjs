@@ -63,8 +63,9 @@ try {
   await step("the owner adds the starter questions and approves them", async () => {
     await owner.goto(`${server.url}/sign-in`);
     await signIn(owner, OWNER, "Kareem");
-    await owner.getByRole("link", { name: "Daily", exact: true }).click();
-    await owner.getByRole("link", { name: "Trivia", exact: true }).click();
+    await owner.getByRole("link", { name: "Tools", exact: true }).click();
+    await owner.locator("details.drawer > summary", { hasText: "Growth" }).click();
+    await owner.getByRole("link", { name: /^Trivia/ }).click();
     await owner.getByText("The questions are being prepared.").waitFor();
     await owner.getByRole("link", { name: "Approve questions" }).click();
     await owner.getByRole("button", { name: "Add starter questions" }).click();
@@ -126,6 +127,13 @@ try {
     await guest.getByLabel("Invite code").fill(` ${code.slice(0, 3).toLowerCase()} ${code.slice(3)}`);
     await guest.getByRole("button", { name: "Join with a code" }).click();
     await guest.getByText(/^You got \d+ of 10$/).waitFor();
+  });
+
+  await step("someone who can't join yet still finds their challenge among the tools", async () => {
+    await guest.goto(`${server.url}/daily`);
+    await guest.locator("details.drawer > summary", { hasText: "Growth" }).click();
+    await guest.getByRole("link", { name: /^Trivia/ }).click();
+    await guest.getByRole("link", { name: /The Bellos against The Musas/ }).waitFor();
   });
 
   await step("the scores arrive by themselves, and ending it shows the winner", async () => {

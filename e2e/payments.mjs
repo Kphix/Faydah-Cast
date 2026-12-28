@@ -137,13 +137,41 @@ try {
     await buyer.getByRole("button", { name: "Buy", exact: true }).waitFor();
   });
 
+  await step("someone taps a members' tool, and is shown what it does and how to join", async () => {
+    const free = await visitor("member");
+    paying.push(free);
+    await free.goto(`${server.url}/sign-in`);
+    await signIn(free, "member@example.com");
+    await free.getByRole("button", { name: "Continue" }).click();
+    await free.getByRole("link", { name: "Tools", exact: true }).click();
+    await unfold(free, "Qiblah, Prayer in my calendar");
+    await free.getByText("This star means a tool is for members.").waitFor();
+    await looks(free, "tools-free");
+    await free.getByRole("button", { name: /Prayer in my calendar/ }).click();
+    const preview = free.getByRole("dialog", { name: "Prayer in my calendar" });
+    await preview.getByText("12:45 PM").waitFor();
+    await looks(free, "tools-preview");
+    await preview.getByRole("button", { name: "Not now" }).click();
+    await preview.waitFor({ state: "detached" });
+    await unfold(free, "Growth");
+    await free.getByRole("button", { name: /^Trivia/ }).click();
+    await looks(free, "tools-preview-trivia");
+    await free.getByRole("button", { name: "I have a code from a friend" }).click();
+    await free.getByLabel("Invite code").waitFor();
+    await free.goto(`${server.url}/daily`);
+    await free.evaluate(() => localStorage.setItem("language", "ar"));
+    await free.reload();
+    await free.getByRole("button", { name: /احجز وقتًا للصلاة في العمل/ }).click();
+    await looks(free, "tools-preview-arabic");
+    await free.evaluate(() => localStorage.removeItem("language"));
+    await free.reload();
+    await free.getByRole("button", { name: /Prayer in my calendar/ }).click();
+    await free.getByRole("button", { name: "See membership" }).click();
+    await free.waitForURL(/\/upgrade$/);
+  });
+
   await step("someone tries membership free, then manages it", async () => {
-    const member = await visitor("member");
-    paying.push(member);
-    await member.goto(`${server.url}/sign-in`);
-    await signIn(member, "member@example.com");
-    await member.getByRole("button", { name: "Continue" }).click();
-    await member.getByRole("heading", { level: 1 }).first().waitFor();
+    const member = paying[1];
     await member.goto(`${server.url}/account`);
     await member.getByRole("link", { name: /^Membership/ }).click();
     await member.getByText("Free for 7 days, then").waitFor();
