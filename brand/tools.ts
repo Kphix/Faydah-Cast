@@ -2,7 +2,7 @@
 // in brand.ts. One that is off leaves no gap, and a section with nothing in it goes. A tool's name comes from daily.ts.
 const sections = [
   { id: "prayer", name: "Prayer", tools: ["prayer", "qibla", "calendar", "solat"] },
-  { id: "remembrance", name: "Remembrance", tools: ["tasbih"] },
+  { id: "remembrance", name: "Remembrance", tools: ["tasbih", "adhkar", "prayerPoints"] },
   { id: "growth", name: "Growth", tools: ["deeds", "fasting", "trivia"] },
   { id: "guides", name: "Calendar and guides", tools: ["hijri", "convert"] },
 ] as const;
@@ -35,6 +35,20 @@ export const tools = {
       },
     },
     tasbih: { line: "Count with beads" },
+    adhkar: {
+      line: "Your own, typed or in your voice",
+      preview: {
+        about: "Type a dhikr, say it in your own voice, or add a sound or a picture. It stays on your device, and you can set a reminder for each.",
+        sample: [{ name: "Ayat al-Kursi", at: 7 * 60, done: true }, { name: "Before sleep", at: 22 * 60 + 30, done: false }],
+      },
+    },
+    prayerPoints: {
+      line: "What you want to ask Allah for",
+      preview: {
+        about: "Write down what you want to ask Allah for, and choose when to be reminded of each.",
+        sample: [{ name: "Good health for my parents", at: 4 * 60 + 50, done: true }, { name: "Ease in my new work", at: 13 * 60 + 30, done: false }],
+      },
+    },
     deeds: {
       line: "Plan them, and tick them off",
       preview: {

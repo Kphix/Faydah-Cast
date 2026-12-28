@@ -1,36 +1,32 @@
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import { DAYS_BACK, fallsOn, type Schedule } from "../../../shared/deeds";
 import { addDays } from "../../../shared/prayer";
 import type { Deed, MyDeeds } from "../../../shared/types";
 import { api } from "../api";
 import { cheer } from "../cheer";
-import { clockTime, date } from "../format";
-import { phoneState, prepareNotifications } from "../notify";
+import { date } from "../format";
 import { Remove } from "../OwnComments";
+import { Bell, DayPicker, daysText, EVERY_DAY, minuteText, ReminderHelp, ReminderRow, toTime, weekday } from "../ReminderParts";
 import { Link } from "../router";
 import { locale, say } from "../say";
-import { me, useApi } from "../state";
+import { SharedList } from "../sharedList";
+import { me } from "../state";
 import { localDay } from "../tasbih";
 import { Drawer, Empty, Icon, Loading, Problem, Slide, useTitle } from "../ui";
 import { daily } from "../wording";
 
 type Run = (work: () => Promise<unknown>) => Promise<boolean>;
-const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const USUAL_MINUTE = 17 * 60;
+export const myDeeds = new SharedList<MyDeeds>("/deeds");
 
-const toMinute = (time: string) => { const [h, m] = time.split(":").map(Number); return h! * 60 + m!; };
-const toTime = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
-const minuteText = (minute: number) => clockTime(new Date(Date.UTC(2000, 0, 1, 0, minute)), "UTC");
 const noon = (day: string) => new Date(`${day}T12:00`);
 const today = () => localDay(new Date());
-/** 2 January 2000 was a Sunday. */
-const weekday = (day: number, style: "short" | "long") => new Date(2000, 0, 2 + day).toLocaleDateString(locale, { weekday: style });
 
 function whenText({ schedule, done }: Deed): string {
   if (schedule.every === "once") return done.length > 0 ? say`Done on ${date(noon(done.at(-1)!).getTime())}` : date(noon(schedule.day).getTime());
   if (schedule.every === "month") return say`Every month, on day ${schedule.day}`;
-  return schedule.days.length === 7 ? say`Every day` : new Intl.ListFormat(locale, { type: "unit" }).format(schedule.days.map((day) => weekday(day, "short")));
+  return daysText(schedule.days);
 }
 const detail = (deed: Deed) => (deed.minute === null || isFinished(deed) ? whenText(deed) : say`${whenText(deed)}, reminder at ${minuteText(deed.minute)}`);
 
@@ -44,6 +40,8 @@ function DeedForm({ deed, run, onDone }: { deed?: Deed; run: Run; onDone: () => 
   const [note, setNote] = useState(deed?.note ?? "");
   const [schedule, setSchedule] = useState<Schedule>(deed?.schedule ?? { every: "once", day: today() });
   const [minute, setMinute] = useState<number | null>(deed ? deed.minute : USUAL_MINUTE);
+  /** Stays when the reminder is switched off, so the time is still there if they change their mind. */
+  const [lastMinute, setLastMinute] = useState(minute ?? USUAL_MINUTE);
   const [busy, setBusy] = useState(false);
   const every = (kind: string): Schedule =>
     kind === "once" ? { every: "once", day: today() } : kind === "month" ? { every: "month", day: new Date().getDate() } : { every: "week", days: kind === "day" ? EVERY_DAY : [new Date().getDay()] };
@@ -68,17 +66,9 @@ function DeedForm({ deed, run, onDone }: { deed?: Deed; run: Run; onDone: () => 
       {schedule.every === "once" && <label>{say`Which day`}<input type="date" required value={schedule.day} onInput={(event) => setSchedule({ every: "once", day: event.currentTarget.value })} /></label>}
       {schedule.every === "month" && <label>{say`Day of the month`}<select value={schedule.day} onChange={(event) => setSchedule({ every: "month", day: Number(event.currentTarget.value) })}>{Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select>{schedule.day > 28 && <span class="meta">{say`In a shorter month, it's the last day.`}</span>}</label>}
       {schedule.every === "week" && kind === "week" && (
-        <div class="weekdays" role="group" aria-label={say`Days of the week`}>
-          {EVERY_DAY.map((day) => {
-            const on = schedule.days.includes(day);
-            return <button key={day} type="button" aria-pressed={on} aria-label={weekday(day, "long")} onClick={() => setSchedule({ every: "week", days: on ? schedule.days.filter((one) => one !== day) : [...schedule.days, day].sort() })}>{weekday(day, "short")}</button>;
-          })}
-        </div>
+        <DayPicker days={schedule.days} onChange={(days) => setSchedule({ every: "week", days })} />
       )}
-      <div class="daily-reminder">
-        <label class="check"><input type="checkbox" checked={minute !== null} onChange={(event) => setMinute(event.currentTarget.checked ? USUAL_MINUTE : null)} />{say`Remind me`}</label>
-        {minute !== null && <input type="time" required aria-label={say`Time of the reminder`} value={toTime(minute)} onChange={(event) => { if (event.currentTarget.value) setMinute(toMinute(event.currentTarget.value)); }} />}
-      </div>
+      <ReminderRow name={say`Remind me`} timeLabel={say`Time of the reminder`} on={minute !== null} minute={minute ?? lastMinute} onChange={(on, at) => { setLastMinute(at); setMinute(on ? at : null); }} />
       {isPast && <p class="meta">{say`That time has passed, so no reminder will come.`}</p>}
       <label>{say`Note (optional)`}<textarea rows={2} maxLength={1000} dir="auto" placeholder={say`Who, where, or what to bring`} value={note} onInput={(event) => setNote(event.currentTarget.value)} /></label>
       <div class="actions"><button class="primary" disabled={busy || (schedule.every === "week" && schedule.days.length === 0)}>{say`Save`}</button><button type="button" class="quiet" onClick={onDone}>{say`Cancel`}</button></div>
@@ -120,22 +110,21 @@ function DeedDetails({ deed, open, run, mark }: { deed: Deed; open: boolean; run
   );
 }
 
-function ReminderHelp({ deeds }: { deeds: Deed[] }) {
-  const phone = phoneState.use();
-  const who = me.use();
-  if (!deeds.some((deed) => deed.minute !== null && !isFinished(deed))) return null;
-  if (who?.muted) return <p class="meta">{say`Your notifications are muted, so these won't come.`} <Link to="/account">{say`Change it on your You page`}</Link></p>;
-  return phone === "on" || phone === "checking" ? null : <p class="meta">{say`These come as notifications, which are off on this device.`} <Link to="/notifications">{say`Turn on notifications`}</Link></p>;
+export const isReminding = (deed: Deed) => deed.minute !== null && !isFinished(deed);
+
+/** The reminders on their good deeds in a few words, for a row that leads to them. */
+export function DeedsBell() {
+  const { data } = myDeeds.use();
+  return <Bell minutes={(data?.deeds ?? []).filter(isReminding).map(({ minute }) => minute!)} />;
 }
 
 export function DeedsPage() {
   const { name, about } = daily.deeds;
   useTitle(name);
   const who = me.use()!;
-  const { data, error, reload } = useApi<MyDeeds>("/deeds");
+  const { data, error, reload } = myDeeds.use();
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  useEffect(() => { prepareNotifications().catch((failure) => console.warn("Notifications not ready:", failure)); }, []);
   if (error) return <Problem message={error} retry={reload} />;
   if (!data) return <Loading />;
   const { open, deeds } = data;
@@ -173,7 +162,7 @@ export function DeedsPage() {
               })}
             </ul>
           )}
-          <ReminderHelp deeds={deeds} />
+          {deeds.some(isReminding) && <ReminderHelp />}
         </section>
       )}
       {all.length > 0 && <dl class="figures progress"><div><dt>{say`Done in the last 7 days`}</dt><dd>{lately.toLocaleString(locale)}</dd></div><div><dt>{say`Done in all`}</dt><dd>{all.length.toLocaleString(locale)}</dd></div></dl>}

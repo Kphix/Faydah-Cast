@@ -26,6 +26,9 @@ export const brand = {
   payments: { currency: "cad", live: false, refundDays: 3 },
   /** The lowest level, from `tiers`, that can put prayer in a work calendar. Name a higher one here if you add it. */
   calendar: { tier: "member" },
+  /** The lowest level that can keep their own adhkar, and the lowest that can write prayer points. null opens one to everyone who signs in. */
+  adhkar: { tier: "member" as string | null },
+  prayerPoints: { tier: "member" as string | null },
   /**
    * The lowest level, from `tiers`, that can play trivia and start challenges. Anyone else can play `freeGames`
    * challenges in all, when someone gives them a code. Use 0 to keep every game for members.
@@ -95,8 +98,12 @@ export const brand = {
     fastingTracker: true,
     /** Lets sisters record when menses start and end, which pauses both trackers. Each switches it on for herself. */
     menstruationMode: true,
-    /** Morning adhkar, evening adhkar and salawat reminders, in the Tools tab. */
+    /** Morning adhkar, evening adhkar, salawat and tasbih reminders, in the Tools tab. */
     dailyReminders: true,
+    /** Adhkar people type, record or add themselves, kept on their own device. In the Tools tab. Words in daily.ts. */
+    adhkar: true,
+    /** Things people want to ask for in their du'a, each with a reminder. In the Tools tab. Words in daily.ts. */
+    prayerPoints: true,
     /** Good deeds members plan, are reminded of and tick off, in the Tools tab. The words are in daily.ts. */
     deeds: true,
     /** A goal listeners type for themselves. It floats above every page, and shrinks to an olive seed. */

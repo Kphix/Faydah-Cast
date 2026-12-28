@@ -15,6 +15,7 @@
     "test:hijri": "node e2e/hijri.mjs",
     "hijri:months": "node scripts/hijri-months.mjs",
     "test:calendar": "node e2e/calendar.mjs",
+    "test:adhkar": "node e2e/adhkar.mjs",
     "test:trivia": "node e2e/trivia.mjs",
     "test:alerts": "node e2e/alerts.mjs",
     "test:tracker": "node e2e/tracker.mjs",

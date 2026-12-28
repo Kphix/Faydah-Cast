@@ -6,6 +6,7 @@ import { alerts, hasAlerts, hasLeftover, keepAlerts, refreshAlerts, rings, sampl
 import { api } from "./api";
 import { allowNotifications, phoneState, prepareNotifications } from "./notify";
 import { readChoice } from "./prayer";
+import { BellLine } from "./ReminderParts";
 import { Link } from "./router";
 import { say, translate } from "./say";
 import { me } from "./state";
@@ -86,6 +87,19 @@ function Choices() {
   );
 }
 
+/** The prayers with an alert, or null when there is none. */
+function inWords(mine: Alerts | null): string | null {
+  const on = mine ? ALERTED.filter((name) => mine.rings[name] !== "off") : [];
+  if (on.length === 0) return null;
+  return on.length === ALERTED.length ? say`On for every prayer` : say`On for ${on.map((name) => names[name]).join(", ")}`;
+}
+
+/** Beside prayer times in the Tools tab: which prayers have an alert, or an invitation to set one. Only for those who can. */
+export function AlertsBell() {
+  const words = inWords(alerts.use());
+  return me.use()?.paying ? <BellLine on={words !== null}>{words ?? say`Set an alert`}</BellLine> : null;
+}
+
 /** On the prayer times page, for members and anyone who could become one. */
 export function AlertsDrawer() {
   const who = me.use();
@@ -93,10 +107,9 @@ export function AlertsDrawer() {
   const here = where.use();
   const leftover = hasLeftover.use();
   if (!hasAlerts || !(who?.paying || who?.canBuy || leftover) || !(here || mine || leftover)) return null;
-  const on = mine ? ALERTED.filter((name) => mine.rings[name] !== "off").length : 0;
   const { name, about } = daily.alerts;
   return (
-    <Drawer title={name} about={on === ALERTED.length ? say`On for every prayer` : on > 0 ? say`On for ${ALERTED.filter((one) => mine!.rings[one] !== "off").map((one) => names[one]).join(", ")}` : about}>
+    <Drawer title={name} about={inWords(mine) ?? about}>
       {who?.paying ? <Choices /> : (
         <>
           <p>{say`This is for members.`} {who?.canBuy && <Link to="/upgrade">{say`See membership`}</Link>}</p>

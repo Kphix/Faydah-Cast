@@ -21,6 +21,7 @@ import { payments, stripeWebhook } from "./routes/payments";
 import { invite } from "./routes/invite";
 import { listening } from "./routes/listening";
 import { ownNotes } from "./routes/ownNotes";
+import { ownReminders } from "./routes/ownReminders";
 import { posts } from "./routes/posts";
 import { reflections } from "./routes/reflections";
 import { reminders } from "./routes/reminders";
@@ -33,6 +34,7 @@ import { chapters } from "./routes/chapters";
 import { sendOwnerAlerts } from "./alerts";
 import { sendAnnouncements } from "./announcements";
 import { sendDaily } from "./daily";
+import { sendOwnReminders } from "./ownReminders";
 import { sendDeeds } from "./deeds";
 import { sendDueReminders } from "./reminders";
 import { episodePage } from "./preview";
@@ -87,6 +89,7 @@ app.route("/", voice);
 app.route("/", search);
 app.route("/", posts);
 app.route("/", ownNotes);
+if (brand.features.adhkar || brand.features.prayerPoints) app.route("/", ownReminders);
 app.route("/", transcripts);
 app.route("/", postDrafts);
 app.route("/", chapters);
@@ -111,7 +114,7 @@ async function sendToMany(env: Bindings, now: number): Promise<void> {
     console.error(error);
     return 0;
   });
-  for (const send of [sendDaily, sendDeeds, inviteBack, remindAway]) {
+  for (const send of [sendDaily, sendOwnReminders, sendDeeds, inviteBack, remindAway]) {
     left -= await send(env, now, Math.max(0, left - Math.floor(most / 2))).catch((error) => {
       console.error(error);
       return 0;

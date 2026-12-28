@@ -30,6 +30,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Solat and fasting trackers: names, and the streaks worth reaching | `solat` and `fasting` in `brand/daily.ts` |
 | Which level can mark in the trackers | `trackers` in `brand/brand.ts` |
 | Which level can use it | `calendar` in `brand/brand.ts` |
+| Which level can keep their own adhkar, and write prayer points | `adhkar` and `prayerPoints` in `brand/brand.ts` |
 | Trivia topics and wording | `brand/trivia.ts` |
 | Who can play trivia, free games for invited people, questions in a round | `trivia` in `brand/brand.ts` |
 | Trivia questions | The Trivia page in Manage. The ones to begin with are in `brand/triviaQuestions.ts` |
@@ -119,6 +120,7 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm run build && npm run test:payments` | Buying, membership and refunds in Chrome, with a stand-in for Stripe |
 | `npm run build && npm run test:hijri` | The Islamic calendar and the date converter in Chrome |
 | `npm run build && npm run test:calendar` | Prayer in a work calendar in Chrome, with a stand-in for Google and Outlook |
+| `npm run build && npm run test:adhkar` | A member's own adhkar, prayer points and their reminders in Chrome |
 | `npm run build && npm run test:trivia` | A round, and one family against another, in Chrome |
 | `npm run build && npm run test:alerts` | Adhan alerts in Chrome, with the clock moved to a prayer |
 | `npm run build && npm run test:tracker` | The solat and fasting trackers in Chrome, and that nothing marked leaves the device |

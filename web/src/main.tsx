@@ -43,6 +43,8 @@ import { AdminTriviaPage } from "./admin/trivia";
 import { SolatPage } from "./pages/solat";
 import { FastingPage } from "./pages/fasting";
 import { TasbihPage } from "./pages/tasbih";
+import { AdhkarPage } from "./pages/adhkar";
+import { PrayerPointsPage } from "./pages/prayerPoints";
 import { InvocationsPage } from "./pages/invocations";
 import { MessagesPage } from "./pages/messages";
 import { NotificationsPage } from "./pages/notifications";
@@ -90,6 +92,8 @@ const PAGES: PageEntry[] = [
   ...(brand.features.prayerTimes ? [[/^\/daily\/prayer$/, "anyone", () => <PrayerPage />]] satisfies PageEntry[] : []),
   ...(hasCalendar ? [[/^\/daily\/prayer\/calendar$/, "listener", () => <CalendarPage />]] satisfies PageEntry[] : []),
   ...(brand.features.qibla ? [[/^\/daily\/qibla$/, "anyone", () => <QiblaPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.adhkar ? [[/^\/daily\/adhkar$/, "listener", () => <AdhkarPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.prayerPoints ? [[/^\/daily\/prayer-points$/, "listener", () => <PrayerPointsPage />]] satisfies PageEntry[] : []),
   ...(brand.features.trivia ? [
     [/^\/daily\/trivia$/, "listener", () => <TriviaHomePage />],
     [/^\/daily\/trivia\/new$/, "listener", () => <NewTriviaPage />],
