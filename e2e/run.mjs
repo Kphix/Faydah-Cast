@@ -1198,7 +1198,7 @@ try {
   await step("a member plans good deeds, ticks them off and marks a day they forgot", async () => {
     await owner.goto(`${server.url}/daily`);
     await unfold(owner, "Growth");
-    await owner.getByRole("link", { name: /^Good deeds/ }).click();
+    await owner.locator(".rows").getByRole("link", { name: /^Good deeds/ }).click(); // It is pinned too.
     await owner.getByText("Nothing planned yet").waitFor();
     const add = async (work) => {
       await owner.getByRole("button", { name: "Add a good deed" }).click();

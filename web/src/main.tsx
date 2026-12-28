@@ -4,6 +4,7 @@ import "@fontsource/oxanium/latin-600.css";
 import "../../brand/theme.css";
 import "../../brand/arabic.css";
 import "./styles.css";
+import "./tracker.css";
 import { render } from "preact";
 import { useEffect } from "preact/hooks";
 import { brand } from "../../brand/brand";
@@ -37,6 +38,8 @@ import { PrayerPage } from "./pages/prayer";
 import { CalendarPage, hasCalendar } from "./pages/calendar";
 import { DeedsPage } from "./pages/deeds";
 import { QiblaPage } from "./pages/qibla";
+import { SolatPage } from "./pages/solat";
+import { FastingPage } from "./pages/fasting";
 import { TasbihPage } from "./pages/tasbih";
 import { InvocationsPage } from "./pages/invocations";
 import { MessagesPage } from "./pages/messages";
@@ -59,6 +62,8 @@ import { cameBack, FloatingGoal } from "./Goal";
 import { CancelPage } from "./leaving";
 import { BoughtPage, UpgradePage } from "./shop";
 import { SearchPage } from "./pages/search";
+import { AlertCard } from "./AlertCard";
+import { arrived, refreshAlerts, startAlerts } from "./alerts";
 import { startLook } from "./look";
 import { LookPage } from "./LookPanel";
 import { PlayerBar } from "./PlayerBar";
@@ -84,6 +89,8 @@ const PAGES: PageEntry[] = [
   ...(brand.features.prayerTimes ? [[/^\/daily\/prayer$/, "anyone", () => <PrayerPage />]] satisfies PageEntry[] : []),
   ...(hasCalendar ? [[/^\/daily\/prayer\/calendar$/, "listener", () => <CalendarPage />]] satisfies PageEntry[] : []),
   ...(brand.features.qibla ? [[/^\/daily\/qibla$/, "anyone", () => <QiblaPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.solatTracker ? [[/^\/daily\/solat$/, "listener", () => <SolatPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.fastingTracker ? [[/^\/daily\/fasting$/, "listener", () => <FastingPage />]] satisfies PageEntry[] : []),
   ...(brand.features.deeds ? [[/^\/daily\/deeds$/, "listener", () => <DeedsPage />]] satisfies PageEntry[] : []),
   ...(brand.features.hijri ? [[/^\/daily\/hijri$/, "anyone", () => <HijriPage />], [/^\/daily\/convert$/, "anyone", () => <ConvertPage />]] satisfies PageEntry[] : []),
   [/^\/search$/, "anyone", () => <SearchPage />],
@@ -181,6 +188,7 @@ function App() {
       <main><Page /></main>
       <PlayerBar />
       <FloatingGoal />
+      <AlertCard />
       <Cheer />
       <TimeSheet />
       <Tour />
@@ -191,13 +199,14 @@ function App() {
 startLook();
 startScene();
 startTaps();
+startAlerts();
 cameBack();
-if (/[?&](n|play)=/.test(location.search)) history.replaceState(null, "", countOpening(location.href));
+if (/[?&](n|play|alert)=/.test(location.search)) history.replaceState(null, "", countOpening(location.href));
 rememberSource();
 render(<App />, document.getElementById("app")!);
 
 // If this fails they are most likely offline. Show the public pages, which explain that themselves.
-refreshMe().then(() => Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags(), refreshPhone().catch((error) => console.warn("Notifications not refreshed:", error))])).catch(() => me.get() === undefined && me.set(null));
+refreshMe().then(() => Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags(), refreshAlerts().catch((error) => console.warn("Alerts not refreshed:", error)), refreshPhone().catch((error) => console.warn("Notifications not refreshed:", error))])).catch(() => me.get() === undefined && me.set(null));
 refreshInvocations().catch((error) => console.warn("Invocations not loaded:", error));
 void letGo(); // A track held for repeating last time, if the app was closed part-way.
 document.addEventListener("visibilitychange", () => {
@@ -210,6 +219,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
   // A tapped notification opens its page in the window that is already open.
   navigator.serviceWorker.addEventListener("message", (event) => {
     if (typeof event.data?.open === "string") go(countOpening(event.data.open));
+    if (typeof event.data?.prayer === "string") arrived(event.data.prayer);
     if (event.data?.arrived && me.get()) refreshMe().catch((error) => console.warn("Not refreshed:", error)); // So a reply or question shows straight away.
   });
 }

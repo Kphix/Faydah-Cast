@@ -5,6 +5,7 @@ import { tiers, EMAIL_CONSENT, LISTENING_NOTICE, TARGETING_CONSENT } from "../wo
 import { NOTICE_VERSION } from "../../../brand/wording";
 import type { Topic } from "../../../shared/types";
 import { float, setFloat } from "../Goal";
+import { refreshAlerts } from "../alerts";
 import { api } from "../api";
 import { refreshLibrary } from "../library";
 import { refreshOwnTags } from "../ownTags";
@@ -12,6 +13,7 @@ import { date } from "../format";
 import { LanguageChoice } from "../LanguageChoice";
 import { LookPanel } from "../LookPanel";
 import { forgetThisPhone } from "../notify";
+import { forgetTracker } from "../tracker";
 import { refreshProgress, stop } from "../player";
 import { refreshReflections } from "../reflections";
 import { go, Link, nextPage } from "../router";
@@ -173,7 +175,7 @@ export function Account() {
   const leave = async () => {
     stop();
     me.set(null);
-    await Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags()]);
+    await Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags(), refreshAlerts()]);
     go("/");
   };
   const choose = async (purpose: "email" | "targeting", given: boolean) => {
@@ -194,6 +196,7 @@ export function Account() {
   const remove = useSubmit(async () => {
     await forgetThisPhone();
     await api("/me", { method: "DELETE" });
+    forgetTracker();
     await leave();
   });
 

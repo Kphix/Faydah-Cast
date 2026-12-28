@@ -63,23 +63,31 @@ async function audio(request) {
 // The notification arrives complete, so it shows with the app closed or signed out.
 // Something must always be shown, or iPhones withdraw permission.
 self.addEventListener("push", (event) => {
-  event.waitUntil(Promise.all([
-    show(event.data),
-    self.clients.matchAll({ type: "window" }).then((windows) => windows.forEach((open) => open.postMessage({ arrived: true }))),
-  ]));
+  event.waitUntil(
+    self.clients.matchAll({ type: "window" }).then((windows) => {
+      const notice = read(event.data);
+      windows.forEach((open) => open.postMessage({ arrived: true, prayer: notice.ring && notice.navigate }));
+      // An app in front of them makes the sound for a prayer itself.
+      return show(notice, Boolean(notice.ring) && windows.some((open) => open.visibilityState === "visible"));
+    }),
+  );
 });
 
-function show(data) {
+function read(data) {
   let notice = { title: "Something new to listen to", body: "Open the app to see it.", navigate: "/" };
   try {
     notice = data.json().notification;
   } catch (error) {
     console.error("A notification couldn't be read:", error);
   }
+  return notice;
+}
+
+function show(notice, isHeard) {
   return self.registration.showNotification(notice.title, {
-    body: notice.body, icon: "/icons/icon-192.png", tag: notice.navigate, data: notice.navigate,
+    body: notice.body, icon: "/icons/icon-192.png", tag: notice.tag ?? notice.navigate, renotify: Boolean(notice.tag), silent: notice.silent === true || isHeard, data: notice.navigate,
     // Android shows two buttons at most. An episode can start straight from its notification.
-    actions: isEpisode(notice.navigate)
+    actions: notice.ring === "adhan" ? [{ action: "play", title: "Play the adhan" }, { action: "open", title: "Open" }] : isEpisode(notice.navigate)
       ? [{ action: "play", title: "Play" }, { action: "open", title: "Open" }]
       : [{ action: "open", title: "Open" }, { action: "settings", title: "Notification settings" }],
   });
