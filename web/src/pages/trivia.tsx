@@ -120,7 +120,7 @@ export function TriviaHomePage() {
           <h2>{say`Your challenges`}</h2>
           <ul class="episodes">{data.challenges.map((one) => (
             <li class="episode" key={one.id}><div class="about"><Link to={`${PATH}/game/${one.id}`} class="name">{titleOf(one)}</Link>
-              <p class="meta">{one.endsAt <= Date.now() ? say`Ended` : one.isDone ? say`You've played. It ends ${dayAndTime(one.endsAt)}.` : say`Your turn. It ends ${dayAndTime(one.endsAt)}.`}</p></div></li>
+              <p class="meta">{one.endsAt <= Date.now() ? say`This challenge has ended.` : one.isDone ? say`You've played. It ends ${dayAndTime(one.endsAt)}.` : say`Your turn. It ends ${dayAndTime(one.endsAt)}.`}</p></div></li>
           ))}</ul>
         </section>
       )}
@@ -372,7 +372,7 @@ export function TriviaGamePage({ id }: { id: string }) {
   return (
     <>
       <h1 dir="auto">{titleOf(game)}</h1>
-      {game.endsAt !== null && <p class="meta">{game.ended ? say`Ended` : say`It ends ${dayAndTime(game.endsAt)}.`}</p>}
+      {game.endsAt !== null && <p class="meta">{game.ended ? say`This challenge has ended.` : say`It ends ${dayAndTime(game.endsAt)}.`}</p>}
       {done && <section class="offer result" role="status"><p class="average">{say`You got ${correct} of ${game.total}`}</p><p>{line}</p></section>}
       {game.kind === "solo" && done && <div class="actions"><button class="primary" disabled={busy} onClick={again}>{say`Play another round`}</button><Link to={PATH} class="quiet">{say`Choose a topic`}</Link></div>}
       {game.kind !== "solo" && !done && !game.ended && !game.locked && <div class="actions"><button class="primary" onClick={() => setPlaying(true)}>{answered > 0 ? say`Carry on` : say`Play my round`}</button></div>}

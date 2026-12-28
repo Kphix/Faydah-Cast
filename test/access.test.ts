@@ -20,8 +20,8 @@ describe("private access", () => {
     const ada = await signIn("ada@example.com");
     const grace = await signIn("grace@example.com");
     expect(await list(owner)).toMatchObject([{ people: [{ joined: true }] }]);
-    expect(await me(ada)).toMatchObject({ paying: true, isAdmin: false, access: { tier: "member", expiresAt: null } });
-    expect(await me(grace)).toMatchObject({ paying: false, access: null });
+    expect(await me(ada)).toMatchObject({ paying: true, trackers: true, isAdmin: false, access: { tier: "member", expiresAt: null } });
+    expect(await me(grace)).toMatchObject({ paying: false, trackers: false, access: null });
     expect([await listen(ada, paid), await listen(grace, paid)]).toEqual([200, 402]);
     expect((await call("/api/me/font", { method: "PUT", cookie: ada, body: { font: "baloo" } })).status).toBe(200);
     expect((await call(`/api/episodes/${paid}/reflections`, { method: "POST", cookie: ada, body: { positionMs: 0, message: "" } })).status).toBe(201);
@@ -39,7 +39,7 @@ describe("private access", () => {
     expect(await listen(ada, paid)).toBe(200);
     vi.useFakeTimers({ now: Date.now() + DAY + 1000, toFake: ["Date"] });
     expect(await listen(ada, paid)).toBe(402);
-    expect(await me(ada)).toMatchObject({ paying: false, access: null });
+    expect(await me(ada)).toMatchObject({ paying: false, trackers: false, access: null });
 
     await give(owner, "ada@example.com");
     expect(await listen(ada, paid)).toBe(200);

@@ -65,6 +65,12 @@ export function Privacy() {
         </>
       )}
       {features.tasbih && <><h2>Tasbih</h2><p>Your counts stay on your device. We never see them.</p></>}
+      {(features.solatTracker || features.fastingTracker) && (
+        <>
+          <h2>Solat and fasting trackers</h2>
+          <p>What you mark, your notes{features.menstruationMode && " and anything in menstruation mode"} stay on your device, kept apart for each account that signs in there. They are never sent to us, so the publisher can't see them and we can't recover them. They stay on the device when you sign out. You can delete them in the tracker, and deleting your account removes them from the device you do it on. A copy you save is an ordinary file, and anyone who opens it can read it.</p>
+        </>
+      )}
       {features.hijri && <><h2>Islamic calendar</h2><p>The dates you convert, the way you choose to work out the calendar, and any change you make to match your local moon stay on your device. We never see them.</p></>}
       <h2>How long we keep it</h2>
       <p>We keep your information while you have an account. Deleting your account on the You page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, notes, goals, good deeds, tags, calendar settings, messages, voice messages sent only to you, feedback, trivia, notification records and listening history straight away. Trivia rounds are deleted after 90 days in any case. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay. If you paid for something, any membership ends, and we keep the amount, date and what it was for, without your name or email. If you told us why you cancelled, we keep only which reason you picked, without what you wrote or who you are. Stripe keeps its own record of payments for as long as the law asks it to.</p>

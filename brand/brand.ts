@@ -32,6 +32,8 @@ export const brand = {
    * `round` is how many questions are in a round.
    */
   trivia: { tier: "member", freeGames: 3, round: 10 },
+  /** The lowest level that can mark in the solat and fasting trackers. */
+  trackers: { tier: "member" },
   /** The lowest level that can plan and track good deeds. */
   deeds: { tier: "member" },
   /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
@@ -83,6 +85,12 @@ export const brand = {
     prayerCalendar: true,
     /** Questions to answer alone, against friends, or family against family. Its words are in trivia.ts. */
     trivia: true,
+    /** Marks each solat with a streak, for members. Its words are in daily.ts. */
+    solatTracker: true,
+    /** Marks the fasts of Ramadan and the ones to make up, for members. */
+    fastingTracker: true,
+    /** Lets sisters record when menses start and end, which pauses both trackers. Each switches it on for herself. */
+    menstruationMode: true,
     /** Morning adhkar, evening adhkar and salawat reminders, in the Tools tab. */
     dailyReminders: true,
     /** Good deeds members plan, are reminded of and tick off, in the Tools tab. The words are in daily.ts. */

@@ -5,7 +5,7 @@ import { brand } from "../../brand/brand";
 import { homeLayout } from "../../shared/home";
 import type { Achievements, Goal, Me } from "../../shared/types";
 import { endMemberships, membershipOf } from "../payments";
-import { forgetGiven, isPaying } from "../access";
+import { forgetGiven, isPaying, reaches } from "../access";
 import { ownerNews } from "../alerts";
 import { stopWaiting } from "../announcements";
 import { readyListener, signedIn } from "../auth";
@@ -70,7 +70,7 @@ export const account = new Hono<AppEnv>()
     const me: Me = {
       email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready, name: listener.name,
       emailConsent: choice.email, targetingConsent: choice.targeting, episodesConsent: choice.episodes, newsConsent: choice.news, offersConsent: choice.offers,
-      paying: isPaying(listener), access: listener.access, membership, comeBack, canBuy: listener.canBuy, font: isPaying(listener) ? listener.font : null,
+      paying: isPaying(listener), access: listener.access, membership, comeBack, canBuy: listener.canBuy, trackers: reaches(listener, brand.trackers.tier), font: isPaying(listener) ? listener.font : null,
       home: homeLayout(settings?.home_layout ? JSON.parse(settings.home_layout) : null), tour: settings != null && settings.tour_from !== null && settings.tour_from <= Date.now(), updates, muted: settings?.muted === 1, goals: goals.results, hasReply: reply?.unread === 1, waiting: news ? news.joinedCount + news.questions : 0,
     };
     return c.json(me);

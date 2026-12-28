@@ -4,6 +4,7 @@ import "@fontsource/oxanium/latin-600.css";
 import "../../brand/theme.css";
 import "../../brand/arabic.css";
 import "./styles.css";
+import "./tracker.css";
 import { render } from "preact";
 import { useEffect } from "preact/hooks";
 import { brand } from "../../brand/brand";
@@ -39,6 +40,8 @@ import { DeedsPage } from "./pages/deeds";
 import { QiblaPage } from "./pages/qibla";
 import { JoinTriviaPage, NewTriviaPage, TriviaGamePage, TriviaHomePage } from "./pages/trivia";
 import { AdminTriviaPage } from "./admin/trivia";
+import { SolatPage } from "./pages/solat";
+import { FastingPage } from "./pages/fasting";
 import { TasbihPage } from "./pages/tasbih";
 import { InvocationsPage } from "./pages/invocations";
 import { MessagesPage } from "./pages/messages";
@@ -92,6 +95,8 @@ const PAGES: PageEntry[] = [
     [/^\/daily\/trivia\/game\/([\w-]+)$/, "listener", (id) => <TriviaGamePage key={id} id={id} />],
     [/^\/admin\/trivia$/, "owner", () => <AdminTriviaPage />],
   ] satisfies PageEntry[] : []),
+  ...(brand.features.solatTracker ? [[/^\/daily\/solat$/, "listener", () => <SolatPage />]] satisfies PageEntry[] : []),
+  ...(brand.features.fastingTracker ? [[/^\/daily\/fasting$/, "listener", () => <FastingPage />]] satisfies PageEntry[] : []),
   ...(brand.features.deeds ? [[/^\/daily\/deeds$/, "listener", () => <DeedsPage />]] satisfies PageEntry[] : []),
   ...(brand.features.hijri ? [[/^\/daily\/hijri$/, "anyone", () => <HijriPage />], [/^\/daily\/convert$/, "anyone", () => <ConvertPage />]] satisfies PageEntry[] : []),
   [/^\/search$/, "anyone", () => <SearchPage />],

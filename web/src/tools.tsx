@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { brand } from "../../brand/brand";
 import type { ToolId } from "../../brand/tools";
+import { fastsOwed, isEmpty, PRAYERS } from "../../shared/tracker";
 import type { Me, MyDeeds, PrayerCalendar } from "../../shared/types";
 import { clockTime } from "./format";
 import { hasCalendar } from "./pages/calendar";
@@ -8,6 +9,7 @@ import { isForToday } from "./pages/deeds";
 import { say } from "./say";
 import { Store, useApi } from "./state";
 import { localDay } from "./tasbih";
+import { tracker } from "./tracker";
 import { Icon, TabIcon } from "./ui";
 import { daily, tools as words, trivia as triviaWords } from "./wording";
 
@@ -18,6 +20,8 @@ export interface Tool {
   isOn: boolean;
   /** The lowest level that can use it. Without one, it is for everyone. */
   tier?: string | null;
+  /** For a tool that decides for itself who can open it, in place of everyone who pays. */
+  opensFor?: (who: Me) => boolean;
   /** People below that level can still open it with a code from someone who has it. */
   takesCodes?: boolean;
   /** For those who can use it, where things stand now, in place of the line under its name. Shows nothing until there is something to say. */
@@ -31,6 +35,18 @@ function NextBlock({ usual }: { usual: string }) {
   return <>{next.slot === "jumuah" ? daily.calendar.jumuah : daily.prayer.names[next.slot]} {clockTime(new Date(next.startsAt), data!.plan!.timeZone)}</>;
 }
 
+function SolatToday({ usual }: { usual: string }) {
+  const marks = tracker.use().solat[localDay(new Date())] ?? {};
+  const prayed = PRAYERS.filter((prayer) => marks[prayer] && marks[prayer] !== "missed").length;
+  return <>{prayed ? say`${prayed} of ${PRAYERS.length} today` : usual}</>;
+}
+function FastsLeft({ usual }: { usual: string }) {
+  const { marked, before } = fastsOwed(tracker.use());
+  return <>{marked.length + before ? say`${marked.length + before} to make up` : usual}</>;
+}
+/** Someone whose membership ended can still read, save and delete what they marked. */
+const canOpenTrackers = (who: Me) => who.trackers || !isEmpty(tracker.get());
+
 function DeedsToday({ usual }: { usual: string }) {
   const { data } = useApi<MyDeeds>("/deeds");
   const day = localDay(new Date());
@@ -38,18 +54,21 @@ function DeedsToday({ usual }: { usual: string }) {
   return <>{today.length > 0 ? say`Today: ${today.filter(({ done }) => done.includes(day)).length} of ${today.length} done` : usual}</>;
 }
 
-const { prayerTimes, qibla, tasbih, hijri, deeds, trivia } = brand.features;
+const { prayerTimes, qibla, solatTracker, tasbih, deeds, fastingTracker, hijri, trivia } = brand.features;
 /** Every tool in the Tools tab. To add one, give it a place and a line in brand/tools.ts, then an entry here. */
 const TOOLS: Record<ToolId, Tool> = {
   prayer: { name: daily.prayer.name, to: "/daily/prayer", icon: <Icon name="clock" size={26} />, isOn: prayerTimes },
   qibla: { name: daily.qibla.name, to: "/daily/qibla", icon: <TabIcon name="qibla" size={26} />, isOn: qibla },
   calendar: { name: daily.calendar.name, to: "/daily/prayer/calendar", icon: <Icon name="work" size={26} />, isOn: hasCalendar, tier: brand.calendar.tier, Now: NextBlock },
+  solat: { name: daily.solat.name, to: "/daily/solat", icon: <Icon name="check" size={26} />, isOn: solatTracker, tier: brand.trackers.tier, opensFor: canOpenTrackers, Now: SolatToday },
   tasbih: { name: daily.tasbih.name, to: "/daily/tasbih", icon: <Icon name="beads" size={26} />, isOn: tasbih },
   deeds: { name: daily.deeds.name, to: "/daily/deeds", icon: <Icon name="seedling" size={26} />, isOn: deeds, tier: brand.deeds.tier, Now: DeedsToday },
+  fasting: { name: daily.fasting.name, to: "/daily/fasting", icon: <Icon name="moon" size={26} />, isOn: fastingTracker, tier: brand.trackers.tier, opensFor: canOpenTrackers, Now: FastsLeft },
   hijri: { name: daily.hijri.name, to: "/daily/hijri", icon: <Icon name="calendar" size={26} />, isOn: hijri },
   convert: { name: daily.convert.name, to: "/daily/convert", icon: <Icon name="convert" size={26} />, isOn: hijri },
   trivia: { name: triviaWords.name, to: "/daily/trivia", icon: <Icon name="quiz" size={26} />, isOn: trivia, tier: brand.trivia.tier, takesCodes: true },
 };
+const opensFor = ({ tier, opensFor }: Tool, who: Me | null | undefined) => !tier || (!!who && (opensFor?.(who) ?? who.paying));
 export const hasTools = brand.features.dailyReminders || Object.values(TOOLS).some(({ isOn }) => isOn);
 
 export interface ShownTool extends Tool { id: ToolId; isLocked: boolean }
@@ -57,7 +76,7 @@ export interface ShownTool extends Tool { id: ToolId; isLocked: boolean }
 export function sectionsFor(who: Me | null | undefined): { id: string; name: string; tools: ShownTool[] }[] {
   const shown = (id: ToolId): ShownTool[] => {
     const tool = TOOLS[id];
-    const isForOthers = !!tool.tier && !who?.paying;
+    const isForOthers = !opensFor(tool, who);
     if (!tool.isOn || (isForOthers && !who?.canBuy && !(who && tool.takesCodes))) return [];
     return [{ ...tool, id, isLocked: isForOthers && !!who?.canBuy }];
   };
