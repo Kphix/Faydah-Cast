@@ -70,7 +70,18 @@ export const daily = {
       ["Have you sent salawat today?", "Count your own on the tasbih."],
       ["Send your salawat", "A few now, and more when you can."],
     ] },
+    { id: "tasbih", name: "Tasbih", usually: "20:30", opens: "/daily/tasbih", lines: [
+      ["Time for your tasbih", "Your beads are ready when you are."],
+      ["A quiet minute with your beads", "Tap to carry on counting."],
+    ] },
   ] as { id: string; name: string; usually: string; opens: string; lines: [title: string, under: string][] }[],
+  /** Adhkar each person keeps for themselves: typed, recorded, or added as a sound or a picture. They stay on that person's device. */
+  adhkar: {
+    name: "My adhkar",
+  },
+  prayerPoints: {
+    name: "Prayer points",
+  },
   /** Good deeds people plan for themselves. One tap on an idea fills it in, and they can type anything else. */
   deeds: {
     name: "Good deeds",

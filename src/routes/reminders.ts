@@ -6,6 +6,7 @@ import { readyListener } from "../auth";
 import { listDaily, moveDaily, nextAt } from "../daily";
 import { moveDeeds } from "../deeds";
 import type { AppEnv } from "../env";
+import { moveOwnReminders } from "../ownReminders";
 import { liveEpisode } from "../episodes";
 import { isPhoneKey, isPushAddress, publicKey } from "../push";
 import { moveReminders, nextOn } from "../reminders";
@@ -77,7 +78,10 @@ export const reminders = new Hono<AppEnv>()
     )
       .bind(endpoint, listener.id, Date.now(), p256dh, auth, zone).run();
     const now = Date.now();
-    await Promise.all([moveDaily(c.env, listener.id, zone, now), moveReminders(c.env, listener.id, zone, now), moveDeeds(c.env, listener.id, zone, now)]);
+    await Promise.all([
+      moveDaily(c.env, listener.id, zone, now), moveOwnReminders(c.env, listener.id, zone, now),
+      moveReminders(c.env, listener.id, zone, now), moveDeeds(c.env, listener.id, zone, now),
+    ]);
     return c.json({ ok: true });
   })
   .post("/phones/remove", async (c) => {

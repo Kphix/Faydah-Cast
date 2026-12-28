@@ -2,10 +2,14 @@ import type { ComponentChildren } from "preact";
 import { brand } from "../../brand/brand";
 import type { ToolId } from "../../brand/tools";
 import { fastsOwed, isEmpty, PRAYERS } from "../../shared/tracker";
-import type { Me, MyDeeds, PrayerCalendar } from "../../shared/types";
+import type { Me, PrayerCalendar } from "../../shared/types";
+import { hasAlerts } from "./alerts";
+import { DailyBell } from "./DailyReminders";
 import { clockTime } from "./format";
+import { OwnBell } from "./ownReminders";
 import { hasCalendar } from "./pages/calendar";
-import { isForToday } from "./pages/deeds";
+import { DeedsBell, isForToday, myDeeds } from "./pages/deeds";
+import { AlertsBell } from "./PrayerAlerts";
 import { say } from "./say";
 import { Store, useApi } from "./state";
 import { localDay } from "./tasbih";
@@ -26,6 +30,8 @@ export interface Tool {
   takesCodes?: boolean;
   /** For those who can use it, where things stand now, in place of the line under its name. Shows nothing until there is something to say. */
   Now?: (props: { usual: string }) => ComponentChildren;
+  /** For a tool with reminders, for those who can use it: the time that is set, or an invitation to set one. */
+  Reminds?: () => ComponentChildren;
 }
 
 function NextBlock({ usual }: { usual: string }) {
@@ -48,21 +54,23 @@ function FastsLeft({ usual }: { usual: string }) {
 const canOpenTrackers = (who: Me) => who.trackers || !isEmpty(tracker.get());
 
 function DeedsToday({ usual }: { usual: string }) {
-  const { data } = useApi<MyDeeds>("/deeds");
+  const { data } = myDeeds.use();
   const day = localDay(new Date());
   const today = (data?.deeds ?? []).filter((deed) => isForToday(deed, day));
   return <>{today.length > 0 ? say`Today: ${today.filter(({ done }) => done.includes(day)).length} of ${today.length} done` : usual}</>;
 }
 
-const { prayerTimes, qibla, solatTracker, tasbih, deeds, fastingTracker, hijri, trivia } = brand.features;
+const { prayerTimes, qibla, solatTracker, tasbih, adhkar, prayerPoints, dailyReminders, deeds, fastingTracker, hijri, trivia } = brand.features;
 /** Every tool in the Tools tab. To add one, give it a place and a line in brand/tools.ts, then an entry here. */
 const TOOLS: Record<ToolId, Tool> = {
-  prayer: { name: daily.prayer.name, to: "/daily/prayer", icon: <Icon name="clock" size={26} />, isOn: prayerTimes },
+  prayer: { name: daily.prayer.name, to: "/daily/prayer", icon: <Icon name="clock" size={26} />, isOn: prayerTimes, ...(hasAlerts && { Reminds: AlertsBell }) },
   qibla: { name: daily.qibla.name, to: "/daily/qibla", icon: <TabIcon name="qibla" size={26} />, isOn: qibla },
   calendar: { name: daily.calendar.name, to: "/daily/prayer/calendar", icon: <Icon name="work" size={26} />, isOn: hasCalendar, tier: brand.calendar.tier, Now: NextBlock },
   solat: { name: daily.solat.name, to: "/daily/solat", icon: <Icon name="check" size={26} />, isOn: solatTracker, tier: brand.trackers.tier, opensFor: canOpenTrackers, Now: SolatToday },
-  tasbih: { name: daily.tasbih.name, to: "/daily/tasbih", icon: <Icon name="beads" size={26} />, isOn: tasbih },
-  deeds: { name: daily.deeds.name, to: "/daily/deeds", icon: <Icon name="seedling" size={26} />, isOn: deeds, tier: brand.deeds.tier, Now: DeedsToday },
+  tasbih: { name: daily.tasbih.name, to: "/daily/tasbih", icon: <Icon name="beads" size={26} />, isOn: tasbih, ...(dailyReminders && { Reminds: () => <DailyBell only={["tasbih", "salawat"]} /> }) },
+  adhkar: { name: daily.adhkar.name, to: "/daily/adhkar", icon: <Icon name="book" size={26} />, isOn: adhkar, tier: brand.adhkar.tier, Reminds: () => <OwnBell kind="dhikr" /> },
+  prayerPoints: { name: daily.prayerPoints.name, to: "/daily/prayer-points", icon: <Icon name="hands" size={26} />, isOn: prayerPoints, tier: brand.prayerPoints.tier, Reminds: () => <OwnBell kind="point" /> },
+  deeds: { name: daily.deeds.name, to: "/daily/deeds", icon: <Icon name="seedling" size={26} />, isOn: deeds, tier: brand.deeds.tier, Now: DeedsToday, Reminds: DeedsBell },
   fasting: { name: daily.fasting.name, to: "/daily/fasting", icon: <Icon name="moon" size={26} />, isOn: fastingTracker, tier: brand.trackers.tier, opensFor: canOpenTrackers, Now: FastsLeft },
   hijri: { name: daily.hijri.name, to: "/daily/hijri", icon: <Icon name="calendar" size={26} />, isOn: hijri },
   convert: { name: daily.convert.name, to: "/daily/convert", icon: <Icon name="convert" size={26} />, isOn: hijri },

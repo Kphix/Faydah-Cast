@@ -1,23 +1,25 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
+import { fallsOn } from "../../../shared/deeds";
 import { DAY } from "../../../shared/hijri";
-import type { DailyReminder } from "../../../shared/types";
-import { DailyReminders } from "../DailyReminders";
+import { DailyReminders, reminders } from "../DailyReminders";
 import { clockTime, fullDay, hijri } from "../format";
 import { dateOf, method, shift, useToday } from "../hijri";
+import { ownReminders } from "../ownReminders";
 import { readChoice } from "../prayer";
+import { minuteText } from "../ReminderParts";
 import { go, Link } from "../router";
 import { say } from "../say";
-import { me, useApi } from "../state";
+import { me } from "../state";
+import { localDay } from "../tasbih";
 import { opened, pins, sectionsFor, type ShownTool } from "../tools";
 import { Icon, useTitle } from "../ui";
 import { daily, tools as words, upgrade } from "../wording";
+import { isReminding, myDeeds } from "./deeds";
 import { until, usePrayers } from "./prayer";
 
 const OPEN_AT_FIRST = ["next", "pinned"];
-/** A time on the clock, whatever day it is. */
-const minuteText = (minute: number) => clockTime(new Date(Date.UTC(2000, 0, 1, 0, minute)), "UTC");
 
 /** A part of the page that folds away. This device remembers how it was left. */
 function Fold({ id, class: kind = "", head, children }: { id: string; class?: string; head: ComponentChildren; children: ComponentChildren }) {
@@ -78,15 +80,27 @@ function Pinned({ tools }: { tools: ShownTool[] }) {
 
 function TodaysReminders() {
   const who = me.use();
-  const { data } = useApi<DailyReminder[]>(who?.ready ? "/daily-reminders" : null);
+  const { data } = reminders.use();
+  // Neither setting changes while the app runs, so the same hooks run every time.
+  const ownList = brand.features.adhkar || brand.features.prayerPoints ? ownReminders.use().data : null;
+  const deedList = brand.features.deeds ? myDeeds.use().data : null;
+  // Reminders on a members' tool stop once a membership ends.
+  const own = (ownList?.reminders ?? []).filter(({ kind }) => ownList!.open[kind]);
+  const planned = deedList?.open ? deedList.deeds.filter(isReminding) : [];
   const now = new Date();
+  const day = localDay(now);
   const minute = now.getHours() * 60 + now.getMinutes();
-  const mine = (data ?? []).flatMap((one) => { const about = daily.reminders.find(({ id }) => id === one.kind); return about ? [{ ...one, name: about.name }] : []; }).sort((a, b) => a.minute - b.minute);
+  const mine = [
+    ...(data ?? []).flatMap(({ kind, minute }) => { const about = daily.reminders.find(({ id }) => id === kind); return about ? [{ key: kind, minute, name: about.name }] : []; }),
+    // A prayer point's words stay on its own page.
+    ...own.filter(({ days }) => days.includes(now.getDay())).map(({ kind, itemId, minute, name }) => ({ key: itemId, minute, name: kind === "dhikr" ? name : daily.prayerPoints.name })),
+    ...planned.filter(({ schedule, done }) => fallsOn(schedule, day) && !done.includes(day)).map(({ id, minute, message }) => ({ key: id, minute: minute!, name: message })),
+  ].sort((a, b) => a.minute - b.minute);
   const next = mine.find((one) => one.minute >= minute);
-  const brief = who === null ? say`Sign in to get reminders.` : !data ? "" : next ? say`${next.name} at ${minuteText(next.minute)}` : mine.length > 0 ? say`No more today` : say`None set yet`;
+  const brief = who === null ? say`Sign in to get reminders.` : !data ? "" : next ? say`${next.name} at ${minuteText(next.minute)}` : mine.length + own.length + planned.length > 0 ? say`No more today` : say`None set yet. Tap to set one.`;
   return (
     <Fold id="reminders" head={<Head name={say`Today's reminders`} brief={brief} />}>
-      <ul class="rows">{mine.map(({ kind, name, minute }) => <li key={kind} class="row"><Icon name="bell" size={20} /><span class="about name">{name}</span><span class="meta">{minuteText(minute)}</span></li>)}</ul>
+      <ul class="rows">{mine.map(({ key, name, minute }) => <li key={key} class="row"><Icon name="bell" size={20} /><span class="about name">{name}</span><span class="meta">{minuteText(minute)}</span></li>)}</ul>
       <Link to="/daily/reminders" class="fold">{mine.length > 0 ? say`See all reminders` : say`Set a reminder`}</Link>
     </Fold>
   );
@@ -95,9 +109,9 @@ function TodaysReminders() {
 const Star = () => <span class="star" role="img" aria-label={say`For members`}><Icon name="star" size={22} /></span>;
 
 function ToolRow({ tool, onLocked }: { tool: ShownTool; onLocked: (tool: ShownTool) => void }) {
-  const { id, name, to, icon, isLocked, Now } = tool;
+  const { id, name, to, icon, isLocked, Now, Reminds } = tool;
   const { line } = words.about[id];
-  const inside = <>{icon}<span class="about"><span class="name">{name}</span><span class="meta">{Now && !isLocked ? <Now usual={line} /> : line}</span></span></>;
+  const inside = <>{icon}<span class="about"><span class="name">{name}</span><span class="meta">{Now && !isLocked ? <Now usual={line} /> : line}</span>{Reminds && !isLocked && <Reminds />}</span></>;
   return <li>{isLocked ? <button class="row" onClick={() => onLocked(tool)}>{inside}<Star /></button> : <Link to={to} class="row">{inside}</Link>}</li>;
 }
 
@@ -158,5 +172,5 @@ export function DailyPage() {
 
 export function RemindersPage() {
   useTitle(say`Daily reminders`);
-  return <div class="narrow"><h1>{say`Daily reminders`}</h1><DailyReminders /></div>;
+  return <div class="narrow"><h1>{say`Daily reminders`}</h1><p class="meta">{say`Tick one to switch it on, and tap its time to change it.`}</p><DailyReminders /></div>;
 }

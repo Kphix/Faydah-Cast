@@ -3,6 +3,8 @@ import { daily } from "../wording";
 import { date } from "../format";
 import { choose, count, localDay, MAX_TARGET, startAgain, tasbih, undo } from "../tasbih";
 import { Beads } from "../Beads";
+import { brand } from "../../../brand/brand";
+import { DailyBell, DailyReminders } from "../DailyReminders";
 import { Slide, useTitle } from "../ui";
 import { locale, rich, say } from "../say";
 
@@ -18,6 +20,7 @@ export function TasbihPage() {
   return (
     <div class="narrow">
       <h1>{daily.tasbih.name}</h1>
+      {brand.features.dailyReminders && <button class="to-reminders" onClick={() => document.getElementById("reminders")!.scrollIntoView({ block: "center" })}><DailyBell only={["tasbih", "salawat"]} /></button>}
       <button class="tasbih" onClick={count} aria-label={say`Count ${phrase.name}`}>
         <span class="phrase" lang="ar" dir="rtl">{phrase.arabic}</span>
         <Beads counted={state.count} target={state.target} />
@@ -25,6 +28,8 @@ export function TasbihPage() {
       </button>
       <p class="tally" role="status">{rich`${<strong>{state.count}</strong>} of ${state.target}`}{state.rounds > 0 && ` · ${state.rounds === 1 ? say`1 round complete` : say`${state.rounds} rounds complete`}`}</p>
       <div class="actions"><button class="quiet" disabled={state.count === 0} onClick={undo}>{say`Undo one`}</button><button class="quiet" disabled={state.count === 0 && state.rounds === 0} onClick={startAgain}>{say`Start again`}</button></div>
+
+      {brand.features.dailyReminders && <section id="reminders" aria-label={say`Reminders`}><DailyReminders only={["tasbih", "salawat"]} /></section>}
 
       <h2>{say`Count what?`}</h2>
       <Slide class="chips" label={say`Count what?`}>{phrases.map(({ id, name }) => <button key={id} class="chip" aria-pressed={id === state.phrase} onClick={() => choose({ phrase: id })}>{name}</button>)}</Slide>

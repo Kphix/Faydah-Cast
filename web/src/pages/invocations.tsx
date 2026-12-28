@@ -1,9 +1,11 @@
 import { useEffect, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import type { Episode } from "../../../shared/types";
+import { DailyBell } from "../DailyReminders";
 import { HomeTabs } from "../HomeTabs";
 import { invocations, refreshInvocations } from "../invocations";
 import { RepeatChoices } from "../RepeatPanel";
+import { Link } from "../router";
 import { type Repeat, usual } from "../repeat";
 import { invocationWords } from "../wording";
 import { Empty, EpisodeRow, Loading, Problem, useTitle } from "../ui";
@@ -28,6 +30,7 @@ export function InvocationsPage() {
       {all.length === 0 ? <Empty title={say`Nothing here yet`}>{say`New ones will appear here as soon as they're published.`}</Empty> : (
         <>
           <p>{invocationWords.hint}</p>
+          {brand.features.dailyReminders && <Link to="/daily/reminders" class="drawer onward"><span class="about"><strong>{say`Morning and evening adhkar`}</strong><DailyBell only={["morning", "evening"]} /></span></Link>}
           <RepeatChoices value={repeat} onChange={setRepeat} offerUsual />
           {[...shows.values()].map((episodes) => (
             <section key={episodes[0]!.showId}>

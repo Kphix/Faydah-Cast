@@ -1242,7 +1242,9 @@ try {
     await owner.reload();
     await owner.getByRole("button", { name: "Done today: Visit Uncle Yusuf in hospital", pressed: true }).waitFor();
     await owner.goto(`${server.url}/daily`);
-    await owner.getByRole("link", { name: /^Good deeds Today: 1 of [23] done/ }).waitFor();
+    await owner.getByRole("link", { name: /^Good deeds Today: 1 of [23] done/ }).getByText("2 reminders").waitFor();
+    await unfold(owner, "Today's reminders");
+    await owner.locator("li.row", { hasText: "Call family" }).getByText("6:30 PM").waitFor();
     await shot(owner, "daily-deeds");
     // A free listener is told who it is for, and nothing more.
     await listener.goto(`${server.url}/daily/deeds`);

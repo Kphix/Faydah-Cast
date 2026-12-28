@@ -153,6 +153,15 @@ try {
     await looks(free, "tools-preview");
     await preview.getByRole("button", { name: "Not now" }).click();
     await preview.waitFor({ state: "detached" });
+    await unfold(free, "Remembrance");
+    for (const [name, sample] of [["My adhkar", "Before sleep"], ["Prayer points", "Good health for my parents"]]) {
+      await free.getByRole("button", { name: new RegExp(name) }).click();
+      const sheet = free.getByRole("dialog", { name });
+      await sheet.getByText(sample).waitFor();
+      await looks(free, `tools-preview-${name.replace(" ", "-").toLowerCase()}`);
+      await sheet.getByRole("button", { name: "Not now" }).click();
+      await sheet.waitFor({ state: "detached" });
+    }
     await free.getByRole("button", { name: /Solat tracker/ }).click();
     const tracker = free.getByRole("dialog", { name: "Solat tracker" });
     await tracker.getByText("Not yet").waitFor();

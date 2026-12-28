@@ -3,7 +3,7 @@ import { brand } from "../../brand/brand";
 import { listenTimes } from "../../brand/listenTimes";
 import type { Episode, Reminder } from "../../shared/types";
 import { api } from "./api";
-import { toMinute, toTime } from "./DailyReminders";
+import { toMinute, toTime } from "./ReminderParts";
 import { clockTime, dayAndTime, fieldTime } from "./format";
 import { library, refreshLibrary } from "./library";
 import { allowNotifications, needsInstalling, prepareNotifications } from "./notify";
