@@ -3,7 +3,7 @@
 const sections = [
   { id: "prayer", name: "Prayer", tools: ["prayer", "qibla", "calendar", "solat"] },
   { id: "remembrance", name: "Remembrance", tools: ["tasbih"] },
-  { id: "growth", name: "Growth", tools: ["deeds", "fasting"] },
+  { id: "growth", name: "Growth", tools: ["deeds", "fasting", "trivia"] },
   { id: "guides", name: "Calendar and guides", tools: ["hijri", "convert"] },
 ] as const;
 
@@ -51,6 +51,13 @@ export const tools = {
     },
     hijri: { line: "Each month, and the days to come" },
     convert: { line: "Hijri to Gregorian, and back" },
+    trivia: {
+      line: "Challenge friends and family",
+      preview: {
+        about: "Test what you know, and challenge your friends or another family.",
+        sample: [{ name: "Your family", note: "8 of 10", done: true }, { name: "The other family", note: "7 of 10", done: false }],
+      },
+    },
   } as Record<ToolId, { line: string; preview?: Preview }>,
   invite: "Join to open every tool here, and every members' episode.",
 };

@@ -26,6 +26,12 @@ export const brand = {
   payments: { currency: "cad", live: false, refundDays: 3 },
   /** The lowest level, from `tiers`, that can put prayer in a work calendar. Name a higher one here if you add it. */
   calendar: { tier: "member" },
+  /**
+   * The lowest level, from `tiers`, that can play trivia and start challenges. Anyone else can play `freeGames`
+   * challenges in all, when someone gives them a code. Use 0 to keep every game for members.
+   * `round` is how many questions are in a round.
+   */
+  trivia: { tier: "member", freeGames: 3, round: 10 },
   /** The lowest level that can have the adhan, a beep or a vibration at prayer times. */
   prayerAlerts: { tier: "member" },
   /** The lowest level that can mark in the solat and fasting trackers. */
@@ -79,6 +85,8 @@ export const brand = {
     hijri: true,
     /** Puts prayer in the listener's work calendar, at times they can move. It needs prayerTimes. Its words are in daily.ts. */
     prayerCalendar: true,
+    /** Questions to answer alone, against friends, or family against family. Its words are in trivia.ts. */
+    trivia: true,
     /** Alerts at prayer times. It needs prayerTimes. The words are in daily.ts and the recordings in adhans.ts. */
     prayerAlerts: true,
     /** Marks each solat with a streak, for members. Its words are in daily.ts. */

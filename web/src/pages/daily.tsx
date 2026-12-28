@@ -121,6 +121,7 @@ function PreviewSheet({ tool, onClose }: { tool: ShownTool; onClose: () => void 
         <button class="primary" onClick={() => go("/upgrade")}>{upgrade.accept}</button>
         <button class="quiet" onClick={() => sheet.current!.close()}>{upgrade.close}</button>
       </div>
+      {tool.takesCodes && <button class="fold" onClick={() => go(tool.to)}>{say`I have a code from a friend`}</button>}
     </dialog>
   );
 }

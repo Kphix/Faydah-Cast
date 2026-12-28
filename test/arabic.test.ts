@@ -11,6 +11,7 @@ import { moods } from "../brand/moods";
 import { share } from "../brand/share";
 import { tools } from "../brand/tools";
 import { tour } from "../brand/tour";
+import { trivia } from "../brand/trivia";
 import { upgrade } from "../brand/upgrade";
 import * as wording from "../brand/wording";
 import { keysIn, textsIn } from "./wording";
@@ -21,7 +22,7 @@ const settings = {
   // What a reminder's notification says is sent by the server, in English for now.
   daily: { ...daily, reminders: daily.reminders.map(({ name }) => name) },
   tools: { ...tools, sections: tools.sections.map(({ name }) => name), pinned: [] },
-  encouragement, greetings, hello, specialDay, suggestions, share, moods, leaving: leaving.reasons, upgrade, tour, agreed,
+  encouragement, greetings, hello, specialDay, suggestions, share, moods, leaving: leaving.reasons, upgrade, tour, trivia, agreed,
   brand: { invocations: brand.invocations, tiers: brand.tiers, welcome: brand.welcome },
 };
 const used = new Set([...Object.values(pages).flatMap((code) => keysIn(code)), ...textsIn(settings)]);
