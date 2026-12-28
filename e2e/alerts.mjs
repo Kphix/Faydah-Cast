@@ -52,7 +52,7 @@ try {
     await page.getByLabel("Six-digit code").fill(await server.code(OWNER));
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("link", { name: "Daily", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Tools", exact: true }).waitFor();
     await page.goto(`${server.url}/daily/prayer`);
     await page.getByRole("button", { name: "Use my location" }).click();
     await drawer().locator("summary").click();

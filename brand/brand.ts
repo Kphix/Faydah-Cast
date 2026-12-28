@@ -65,7 +65,7 @@ export const brand = {
     /** The past week's most played episodes. Hidden until enough people are listening. */
     trending: true,
     reminders: true,
-    /** Tools in the Daily tab. Their words are in daily.ts. With every one off, the tab goes. */
+    /** Tools in the Tools tab. Their words are in daily.ts. With every one off, the tab goes. */
     tasbih: true,
     prayerTimes: true,
     qibla: true,
@@ -77,7 +77,7 @@ export const brand = {
     prayerCalendar: true,
     /** Alerts at prayer times. It needs prayerTimes. The words are in daily.ts and the recordings in adhans.ts. */
     prayerAlerts: true,
-    /** Morning adhkar, evening adhkar and salawat reminders, in the Daily tab. */
+    /** Morning adhkar, evening adhkar and salawat reminders, in the Tools tab. */
     dailyReminders: true,
     /** A goal listeners type for themselves. It floats above every page, and shrinks to an olive seed. */
     goal: true,
