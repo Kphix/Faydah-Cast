@@ -65,7 +65,7 @@ export const brand = {
     /** The past week's most played episodes. Hidden until enough people are listening. */
     trending: true,
     reminders: true,
-    /** Tools in the Daily tab. Their words are in daily.ts. With every one off, the tab goes. */
+    /** Tools in the Tools tab. Their words are in daily.ts. With every one off, the tab goes. */
     tasbih: true,
     prayerTimes: true,
     qibla: true,
@@ -81,7 +81,7 @@ export const brand = {
     fastingTracker: true,
     /** Lets sisters record when menses start and end, which pauses both trackers. Each switches it on for herself. */
     menstruationMode: true,
-    /** Morning adhkar, evening adhkar and salawat reminders, in the Daily tab. */
+    /** Morning adhkar, evening adhkar and salawat reminders, in the Tools tab. */
     dailyReminders: true,
     /** A goal listeners type for themselves. It floats above every page, and shrinks to an olive seed. */
     goal: true,

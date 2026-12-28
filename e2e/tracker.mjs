@@ -49,12 +49,12 @@ const tick = (name) => page.getByRole("button", { name: `I prayed ${name}` });
 let copy;
 
 try {
-  await step("a member finds it in Daily, and marks solat that have begun", async () => {
+  await step("a member finds it in Tools, and marks solat that have begun", async () => {
     await signIn(OWNER);
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("link", { name: "Daily", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Tools", exact: true }).waitFor();
     await page.getByRole("heading", { name: "No episodes yet" }).waitFor();
-    await page.getByRole("link", { name: "Daily", exact: true }).click();
+    await page.getByRole("link", { name: "Tools", exact: true }).click();
     await page.getByRole("link", { name: "Solat tracker" }).click();
     await open("Your place");
     await page.getByRole("button", { name: "Use my location" }).click();
@@ -66,6 +66,13 @@ try {
     await page.getByText("1 to make up").waitFor();
     await page.getByLabel("Note for this day").fill("Asr slipped past me at work");
     assert.deepEqual((await kept()).solat, { "2027-02-10": { fajr: "prayed", dhuhr: "prayed", asr: "missed" } });
+    await page.goto(`${server.url}/daily`);
+    await open("Qiblah, Prayer in my calendar, Solat tracker");
+    await page.getByRole("link", { name: "Solat tracker 2 of 5 today" }).waitFor();
+    await open("Growth");
+    await page.getByRole("link", { name: "Fasting tracker Ramadan, and fasts to make up" }).waitFor();
+    await looks("tools");
+    await page.goto(`${server.url}/daily/solat`);
   });
 
   await step("full days build a streak, and making one up mends it", async () => {
@@ -186,11 +193,12 @@ try {
     await context.clearCookies();
     await signIn(LISTENER);
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("link", { name: "Daily", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Tools", exact: true }).waitFor();
     await page.getByRole("heading", { name: "No episodes yet" }).waitFor();
-    await page.getByRole("link", { name: "Daily", exact: true }).click();
+    await page.getByRole("link", { name: "Tools", exact: true }).click();
     await page.getByRole("link", { name: "Tasbih" }).waitFor();
     assert.equal(await page.getByRole("link", { name: "Solat tracker" }).count(), 0);
+    assert.equal(await page.getByText("Growth").count(), 0);
     await page.goto(`${server.url}/daily/solat`);
     await page.getByText("This is for members.").waitFor();
     assert.equal(await page.locator(".solat").count(), 0);
@@ -198,6 +206,9 @@ try {
     await page.evaluate(([from, to]) => localStorage.setItem(to, localStorage.getItem(from)), [`tracker:${OWNER}`, `tracker:${LISTENER}`]);
     await page.reload();
     await page.getByText("You can still see what you marked").waitFor();
+    await page.goto(`${server.url}/daily`);
+    await page.getByRole("link", { name: "Solat tracker" }).first().waitFor();
+    await page.goto(`${server.url}/daily/solat`);
     assert.equal(await tick("Fajr").isDisabled(), true);
     await page.goto(`${server.url}/account`);
     await page.getByRole("button", { name: "Delete account" }).click();

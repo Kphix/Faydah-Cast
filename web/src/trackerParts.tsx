@@ -16,19 +16,6 @@ export const hasMenses = brand.features.menstruationMode;
 /** The middle of that day, which is only for showing its date. */
 export const noon = (day: string) => new Date(`${day}T12:00`);
 
-/** On the Daily page, for members and anyone who could become one. Menstruation mode isn't mentioned there, as others may see the screen. */
-export function TrackerTiles() {
-  const { isShown } = useTrackerAccess();
-  if (!isShown) return null;
-  const { solatTracker, fastingTracker } = brand.features;
-  return (
-    <>
-      {solatTracker && <li><Icon name="check" size={28} /><Link to="/daily/solat" class="name">{daily.solat.name}</Link><p class="meta">{daily.solat.about}</p></li>}
-      {fastingTracker && <li><Icon name="moon" size={28} /><Link to="/daily/fasting" class="name">{daily.fasting.name}</Link><p class="meta">{daily.fasting.about}</p></li>}
-    </>
-  );
-}
-
 /** The page's name, and what someone who isn't a member sees. Their old records stay readable underneath. */
 export function TrackerPage({ name, about, children }: { name: string; about: string; children: ComponentChildren }) {
   const { canMark, canBuy } = useTrackerAccess();

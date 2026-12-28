@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { EMPTY, isEmpty, readTracker, type Tracker } from "../../shared/tracker";
+import { EMPTY, readTracker, type Tracker } from "../../shared/tracker";
 import { me, Store } from "./state";
 
 // Solat, fasts and menses are kept on this device and nowhere else, one set for each account that uses it. Nothing here may be
@@ -42,11 +42,10 @@ export function forgetTracker() {
   store.set(EMPTY);
 }
 
-/** Members can use the trackers. Someone whose membership ended still sees, saves and deletes what they kept. */
-export function useTrackerAccess(): { canMark: boolean; isShown: boolean; canBuy: boolean } {
+/** Only members can mark. */
+export function useTrackerAccess(): { canMark: boolean; canBuy: boolean } {
   const who = me.use();
-  const kept = store.use();
-  return { canMark: who?.trackers === true, canBuy: who?.canBuy === true, isShown: !!who && (who.trackers || who.canBuy || !isEmpty(kept)) };
+  return { canMark: who?.trackers === true, canBuy: who?.canBuy === true };
 }
 
 /** The time, looked at again every half minute while the page is open. */
