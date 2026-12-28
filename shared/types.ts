@@ -1,3 +1,4 @@
+import type { Schedule } from "./deeds";
 import type { Block, Plan } from "./prayer";
 import type { InviteFacts } from "../brand/upgrade";
 import type { HomeLayout } from "./home";
@@ -175,6 +176,10 @@ export interface PrayerPoint { id: string; message: string; createdAt: number }
 export interface OwnReminder { kind: "dhikr" | "point"; itemId: string; name: string; minute: number; days: number[] }
 /** open is false for anyone below the level each one needs. */
 export interface OwnReminders { open: Record<OwnReminder["kind"], boolean>; reminders: OwnReminder[] }
+/** A good deed someone planned. minute is when to remind them, counted from midnight, or null. done lists the days they did it, oldest first. */
+export interface Deed { id: string; message: string; note: string; schedule: Schedule; minute: number | null; done: string[] }
+/** open is false for anyone below the level it needs. */
+export interface MyDeeds { open: boolean; deeds: Deed[] }
 
 export interface Episode {
   id: string;

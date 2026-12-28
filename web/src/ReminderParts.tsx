@@ -7,12 +7,12 @@ import { me } from "./state";
 import { Icon } from "./ui";
 
 export const toMinute = (time: string) => { const [h, m] = time.split(":").map(Number); return h! * 60 + m!; };
-const toTime = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+export const toTime = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 export const minuteText = (minute: number) => clockTime(new Date(Date.UTC(2000, 0, 1, 0, minute)), "UTC");
 
 export const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 /** 2 January 2000 was a Sunday. */
-const weekday = (day: number, style: "short" | "long") => new Date(2000, 0, 2 + day).toLocaleDateString(locale, { weekday: style });
+export const weekday = (day: number, style: "short" | "long") => new Date(2000, 0, 2 + day).toLocaleDateString(locale, { weekday: style });
 export const daysText = (days: number[]) => (days.length === 7 ? say`Every day` : new Intl.ListFormat(locale, { type: "unit" }).format(days.map((day) => weekday(day, "short"))));
 
 /** One reminder on one line. Its time always shows, so nobody has to switch it on to find out that they can choose one. Choosing a time switches it on. */

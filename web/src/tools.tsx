@@ -6,7 +6,10 @@ import { DailyBell } from "./DailyReminders";
 import { clockTime } from "./format";
 import { OwnBell } from "./ownReminders";
 import { hasCalendar } from "./pages/calendar";
+import { DeedsBell, isForToday, myDeeds } from "./pages/deeds";
+import { say } from "./say";
 import { Store, useApi } from "./state";
+import { localDay } from "./tasbih";
 import { Icon, TabIcon } from "./ui";
 import { daily, tools as words } from "./wording";
 
@@ -30,7 +33,14 @@ function NextBlock({ usual }: { usual: string }) {
   return <>{next.slot === "jumuah" ? daily.calendar.jumuah : daily.prayer.names[next.slot]} {clockTime(new Date(next.startsAt), data!.plan!.timeZone)}</>;
 }
 
-const { prayerTimes, qibla, tasbih, hijri, adhkar, prayerPoints, dailyReminders } = brand.features;
+function DeedsToday({ usual }: { usual: string }) {
+  const { data } = myDeeds.use();
+  const day = localDay(new Date());
+  const today = (data?.deeds ?? []).filter((deed) => isForToday(deed, day));
+  return <>{today.length > 0 ? say`Today: ${today.filter(({ done }) => done.includes(day)).length} of ${today.length} done` : usual}</>;
+}
+
+const { prayerTimes, qibla, tasbih, hijri, adhkar, prayerPoints, dailyReminders, deeds } = brand.features;
 /** Every tool in the Tools tab. To add one, give it a place and a line in brand/tools.ts, then an entry here. */
 const TOOLS: Record<ToolId, Tool> = {
   prayer: { name: daily.prayer.name, to: "/daily/prayer", icon: <Icon name="clock" size={26} />, isOn: prayerTimes },
@@ -39,6 +49,7 @@ const TOOLS: Record<ToolId, Tool> = {
   tasbih: { name: daily.tasbih.name, to: "/daily/tasbih", icon: <Icon name="beads" size={26} />, isOn: tasbih, ...(dailyReminders && { Reminds: () => <DailyBell only={["tasbih", "salawat"]} /> }) },
   adhkar: { name: daily.adhkar.name, to: "/daily/adhkar", icon: <Icon name="book" size={26} />, isOn: adhkar, tier: brand.adhkar.tier, Reminds: () => <OwnBell kind="dhikr" /> },
   prayerPoints: { name: daily.prayerPoints.name, to: "/daily/prayer-points", icon: <Icon name="hands" size={26} />, isOn: prayerPoints, tier: brand.prayerPoints.tier, Reminds: () => <OwnBell kind="point" /> },
+  deeds: { name: daily.deeds.name, to: "/daily/deeds", icon: <Icon name="seedling" size={26} />, isOn: deeds, tier: brand.deeds.tier, Now: DeedsToday, Reminds: DeedsBell },
   hijri: { name: daily.hijri.name, to: "/daily/hijri", icon: <Icon name="calendar" size={26} />, isOn: hijri },
   convert: { name: daily.convert.name, to: "/daily/convert", icon: <Icon name="convert" size={26} />, isOn: hijri },
 };

@@ -29,6 +29,8 @@ export const brand = {
   /** The lowest level that can keep their own adhkar, and the lowest that can write prayer points. null opens one to everyone who signs in. */
   adhkar: { tier: "member" as string | null },
   prayerPoints: { tier: "member" as string | null },
+  /** The lowest level that can plan and track good deeds. */
+  deeds: { tier: "member" },
   /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
   quietHours: { from: 22, until: 6 },
   /** Shown to visitors who haven't signed in. */
@@ -82,6 +84,8 @@ export const brand = {
     adhkar: true,
     /** Things people want to ask for in their du'a, each with a reminder. In the Tools tab. Words in daily.ts. */
     prayerPoints: true,
+    /** Good deeds members plan, are reminded of and tick off, in the Tools tab. The words are in daily.ts. */
+    deeds: true,
     /** A goal listeners type for themselves. It floats above every page, and shrinks to an olive seed. */
     goal: true,
     /** What each listener has done so far, on their home page. */

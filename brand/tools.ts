@@ -3,6 +3,7 @@
 const sections = [
   { id: "prayer", name: "Prayer", tools: ["prayer", "qibla", "calendar"] },
   { id: "remembrance", name: "Remembrance", tools: ["tasbih", "adhkar", "prayerPoints"] },
+  { id: "growth", name: "Growth", tools: ["deeds"] },
   { id: "guides", name: "Calendar and guides", tools: ["hijri", "convert"] },
 ] as const;
 
@@ -39,6 +40,13 @@ export const tools = {
       preview: {
         about: "Write down what you want to ask Allah for, and choose when to be reminded of each.",
         sample: [{ name: "Good health for my parents", at: 4 * 60 + 50, done: true }, { name: "Ease in my new work", at: 13 * 60 + 30, done: false }],
+      },
+    },
+    deeds: {
+      line: "Plan them, and tick them off",
+      preview: {
+        about: "Plan good deeds in your own words, be reminded at the time you choose, and see what you've done.",
+        sample: [{ name: "Call family", at: 18 * 60 + 30, done: true }, { name: "Visit the sick", at: 16 * 60, done: false }, { name: "Give sadaqah", note: "Every Friday", done: false }],
       },
     },
     hijri: { line: "Each month, and the days to come" },

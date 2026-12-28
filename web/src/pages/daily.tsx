@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
+import { fallsOn } from "../../../shared/deeds";
 import { DAY } from "../../../shared/hijri";
 import { DailyReminders, reminders } from "../DailyReminders";
 import { clockTime, fullDay, hijri } from "../format";
@@ -11,9 +12,11 @@ import { minuteText } from "../ReminderParts";
 import { go, Link } from "../router";
 import { say } from "../say";
 import { me } from "../state";
+import { localDay } from "../tasbih";
 import { opened, pins, sectionsFor, type ShownTool } from "../tools";
 import { Icon, useTitle } from "../ui";
 import { daily, tools as words, upgrade } from "../wording";
+import { isReminding, myDeeds } from "./deeds";
 import { until, usePrayers } from "./prayer";
 
 const OPEN_AT_FIRST = ["next", "pinned"];
@@ -77,16 +80,23 @@ function Pinned({ tools }: { tools: ShownTool[] }) {
 function TodaysReminders() {
   const who = me.use();
   const { data } = reminders.use();
-  const own = ownReminders.use().data?.reminders ?? [];
+  // Neither setting changes while the app runs, so the same hooks run every time.
+  const ownList = brand.features.adhkar || brand.features.prayerPoints ? ownReminders.use().data : null;
+  const deedList = brand.features.deeds ? myDeeds.use().data : null;
+  // Reminders on a members' tool stop once a membership ends.
+  const own = (ownList?.reminders ?? []).filter(({ kind }) => ownList!.open[kind]);
+  const planned = deedList?.open ? deedList.deeds.filter(isReminding) : [];
   const now = new Date();
+  const day = localDay(now);
   const minute = now.getHours() * 60 + now.getMinutes();
   const mine = [
     ...(data ?? []).flatMap(({ kind, minute }) => { const about = daily.reminders.find(({ id }) => id === kind); return about ? [{ key: kind, minute, name: about.name }] : []; }),
     // A prayer point's words stay on its own page.
     ...own.filter(({ days }) => days.includes(now.getDay())).map(({ kind, itemId, minute, name }) => ({ key: itemId, minute, name: kind === "dhikr" ? name : daily.prayerPoints.name })),
+    ...planned.filter(({ schedule, done }) => fallsOn(schedule, day) && !done.includes(day)).map(({ id, minute, message }) => ({ key: id, minute: minute!, name: message })),
   ].sort((a, b) => a.minute - b.minute);
   const next = mine.find((one) => one.minute >= minute);
-  const brief = who === null ? say`Sign in to get reminders.` : !data ? "" : next ? say`${next.name} at ${minuteText(next.minute)}` : mine.length + own.length > 0 ? say`No more today` : say`None set yet. Tap to set one.`;
+  const brief = who === null ? say`Sign in to get reminders.` : !data ? "" : next ? say`${next.name} at ${minuteText(next.minute)}` : mine.length + own.length + planned.length > 0 ? say`No more today` : say`None set yet. Tap to set one.`;
   return (
     <Fold id="reminders" head={<Head name={say`Today's reminders`} brief={brief} />}>
       <ul class="rows">{mine.map(({ key, name, minute }) => <li key={key} class="row"><Icon name="bell" size={20} /><span class="about name">{name}</span><span class="meta">{minuteText(minute)}</span></li>)}</ul>
