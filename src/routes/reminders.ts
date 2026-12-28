@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { daily } from "../../brand/daily";
 import { readyListener } from "../auth";
 import { listDaily, moveDaily, nextAt } from "../daily";
+import { moveDeeds } from "../deeds";
 import type { AppEnv } from "../env";
 import { liveEpisode } from "../episodes";
 import { isPhoneKey, isPushAddress, publicKey } from "../push";
@@ -57,7 +58,7 @@ export const reminders = new Hono<AppEnv>()
        ON CONFLICT (endpoint) DO UPDATE SET user_id = ?2, created_at = ?3, p256dh = ?4, auth = ?5, time_zone = ?6`,
     )
       .bind(endpoint, listener.id, Date.now(), p256dh, auth, zone).run();
-    await moveDaily(c.env, listener.id, zone, Date.now());
+    await Promise.all([moveDaily(c.env, listener.id, zone, Date.now()), moveDeeds(c.env, listener.id, zone, Date.now())]);
     return c.json({ ok: true });
   })
   .post("/phones/remove", async (c) => {

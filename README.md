@@ -30,6 +30,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Solat and fasting trackers: names, and the streaks worth reaching | `solat` and `fasting` in `brand/daily.ts` |
 | Which level can mark in the trackers | `trackers` in `brand/brand.ts` |
 | Which level can use it | `calendar` in `brand/brand.ts` |
+| The ideas offered for good deeds | `deeds` in `brand/daily.ts` |
+| Which level can plan good deeds | `deeds` in `brand/brand.ts` |
 | The reminder for someone who has been away | `away` in `brand/brand.ts` |
 | Encouraging words after a count, a dhikr session, an episode or a goal | `brand/encouragement.ts` |
 | Words in the upgrade invitation | `brand/upgrade.ts` |

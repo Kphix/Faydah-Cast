@@ -3,7 +3,7 @@
 const sections = [
   { id: "prayer", name: "Prayer", tools: ["prayer", "qibla", "calendar", "solat"] },
   { id: "remembrance", name: "Remembrance", tools: ["tasbih"] },
-  { id: "growth", name: "Growth", tools: ["fasting"] },
+  { id: "growth", name: "Growth", tools: ["deeds", "fasting"] },
   { id: "guides", name: "Calendar and guides", tools: ["hijri", "convert"] },
 ] as const;
 
@@ -14,7 +14,7 @@ export interface Preview { about: string; sample: { name: string; note?: string;
 export const tools = {
   sections: sections as readonly { id: string; name: string; tools: readonly ToolId[] }[],
   /** Pinned for everyone until they choose their own. The first four that are open to someone are used. */
-  pinned: ["solat", "tasbih", "qibla", "hijri", "convert"] as ToolId[],
+  pinned: ["solat", "tasbih", "qibla", "deeds", "hijri", "convert"] as ToolId[],
   mostPinned: 4,
   /** The short line under each name. A tool for members needs a preview too. */
   about: {
@@ -35,6 +35,13 @@ export const tools = {
       },
     },
     tasbih: { line: "Count with beads" },
+    deeds: {
+      line: "Plan them, and tick them off",
+      preview: {
+        about: "Plan good deeds in your own words, be reminded at the time you choose, and see what you've done.",
+        sample: [{ name: "Call family", at: 18 * 60 + 30, done: true }, { name: "Visit the sick", at: 16 * 60, done: false }, { name: "Give sadaqah", note: "Every Friday", done: false }],
+      },
+    },
     fasting: {
       line: "Ramadan, and fasts to make up",
       preview: {

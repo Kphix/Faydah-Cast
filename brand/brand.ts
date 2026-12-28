@@ -28,6 +28,8 @@ export const brand = {
   calendar: { tier: "member" },
   /** The lowest level that can mark in the solat and fasting trackers. */
   trackers: { tier: "member" },
+  /** The lowest level that can plan and track good deeds. */
+  deeds: { tier: "member" },
   /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
   quietHours: { from: 22, until: 6 },
   /** Shown to visitors who haven't signed in. */
@@ -83,6 +85,8 @@ export const brand = {
     menstruationMode: true,
     /** Morning adhkar, evening adhkar and salawat reminders, in the Tools tab. */
     dailyReminders: true,
+    /** Good deeds members plan, are reminded of and tick off, in the Tools tab. The words are in daily.ts. */
+    deeds: true,
     /** A goal listeners type for themselves. It floats above every page, and shrinks to an olive seed. */
     goal: true,
     /** What each listener has done so far, on their home page. */
