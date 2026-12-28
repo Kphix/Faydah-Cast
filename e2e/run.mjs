@@ -126,6 +126,7 @@ try {
 
     // Dragged to the right as far as it goes, the red end fills the frame. Then a real picture replaces it.
     await owner.getByLabel("Episode picture").setInputFiles(wide);
+    await owner.locator(".cropper canvas").waitFor();
     const frame = await owner.locator(".cropper canvas").boundingBox();
     await owner.mouse.move(frame.x + 10, frame.y + 100);
     await owner.mouse.down();
@@ -495,7 +496,7 @@ try {
     await listener.getByRole("heading", { name: "Keep listening" }).waitFor();
     await listener.getByText("Assalamu Alaykoum, Ada").waitFor();
     await shot(listener, "home-listener");
-    assert.deepEqual(await listener.getByRole("navigation", { name: "Main", exact: true }).getByRole("link").allTextContents(), ["Home", "Library", "Daily", "You"]);
+    assert.deepEqual(await listener.getByRole("navigation", { name: "Main", exact: true }).getByRole("link").allTextContents(), ["Home", "Library", "Tools", "You"]);
     assert.equal(await listener.getByRole("navigation", { name: "Main page" }).count(), 0); // No tab for reflections.
     await listener.getByRole("button", { name: "Play Starting with gratitude" }).first().click();
     await listener.getByRole("button", { name: /^Open player/ }).click();
@@ -1010,15 +1011,15 @@ try {
     await shot(listener, "library-tag");
   });
 
-  await step("the Daily tab counts beads, and gives prayer times and the qibla", async () => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: "America/Edmonton", permissions: ["geolocation", "accelerometer", "gyroscope", "magnetometer"], geolocation: { latitude: 53.5461, longitude: -113.4938 } });
+  await step("the Tools tab folds, keeps pins, counts beads, and gives prayer times and the qibla", async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: "America/Edmonton", permissions: ["geolocation", "camera", "accelerometer", "gyroscope", "magnetometer"], geolocation: { latitude: 53.5461, longitude: -113.4938 } });
     const page = await context.newPage();
     page.on("pageerror", (error) => problems.push(`daily: ${error.message}`));
     page.on("console", (message) => message.type() === "error" && problems.push(`daily: ${message.text()}`));
     const sent = [];
     page.on("request", (request) => sent.push(request.url() + (request.postData() ?? "")));
     await page.goto(server.url);
-    await page.getByRole("link", { name: "Daily", exact: true }).click();
+    await page.getByRole("link", { name: "Tools", exact: true }).click();
     await page.getByRole("link", { name: "Tasbih" }).click();
     await page.getByLabel("Your own number").fill("5");
     await page.getByRole("button", { name: "Set", exact: true }).click();
@@ -1044,10 +1045,27 @@ try {
     await page.evaluate(() => scrollTo(0, 0));
     await shot(page, "prayer");
     await looks(page, "prayer");
-    await page.getByRole("link", { name: "Daily", exact: true }).first().click();
+    await page.getByRole("link", { name: "Tools", exact: true }).first().click();
     await page.getByText(/^Next prayer/).waitFor();
-    await looks(page, "daily");
-    await page.getByRole("link", { name: /See all prayer times/ }).click();
+    await looks(page, "tools");
+    // A section left open stays open next time, and one that was shut stays shut.
+    await unfold(page, "Remembrance");
+    await page.getByText("Count with beads").waitFor();
+    await page.locator("details.drawer[open] > summary", { hasText: "Next prayer" }).click();
+    await page.getByRole("button", { name: "Change what is pinned" }).click();
+    const pinSheet = page.getByRole("dialog", { name: "Pinned" });
+    assert.ok(await pinSheet.getByLabel("Prayer times").isDisabled()); // Four are pinned already.
+    await pinSheet.getByLabel("Date converter").uncheck();
+    await pinSheet.getByLabel("Prayer times").check();
+    await looks(page, "tools-pin");
+    await pinSheet.getByRole("button", { name: "Done" }).click();
+    await page.reload();
+    await page.getByText("Count with beads").waitFor();
+    assert.equal(await page.locator(".strip").count(), 0);
+    assert.deepEqual(await page.locator(".pins a").allTextContents(), ["Prayer times", "Qiblah", "Tasbih", "Islamic calendar"]);
+    assert.equal(await page.getByRole("img", { name: "For members" }).count(), 0); // Nobody can join yet.
+    await page.locator(".pins").getByRole("link", { name: "Prayer times" }).click();
+    await page.getByRole("heading", { name: "Prayer times", level: 1 }).waitFor();
 
     await page.goto(`${server.url}/daily/qibla`);
     await page.getByText("from north, towards the north-east").waitFor();
@@ -1062,6 +1080,36 @@ try {
     await face(12); // Edmonton's qibla is about 26 degrees from true north, and its compasses read about 14 too few.
     await page.getByText("You are facing the Qiblah").waitFor();
     await shot(page, "qibla");
+    await page.evaluate(() => { clearInterval(window.turning); window.turning = 0; });
+
+    await page.getByRole("button", { name: "See it through your camera" }).click();
+    const camera = page.getByRole("dialog", { name: "Qiblah" });
+    const hold = (bearing, beta) => page.evaluate(({ alpha, beta }) => {
+      clearInterval(window.turning);
+      window.turning = setInterval(() => window.dispatchEvent(Object.assign(new Event("deviceorientationabsolute"), { absolute: true, alpha, beta, gamma: 0 })), 16);
+    }, { alpha: (360 - bearing) % 360, beta });
+    await hold(12, 5);
+    await camera.getByText("Hold your phone up in front of you").waitFor();
+    await hold(345, 80);
+    await camera.getByText("Turn right").waitFor();
+    await page.waitForTimeout(1000);
+    await shot(page, "qibla-camera-turn");
+    await hold(40, 95);
+    await camera.getByText("Turn left").waitFor();
+    await hold(12, 76);
+    await camera.getByText("You are facing the Qiblah").waitFor();
+    await page.waitForTimeout(1000);
+    await shot(page, "qibla-camera");
+    await readable(page, "qibla-camera");
+    assert.equal(await camera.locator("video").evaluate((video) => video.videoWidth > 0 && !video.paused), true);
+    await page.evaluate(() => { window.track = document.querySelector("dialog.sight video").srcObject.getTracks()[0]; });
+    await camera.getByRole("button", { name: "Close the camera" }).click();
+    await camera.waitFor({ state: "detached" });
+    assert.equal(await page.evaluate(() => window.track.readyState), "ended", "The camera must go off when it is closed");
+    // Someone who says no to the camera still has the compass.
+    await page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("No", "NotAllowedError")); });
+    await page.getByRole("button", { name: "See it through your camera" }).click();
+    await page.getByText("The camera wasn't allowed.").waitFor();
     assert.deepEqual(sent.filter((what) => /53\.5|113\.4/.test(what)), [], "The place must never leave the device");
     await context.close();
   });
@@ -1126,12 +1174,17 @@ try {
     await listener.locator(".drawer .episode").first().waitFor();
     await shot(listener, "drawer");
     await listener.goto(`${server.url}/daily`);
+    await unfold(listener, "Today's reminders");
+    await listener.getByRole("link", { name: "Set a reminder" }).click();
     await listener.getByLabel("Morning adhkar", { exact: true }).check();
     await listener.getByLabel("Time for Morning adhkar").fill("06:15");
     await listener.waitForTimeout(500);
     await listener.reload();
     assert.equal(await listener.getByLabel("Time for Morning adhkar").inputValue(), "06:15");
-    await shot(listener, "daily");
+    await shot(listener, "daily-reminders");
+    await listener.goto(`${server.url}/daily`);
+    await listener.locator("li.row", { hasText: "Morning adhkar" }).getByText("6:15 AM").waitFor();
+    await listener.getByRole("link", { name: "See all reminders" }).waitFor();
     await listener.goto(`${server.url}/account`);
     await unfold(listener, "Mute and vibrate");
     await listener.getByLabel("Mute all notifications").check();
@@ -1370,7 +1423,7 @@ try {
       await press("Next");
       await newcomer.waitForTimeout(100);
     }
-    assert.deepEqual(seen, ["Home", "Listening", "Choose when to listen", "The player", "Quick buttons", "Library", "Daily", "You"]);
+    assert.deepEqual(seen, ["Home", "Listening", "Choose when to listen", "The player", "Quick buttons", "Library", "Tools", "You"]);
     await title("It's here when you need it");
     await shot(newcomer, "tour-end");
     await press("Got it");

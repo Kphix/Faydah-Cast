@@ -11,7 +11,7 @@ export const tour = {
     { id: "top", title: "Quick buttons", body: "The bell shows what's new. Next to it you can search, and change the colours and how reading looks." },
     { id: "goals", title: "Your goals", body: "This little seed holds what you are working towards. Tap it to open or close it, and drag it wherever you like." },
     { id: "library", title: "Library", body: "What you played, liked and saved is kept here. You'll also find books, notes and answers to questions." },
-    { id: "daily", title: "Daily", body: "Small things for every day, such as counting your dhikr, prayer times and the Qiblah." },
+    { id: "daily", title: "Tools", body: "Prayer times, the Qiblah, your tasbih and more. Tap a section to open it, and pin the tools you use most." },
     { id: "manage", title: "Manage", body: "Only you see this one. It's where you add episodes, answer questions and look after your members." },
     { id: "you", title: "You", body: "Your settings are here: language, notifications, your membership and the order of your home page. You can ask us a question here too." },
   ],

@@ -1,45 +1,160 @@
+import type { ComponentChildren } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
-import { daily } from "../wording";
-import { DailyReminders } from "../DailyReminders";
 import { DAY } from "../../../shared/hijri";
+import type { DailyReminder } from "../../../shared/types";
+import { DailyReminders } from "../DailyReminders";
 import { clockTime, fullDay, hijri } from "../format";
-import { dateOf, shift, useToday } from "../hijri";
+import { dateOf, method, shift, useToday } from "../hijri";
 import { readChoice } from "../prayer";
-import { Link } from "../router";
-import { Icon, TabIcon, useTitle } from "../ui";
-import { until, usePrayers } from "./prayer";
+import { go, Link } from "../router";
 import { say } from "../say";
+import { me, useApi } from "../state";
+import { opened, pins, sectionsFor, type ShownTool } from "../tools";
+import { Icon, useTitle } from "../ui";
+import { daily, tools as words, upgrade } from "../wording";
+import { until, usePrayers } from "./prayer";
+
+const OPEN_AT_FIRST = ["next", "pinned"];
+/** A time on the clock, whatever day it is. */
+const minuteText = (minute: number) => clockTime(new Date(Date.UTC(2000, 0, 1, 0, minute)), "UTC");
+
+/** A part of the page that folds away. This device remembers how it was left. */
+function Fold({ id, class: kind = "", head, children }: { id: string; class?: string; head: ComponentChildren; children: ComponentChildren }) {
+  const list = opened.use() ?? OPEN_AT_FIRST;
+  const isOpen = list.includes(id);
+  return (
+    <details class={`drawer part ${kind}`} open={isOpen} onToggle={({ currentTarget }) => {
+      // Reads it again, as two can change before the page is redrawn.
+      const now = opened.get() ?? OPEN_AT_FIRST;
+      if (currentTarget.open !== now.includes(id)) opened.keep(currentTarget.open ? [...now, id] : now.filter((one) => one !== id));
+    }}>
+      <summary>{head}</summary>
+      {isOpen && <div class="inside">{children}</div>}
+    </details>
+  );
+}
+/** What a section is called and, while it is shut, what is in it. */
+const Head = ({ name, brief }: { name: string; brief: string }) => <span class="about"><strong>{name}</strong><span class="meta brief">{brief}</span></span>;
+const namesOf = (tools: ShownTool[]) => tools.map(({ name }) => name).join(say`, `);
 
 function NextPrayer() {
   const { now, today, next } = usePrayers(readChoice());
   const { names, about, name } = daily.prayer;
+  if (!next) return <Link to="/daily/prayer" class="drawer onward next-prayer-part"><span class="about"><strong>{name}</strong><span class="meta">{about}</span></span></Link>;
   return (
-    <Link to="/daily/prayer" class="today" aria-label={next ? say`${names[next.name]} at ${clockTime(next.at)}. See all prayer times` : name}>
-      {next ? <><span class="meta">{say`Next prayer, in ${until(next.at.getTime() - now.getTime())}`}</span><strong>{names[next.name]} {clockTime(next.at)}</strong></> : <><strong>{name}</strong><span class="meta">{about}</span></>}
-      {today.length > 0 && <div class="strip">{today.map(({ name, at }) => <span key={name} aria-current={at.getTime() === next?.at.getTime() ? "true" : undefined}>{names[name]}<b>{clockTime(at).replace(/\s?[AP]M$/i, "")}</b></span>)}</div>}
-    </Link>
+    <Fold id="next" class="next-prayer-part" head={<span class="about"><span class="meta">{say`Next prayer, in ${until(next.at.getTime() - now.getTime())}`}</span><strong>{names[next.name]} {clockTime(next.at)}</strong></span>}>
+      <div class="strip">{today.map(({ name, at }) => <span key={name} aria-current={at.getTime() === next.at.getTime() ? "true" : undefined}>{names[name]}<b>{clockTime(at).replace(/\s?[AP]M$/i, "")}</b></span>)}</div>
+    </Fold>
+  );
+}
+
+function Pinned({ tools }: { tools: ShownTool[] }) {
+  const chosen = pins.use();
+  const sheet = useRef<HTMLDialogElement>(null);
+  const open = tools.filter(({ isLocked }) => !isLocked);
+  const shown = open.filter(({ id }) => (chosen ?? words.pinned).includes(id));
+  const toggle = (id: string) => {
+    const ids: string[] = shown.map((tool) => tool.id);
+    pins.keep(ids.includes(id) ? ids.filter((one) => one !== id) : [...ids, id]);
+  };
+  return (
+    <Fold id="pinned" head={<Head name={say`Pinned`} brief={shown.length > 0 ? namesOf(shown) : say`Nothing pinned yet`} />}>
+      {shown.length > 0 && <ul class="pins">{shown.map(({ id, name, to, icon }) => <li key={id}><Link to={to}>{icon}{name}</Link></li>)}</ul>}
+      <button class="fold" onClick={() => sheet.current!.showModal()}>{say`Change what is pinned`}</button>
+      <dialog class="sheet" ref={sheet} aria-label={say`Pinned`}>
+        <h2>{say`Pinned`}</h2>
+        <p>{say`Choose up to ${words.mostPinned}.`}</p>
+        {open.map(({ id, name }) => {
+          const on = shown.some((tool) => tool.id === id);
+          return <label key={id} class="check"><input type="checkbox" checked={on} disabled={!on && shown.length >= words.mostPinned} onChange={() => toggle(id)} />{name}</label>;
+        })}
+        <div class="actions"><button class="primary" onClick={() => sheet.current!.close()}>{say`Done`}</button></div>
+      </dialog>
+    </Fold>
+  );
+}
+
+function TodaysReminders() {
+  const who = me.use();
+  const { data } = useApi<DailyReminder[]>(who?.ready ? "/daily-reminders" : null);
+  const now = new Date();
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const mine = (data ?? []).flatMap((one) => { const about = daily.reminders.find(({ id }) => id === one.kind); return about ? [{ ...one, name: about.name }] : []; }).sort((a, b) => a.minute - b.minute);
+  const next = mine.find((one) => one.minute >= minute);
+  const brief = who === null ? say`Sign in to get reminders.` : !data ? "" : next ? say`${next.name} at ${minuteText(next.minute)}` : mine.length > 0 ? say`No more today` : say`None set yet`;
+  return (
+    <Fold id="reminders" head={<Head name={say`Today's reminders`} brief={brief} />}>
+      <ul class="rows">{mine.map(({ kind, name, minute }) => <li key={kind} class="row"><Icon name="bell" size={20} /><span class="about name">{name}</span><span class="meta">{minuteText(minute)}</span></li>)}</ul>
+      <Link to="/daily/reminders" class="fold">{mine.length > 0 ? say`See all reminders` : say`Set a reminder`}</Link>
+    </Fold>
+  );
+}
+
+const Star = () => <span class="star" role="img" aria-label={say`For members`}><Icon name="star" size={22} /></span>;
+
+function ToolRow({ tool, onLocked }: { tool: ShownTool; onLocked: (tool: ShownTool) => void }) {
+  const { id, name, to, icon, isLocked, Now } = tool;
+  const { line } = words.about[id];
+  const inside = <>{icon}<span class="about"><span class="name">{name}</span><span class="meta">{Now && !isLocked ? <Now usual={line} /> : line}</span></span></>;
+  return <li>{isLocked ? <button class="row" onClick={() => onLocked(tool)}>{inside}<Star /></button> : <Link to={to} class="row">{inside}</Link>}</li>;
+}
+
+/** What a members' tool does, and the way to it. */
+function PreviewSheet({ tool, onClose }: { tool: ShownTool; onClose: () => void }) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  useEffect(() => sheet.current?.showModal(), []);
+  const { preview, line } = words.about[tool.id];
+  return (
+    <dialog class="sheet preview" ref={sheet} aria-label={tool.name} onClose={onClose}>
+      <p class="for-members"><Icon name="star" size={20} />{say`For members`}</p>
+      <h2>{tool.name}</h2>
+      <p>{preview?.about ?? line}</p>
+      {preview && (
+        <ul class="sample" aria-label={say`An example`}>
+          {preview.sample.map(({ name, note, at, done }) => <li key={name}><span class="about"><span class="name">{name}</span><span class="meta">{at === undefined ? note : minuteText(at)}</span></span><span class="tick" data-done={done ? "" : undefined}>{done && <Icon name="check" size={18} />}</span></li>)}
+        </ul>
+      )}
+      <p><strong>{words.invite}</strong></p>
+      <div class="actions">
+        <button class="primary" onClick={() => go("/upgrade")}>{upgrade.accept}</button>
+        <button class="quiet" onClick={() => sheet.current!.close()}>{upgrade.close}</button>
+      </div>
+    </dialog>
   );
 }
 
 export function DailyPage() {
   useTitle(daily.title);
-  const { tasbih, prayerTimes, qibla, dailyReminders, hijri: hasHijri } = brand.features;
-  const [today, ahead] = [useToday(), shift.use()];
+  const { prayerTimes, dailyReminders, hijri: hasHijri } = brand.features;
+  const [today, ahead, by] = [useToday(), shift.use(), method.use()];
+  const [locked, setLocked] = useState<ShownTool | null>(null);
+  const sections = sectionsFor(me.use());
+  const all = sections.flatMap(({ tools }) => tools);
   return (
     <>
-      <h1>{say`Today`}</h1>
+      <h1>{daily.title}</h1>
       <p class="meta">
         {fullDay(dateOf(today))}
-        {hasHijri && ` · ${hijri(today + ahead * DAY)}`}
+        {hasHijri && ` · ${hijri(today + ahead * DAY, by)}`}
       </p>
-      {prayerTimes && <NextPrayer />}
-      <ul class="tiles">
-        {tasbih && <li><Icon name="beads" size={28} /><Link to="/daily/tasbih" class="name">{daily.tasbih.name}</Link><p class="meta">{daily.tasbih.about}</p></li>}
-        {qibla && <li><TabIcon name="qibla" /><Link to="/daily/qibla" class="name">{daily.qibla.name}</Link><p class="meta">{daily.qibla.about}</p></li>}
-        {hasHijri && <li><Icon name="calendar" size={28} /><Link to="/daily/hijri" class="name">{daily.hijri.name}</Link><p class="meta">{daily.hijri.about}</p></li>}
-        {hasHijri && <li><Icon name="convert" size={28} /><Link to="/daily/convert" class="name">{daily.convert.name}</Link><p class="meta">{daily.convert.about}</p></li>}
-      </ul>
-      {dailyReminders && <section><h2>{say`Daily reminders`}</h2><DailyReminders /></section>}
+      <div class="parts">
+        {prayerTimes && <NextPrayer />}
+        {all.length > 0 && <Pinned tools={all} />}
+        {dailyReminders && <TodaysReminders />}
+        {sections.map(({ id, name, tools }) => (
+          <Fold key={id} id={id} head={<Head name={name} brief={namesOf(tools)} />}>
+            <ul class="rows">{tools.map((tool) => <ToolRow key={tool.id} tool={tool} onLocked={setLocked} />)}</ul>
+          </Fold>
+        ))}
+      </div>
+      {all.some(({ isLocked }) => isLocked) && <p class="meta for-members"><Icon name="star" size={18} />{say`This star means a tool is for members.`}</p>}
+      {locked && <PreviewSheet tool={locked} onClose={() => setLocked(null)} />}
     </>
   );
+}
+
+export function RemindersPage() {
+  useTitle(say`Daily reminders`);
+  return <div class="narrow"><h1>{say`Daily reminders`}</h1><DailyReminders /></div>;
 }

@@ -47,13 +47,13 @@ export function Privacy() {
       <h2>Who else handles it</h2>
       <p>Cloudflare stores the app and its data. Resend delivers our emails. If you buy something, Stripe takes the payment. We give it your email address, and it keeps its own records. If you allow notifications, the maker of your browser or phone (such as Google, Apple, Mozilla or Microsoft) delivers them. They are locked so only your device can read them. {features.prayerCalendar && features.prayerTimes && " If you connect Google Calendar or Outlook, we send it your prayer blocks."} They handle your information only to provide those services, and may do so outside your country. We do not sell your information.</p>
       <h2>Cookies</h2>
-      <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed, your language, your choice of light or dark, how you first found us, and where you left your goals on the screen.</p>
+      <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed, your language, your choice of light or dark, how you first found us, where you left your goals on the screen, and which tools you pinned and sections you left open.</p>
       <h2>Greetings</h2>
       <p>The greeting on the home page uses the time and time zone your device already shows. It never asks for your location. Your time zone is sent to us only if you turn on notifications or a reminder{features.prayerCalendar && features.prayerTimes && ", or put prayer in your calendar"}.</p>
       {(features.prayerTimes || features.qibla) && (
         <>
           <h2>Prayer times and Qiblah</h2>
-          <p>These need to know roughly where you are. You can allow your location or choose a city instead. Either way it stays on your device, where the times and direction are worked out. It is never sent to us{features.prayerCalendar && features.prayerTimes && ", unless you put prayer in your calendar"}.</p>
+          <p>These need to know roughly where you are. You can allow your location or choose a city instead. Either way it stays on your device, where the times and direction are worked out. It is never sent to us{features.prayerCalendar && features.prayerTimes && ", unless you put prayer in your calendar"}.{features.qibla && features.qiblaCamera && " If you look for the Qiblah through your camera, the picture is only shown on your screen. It is never recorded or sent to us."}</p>
         </>
       )}
       {features.prayerCalendar && features.prayerTimes && (
@@ -63,7 +63,7 @@ export function Privacy() {
         </>
       )}
       {features.tasbih && <><h2>Tasbih</h2><p>Your counts stay on your device. We never see them.</p></>}
-      {features.hijri && <><h2>Islamic calendar</h2><p>The dates you convert, and any change you make to match your local moon, stay on your device. We never see them.</p></>}
+      {features.hijri && <><h2>Islamic calendar</h2><p>The dates you convert, the way you choose to work out the calendar, and any change you make to match your local moon stay on your device. We never see them.</p></>}
       <h2>How long we keep it</h2>
       <p>We keep your information while you have an account. Deleting your account on the You page removes your email, name, any access you were given, favourites, saved episodes, reminders, reflections, notes, goals, tags, calendar settings, messages, voice messages sent only to you, feedback, notification records and listening history straight away. Copies in our database's recovery history go within 30 days. Totals that don't identify you, such as how many times an episode was played, stay. If you paid for something, any membership ends, and we keep the amount, date and what it was for, without your name or email. If you told us why you cancelled, we keep only which reason you picked, without what you wrote or who you are. Stripe keeps its own record of payments for as long as the law asks it to.</p>
       <h2>Your rights</h2>
