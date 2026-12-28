@@ -23,8 +23,9 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Name, business name, contact address, welcome line, optional features | `brand/brand.ts` |
 | The walkthrough for new listeners | `brand/tour.ts` |
 | Greetings and compliments | `brand/greetings.ts` |
-| The Daily tab: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
-| The days marked in the Islamic calendar | `hijri` in `brand/daily.ts` |
+| The Tools tab: its sections, the order of the tools, the lines under them, and the previews free listeners see | `brand/tools.ts` |
+| The tools themselves: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
+| The days marked in the Islamic calendar, and the calculation it starts with | `hijri` in `brand/daily.ts` |
 | Prayer in a listener's work calendar: its name, and how long before sunset Asr stops | `calendar` in `brand/daily.ts` |
 | Which level can use it | `calendar` in `brand/brand.ts` |
 | The ideas offered for good deeds | `deeds` in `brand/daily.ts` |

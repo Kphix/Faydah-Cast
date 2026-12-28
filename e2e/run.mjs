@@ -475,7 +475,7 @@ try {
     await listener.getByRole("heading", { name: "Keep listening" }).waitFor();
     await listener.getByText("Assalamu Alaykoum, Ada").waitFor();
     await shot(listener, "home-listener");
-    assert.deepEqual(await listener.getByRole("navigation", { name: "Main", exact: true }).getByRole("link").allTextContents(), ["Home", "Library", "Daily", "You"]);
+    assert.deepEqual(await listener.getByRole("navigation", { name: "Main", exact: true }).getByRole("link").allTextContents(), ["Home", "Library", "Tools", "You"]);
     assert.equal(await listener.getByRole("navigation", { name: "Main page" }).count(), 0); // No tab for reflections.
     await listener.getByRole("button", { name: "Play Starting with gratitude" }).first().click();
     await listener.getByRole("button", { name: /^Open player/ }).click();
@@ -990,7 +990,7 @@ try {
     await shot(listener, "library-tag");
   });
 
-  await step("the Daily tab counts beads, and gives prayer times and the qibla", async () => {
+  await step("the Tools tab folds, keeps pins, counts beads, and gives prayer times and the qibla", async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: "America/Edmonton", permissions: ["geolocation", "camera", "accelerometer", "gyroscope", "magnetometer"], geolocation: { latitude: 53.5461, longitude: -113.4938 } });
     const page = await context.newPage();
     page.on("pageerror", (error) => problems.push(`daily: ${error.message}`));
@@ -998,7 +998,7 @@ try {
     const sent = [];
     page.on("request", (request) => sent.push(request.url() + (request.postData() ?? "")));
     await page.goto(server.url);
-    await page.getByRole("link", { name: "Daily", exact: true }).click();
+    await page.getByRole("link", { name: "Tools", exact: true }).click();
     await page.getByRole("link", { name: "Tasbih" }).click();
     await page.getByLabel("Your own number").fill("5");
     await page.getByRole("button", { name: "Set", exact: true }).click();
@@ -1024,10 +1024,27 @@ try {
     await page.evaluate(() => scrollTo(0, 0));
     await shot(page, "prayer");
     await looks(page, "prayer");
-    await page.getByRole("link", { name: "Daily", exact: true }).first().click();
+    await page.getByRole("link", { name: "Tools", exact: true }).first().click();
     await page.getByText(/^Next prayer/).waitFor();
-    await looks(page, "daily");
-    await page.getByRole("link", { name: /See all prayer times/ }).click();
+    await looks(page, "tools");
+    // A section left open stays open next time, and one that was shut stays shut.
+    await unfold(page, "Remembrance");
+    await page.getByText("Count with beads").waitFor();
+    await page.locator("details.drawer[open] > summary", { hasText: "Next prayer" }).click();
+    await page.getByRole("button", { name: "Change what is pinned" }).click();
+    const pinSheet = page.getByRole("dialog", { name: "Pinned" });
+    assert.ok(await pinSheet.getByLabel("Prayer times").isDisabled()); // Four are pinned already.
+    await pinSheet.getByLabel("Date converter").uncheck();
+    await pinSheet.getByLabel("Prayer times").check();
+    await looks(page, "tools-pin");
+    await pinSheet.getByRole("button", { name: "Done" }).click();
+    await page.reload();
+    await page.getByText("Count with beads").waitFor();
+    assert.equal(await page.locator(".strip").count(), 0);
+    assert.deepEqual(await page.locator(".pins a").allTextContents(), ["Prayer times", "Qiblah", "Tasbih", "Islamic calendar"]);
+    assert.equal(await page.getByRole("img", { name: "For members" }).count(), 0); // Nobody can join yet.
+    await page.locator(".pins").getByRole("link", { name: "Prayer times" }).click();
+    await page.getByRole("heading", { name: "Prayer times", level: 1 }).waitFor();
 
     await page.goto(`${server.url}/daily/qibla`);
     await page.getByText("from north, towards the north-east").waitFor();
@@ -1136,12 +1153,17 @@ try {
     await listener.locator(".drawer .episode").first().waitFor();
     await shot(listener, "drawer");
     await listener.goto(`${server.url}/daily`);
+    await unfold(listener, "Today's reminders");
+    await listener.getByRole("link", { name: "Set a reminder" }).click();
     await listener.getByLabel("Morning adhkar", { exact: true }).check();
     await listener.getByLabel("Time for Morning adhkar").fill("06:15");
     await listener.waitForTimeout(500);
     await listener.reload();
     assert.equal(await listener.getByLabel("Time for Morning adhkar").inputValue(), "06:15");
-    await shot(listener, "daily");
+    await shot(listener, "daily-reminders");
+    await listener.goto(`${server.url}/daily`);
+    await listener.locator("li.row", { hasText: "Morning adhkar" }).getByText("6:15 AM").waitFor();
+    await listener.getByRole("link", { name: "See all reminders" }).waitFor();
     await listener.goto(`${server.url}/account`);
     await unfold(listener, "Mute and vibrate");
     await listener.getByLabel("Mute all notifications").check();
@@ -1154,7 +1176,8 @@ try {
 
   await step("a member plans good deeds, ticks them off and marks a day they forgot", async () => {
     await owner.goto(`${server.url}/daily`);
-    await owner.getByRole("link", { name: "Good deeds" }).click();
+    await unfold(owner, "Growth");
+    await owner.getByRole("link", { name: /^Good deeds/ }).click();
     await owner.getByText("Nothing planned yet").waitFor();
     const add = async (work) => {
       await owner.getByRole("button", { name: "Add a good deed" }).click();
@@ -1198,7 +1221,7 @@ try {
     await owner.reload();
     await owner.getByRole("button", { name: "Done today: Visit Uncle Yusuf in hospital", pressed: true }).waitFor();
     await owner.goto(`${server.url}/daily`);
-    await owner.getByRole("link", { name: "Good deeds" }).waitFor();
+    await owner.getByRole("link", { name: /^Good deeds Today: 1 of [23] done/ }).waitFor();
     await shot(owner, "daily-deeds");
     // A free listener is told who it is for, and nothing more.
     await listener.goto(`${server.url}/daily/deeds`);
@@ -1443,7 +1466,7 @@ try {
       await press("Next");
       await newcomer.waitForTimeout(100);
     }
-    assert.deepEqual(seen, ["Home", "Listening", "The player", "Quick buttons", "Library", "Daily", "You"]);
+    assert.deepEqual(seen, ["Home", "Listening", "The player", "Quick buttons", "Library", "Tools", "You"]);
     await title("It's here when you need it");
     await shot(newcomer, "tour-end");
     await press("Got it");

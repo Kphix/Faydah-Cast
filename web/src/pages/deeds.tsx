@@ -32,11 +32,11 @@ function whenText({ schedule, done }: Deed): string {
   if (schedule.every === "month") return say`Every month, on day ${schedule.day}`;
   return schedule.days.length === 7 ? say`Every day` : new Intl.ListFormat(locale, { type: "unit" }).format(schedule.days.map((day) => weekday(day, "short")));
 }
-const about = (deed: Deed) => (deed.minute === null || isFinished(deed) ? whenText(deed) : say`${whenText(deed)}, reminder at ${minuteText(deed.minute)}`);
+const detail = (deed: Deed) => (deed.minute === null || isFinished(deed) ? whenText(deed) : say`${whenText(deed)}, reminder at ${minuteText(deed.minute)}`);
 
 const isFinished = ({ schedule, done }: Deed) => schedule.every === "once" && done.length > 0;
 /** One planned for a single day waits until it is done. The others come round again. */
-const isForToday = ({ schedule, done }: Deed, day: string) =>
+export const isForToday = ({ schedule, done }: Deed, day: string) =>
   done.includes(day) || (schedule.every === "once" ? done.length === 0 && schedule.day <= day : fallsOn(schedule, day));
 
 function DeedForm({ deed, run, onDone }: { deed?: Deed; run: Run; onDone: () => void }) {
@@ -128,15 +128,8 @@ function ReminderHelp({ deeds }: { deeds: Deed[] }) {
   return phone === "on" || phone === "checking" ? null : <p class="meta">{say`These come as notifications, which are off on this device.`} <Link to="/notifications">{say`Turn on notifications`}</Link></p>;
 }
 
-/** On the Daily page, for members and anyone who could become one. */
-export function DeedsTile() {
-  const who = me.use();
-  if (!brand.features.deeds || !(who?.paying || who?.canBuy)) return null;
-  return <li><Icon name="seedling" size={28} /><Link to="/daily/deeds" class="name">{daily.deeds.name}</Link><p class="meta">{daily.deeds.about}</p></li>;
-}
-
 export function DeedsPage() {
-  const { name } = daily.deeds;
+  const { name, about } = daily.deeds;
   useTitle(name);
   const who = me.use()!;
   const { data, error, reload } = useApi<MyDeeds>("/deeds");
@@ -154,10 +147,11 @@ export function DeedsPage() {
   const [finished, planned] = [deeds.filter(isFinished), deeds.filter((deed) => !isFinished(deed))];
   const all = deeds.flatMap(({ done }) => done);
   const lately = all.filter((one) => one > addDays(day, -DAYS_BACK)).length;
-  const drawers = (list: Deed[]) => list.map((deed) => <Drawer key={deed.id} title={deed.message} about={about(deed)}><DeedDetails deed={deed} open={open} run={run} mark={mark} /></Drawer>);
+  const drawers = (list: Deed[]) => list.map((deed) => <Drawer key={deed.id} title={deed.message} about={detail(deed)}><DeedDetails deed={deed} open={open} run={run} mark={mark} /></Drawer>);
   return (
     <div class="narrow deeds">
       <h1>{name}</h1>
+      {!open && <p>{about}</p>}
       {!open && <p>{say`This is for members.`} {who.canBuy && <Link to="/upgrade">{say`See membership`}</Link>}</p>}
       <p class="meta">{say`Only you see these in ${brand.name}. They aren't shown to the publisher.`}</p>
       {problem && <Problem message={problem} />}

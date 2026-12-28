@@ -1,0 +1,74 @@
+import type { ComponentChildren } from "preact";
+import { brand } from "../../brand/brand";
+import type { ToolId } from "../../brand/tools";
+import type { Me, MyDeeds, PrayerCalendar } from "../../shared/types";
+import { clockTime } from "./format";
+import { hasCalendar } from "./pages/calendar";
+import { isForToday } from "./pages/deeds";
+import { say } from "./say";
+import { Store, useApi } from "./state";
+import { localDay } from "./tasbih";
+import { Icon, TabIcon } from "./ui";
+import { daily, tools as words } from "./wording";
+
+export interface Tool {
+  name: string;
+  to: string;
+  icon: ComponentChildren;
+  isOn: boolean;
+  /** The lowest level that can use it. Without one, it is for everyone. */
+  tier?: string | null;
+  /** For those who can use it, where things stand now, in place of the line under its name. Shows nothing until there is something to say. */
+  Now?: (props: { usual: string }) => ComponentChildren;
+}
+
+function NextBlock({ usual }: { usual: string }) {
+  const { data } = useApi<PrayerCalendar>("/calendar");
+  const next = data?.blocks.find(({ startsAt, isSkipped }) => !isSkipped && startsAt > Date.now());
+  if (!next) return <>{usual}</>;
+  return <>{next.slot === "jumuah" ? daily.calendar.jumuah : daily.prayer.names[next.slot]} {clockTime(new Date(next.startsAt), data!.plan!.timeZone)}</>;
+}
+
+function DeedsToday({ usual }: { usual: string }) {
+  const { data } = useApi<MyDeeds>("/deeds");
+  const day = localDay(new Date());
+  const today = (data?.deeds ?? []).filter((deed) => isForToday(deed, day));
+  return <>{today.length > 0 ? say`Today: ${today.filter(({ done }) => done.includes(day)).length} of ${today.length} done` : usual}</>;
+}
+
+const { prayerTimes, qibla, tasbih, hijri, deeds } = brand.features;
+/** Every tool in the Tools tab. To add one, give it a place and a line in brand/tools.ts, then an entry here. */
+const TOOLS: Record<ToolId, Tool> = {
+  prayer: { name: daily.prayer.name, to: "/daily/prayer", icon: <Icon name="clock" size={26} />, isOn: prayerTimes },
+  qibla: { name: daily.qibla.name, to: "/daily/qibla", icon: <TabIcon name="qibla" size={26} />, isOn: qibla },
+  calendar: { name: daily.calendar.name, to: "/daily/prayer/calendar", icon: <Icon name="work" size={26} />, isOn: hasCalendar, tier: brand.calendar.tier, Now: NextBlock },
+  tasbih: { name: daily.tasbih.name, to: "/daily/tasbih", icon: <Icon name="beads" size={26} />, isOn: tasbih },
+  deeds: { name: daily.deeds.name, to: "/daily/deeds", icon: <Icon name="seedling" size={26} />, isOn: deeds, tier: brand.deeds.tier, Now: DeedsToday },
+  hijri: { name: daily.hijri.name, to: "/daily/hijri", icon: <Icon name="calendar" size={26} />, isOn: hijri },
+  convert: { name: daily.convert.name, to: "/daily/convert", icon: <Icon name="convert" size={26} />, isOn: hijri },
+};
+export const hasTools = brand.features.dailyReminders || Object.values(TOOLS).some(({ isOn }) => isOn);
+
+export interface ShownTool extends Tool { id: ToolId; isLocked: boolean }
+/** The sections this person sees. Tools for members show to members, and to anyone who could become one. */
+export function sectionsFor(who: Me | null | undefined): { id: string; name: string; tools: ShownTool[] }[] {
+  return words.sections.map(({ id, name, tools }) => ({
+    id, name,
+    tools: tools.map((id) => ({ ...TOOLS[id], id, isLocked: !!TOOLS[id].tier && !who?.paying })).filter(({ isOn, isLocked }) => isOn && (!isLocked || who?.canBuy)),
+  })).filter(({ tools }) => tools.length > 0);
+}
+
+/** A list kept on this device only. null until they change it. */
+class Kept extends Store<string[] | null> {
+  constructor(private key: string) {
+    const kept = localStorage.getItem(key);
+    super(kept ? (JSON.parse(kept) as string[]) : null);
+  }
+  keep(list: string[]) {
+    localStorage.setItem(this.key, JSON.stringify(list));
+    this.set(list);
+  }
+}
+export const pins = new Kept("tools-pinned");
+/** The sections left open on the Tools page. */
+export const opened = new Kept("tools-open");

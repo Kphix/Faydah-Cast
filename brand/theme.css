@@ -25,6 +25,8 @@
   --accent: light-dark(#07507f, #f0dca4);
   --fill: #cdb166;
   --on-fill: #1f271b;
+  /* The star on tools for members. */
+  --star: light-dark(#7d621a, #cdb166);
   --bad: light-dark(#8f1d14, #ffc2b8);
   --display: "Amiri", "Rubik Variable", system-ui, sans-serif;
   --body: "Amiri", "Figtree Variable", system-ui, sans-serif;
