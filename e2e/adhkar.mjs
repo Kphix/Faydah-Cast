@@ -35,7 +35,7 @@ async function signIn(page, email) {
   await page.getByLabel("Six-digit code").fill(await server.code(email));
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("link", { name: "Daily", exact: true }).waitFor();
+  await page.getByRole("link", { name: "Tools", exact: true }).waitFor();
 }
 async function looks(page, name) {
   const before = await page.evaluate(() => document.documentElement.dataset.mode);
@@ -53,6 +53,13 @@ async function step(name, run) {
   await run();
   console.log(`✓ ${name}`);
 }
+/** Opens the Tools tab with one of its sections unfolded. */
+async function tools(page, title = "Remembrance") {
+  await page.goto(`${server.url}/daily`);
+  const shut = page.locator("details.drawer:not([open]) > summary", { hasText: title });
+  if (await shut.count()) await shut.click();
+}
+const row = (page, name) => page.locator("a.row", { hasText: name });
 const card = (page, name) => page.locator(".own-note", { hasText: name });
 
 const [owner, guest] = [await person(), await person()];
@@ -60,15 +67,21 @@ try {
   await signIn(owner, OWNER);
   await signIn(guest, "guest@example.com");
 
-  await step("the Daily page shows each reminder and its time before anything is tapped", async () => {
+  await step("the tools show that a reminder can be set, and each reminder shows its time before anything is tapped", async () => {
     await owner.goto(`${server.url}/daily`);
-    assert.equal(await owner.getByText("Set a reminder").count(), 3);
+    await owner.getByText("None set yet. Tap to set one.").waitFor();
+    await tools(owner);
+    for (const name of ["Tasbih", "My adhkar", "Prayer points"]) await row(owner, name).getByText("Set a reminder").waitFor();
+    await owner.goto(`${server.url}/daily/reminders`);
     assert.equal(await owner.getByLabel("Time for Morning adhkar").inputValue(), "07:00");
     assert.equal(await owner.getByLabel("Morning adhkar", { exact: true }).isChecked(), false);
-    // Choosing a time switches it on, there and on the tile.
+    // Choosing a time switches it on, there and on the tool.
     await owner.getByLabel("Time for Tasbih").fill("21:15");
-    await owner.locator(".tiles li", { hasText: "Tasbih" }).getByText("9:15 PM").waitFor();
+    await owner.locator(".daily-reminder[data-on]", { hasText: "Tasbih" }).waitFor();
     assert.ok(await owner.getByLabel("Tasbih", { exact: true }).isChecked());
+    await looks(owner, "adhkar-reminders");
+    await tools(owner);
+    await row(owner, "Tasbih").getByText("9:15 PM").waitFor();
     await owner.goto(`${server.url}/daily/tasbih`);
     assert.equal(await owner.getByLabel("Time for Tasbih").inputValue(), "21:15");
     await owner.getByRole("button", { name: "9:15 PM" }).waitFor();
@@ -76,7 +89,7 @@ try {
   });
 
   await step("a dhikr is typed, with a sound, a picture and a reminder", async () => {
-    await owner.goto(`${server.url}/daily`);
+    await tools(owner);
     await owner.getByRole("link", { name: "My adhkar" }).click();
     await owner.getByText("Nothing here yet").waitFor();
     await owner.getByRole("button", { name: "Add a dhikr" }).click();
@@ -146,7 +159,7 @@ try {
   });
 
   await step("prayer points are written, each with its own reminder", async () => {
-    await owner.goto(`${server.url}/daily`);
+    await tools(owner);
     await owner.getByRole("link", { name: "Prayer points" }).click();
     await owner.getByText("No prayer points yet").waitFor();
     const add = async (words, time) => {
@@ -170,9 +183,13 @@ try {
     const id = await card(owner, "Good health").getAttribute("id");
     await owner.goto(`${server.url}/daily/prayer-points?at=${id}`);
     await owner.locator(".own-note[aria-current]", { hasText: "Good health" }).waitFor();
-    await owner.goto(`${server.url}/daily`);
-    await owner.locator(".tiles li", { hasText: "Prayer points" }).getByText("4:50 AM").waitFor();
-    await owner.locator(".tiles li", { hasText: "My adhkar" }).getByText("10:30 PM").waitFor();
+    await tools(owner);
+    await row(owner, "Prayer points").getByText("4:50 AM").waitFor();
+    await row(owner, "My adhkar").getByText("10:30 PM").waitFor();
+    // Today's reminders has them too, without a prayer point's words.
+    await tools(owner, "Today's reminders");
+    await owner.locator("li.row", { hasText: "Prayer points" }).getByText("4:50 AM").waitFor();
+    assert.equal(await owner.getByText("Good health").count(), 0);
     await looks(owner, "adhkar-daily");
   });
 
@@ -194,9 +211,9 @@ try {
     await other.close();
   });
 
-  await step("someone who isn't a member is told who it is for, and gets no tile", async () => {
-    await guest.goto(`${server.url}/daily`);
-    await guest.getByRole("link", { name: "Tasbih" }).waitFor();
+  await step("someone who isn't a member is told who it is for, and doesn't see it among the tools", async () => {
+    await tools(guest);
+    await row(guest, "Tasbih").waitFor();
     assert.equal(await guest.getByRole("link", { name: "My adhkar" }).count(), 0);
     for (const page of ["adhkar", "prayer-points"]) {
       await guest.goto(`${server.url}/daily/${page}`);
@@ -213,6 +230,7 @@ try {
       await looks(owner, `arabic-${page}`);
     }
     await owner.goto(`${server.url}/daily`);
+    await owner.getByRole("heading", { name: "الأدوات" }).waitFor();
     await looks(owner, "arabic-daily");
     await owner.evaluate(() => localStorage.setItem("language", "en"));
   });

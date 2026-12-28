@@ -30,7 +30,7 @@ export function InvocationsPage() {
       {all.length === 0 ? <Empty title={say`Nothing here yet`}>{say`New ones will appear here as soon as they're published.`}</Empty> : (
         <>
           <p>{invocationWords.hint}</p>
-          {brand.features.dailyReminders && <Link to="/daily?at=reminders" class="drawer onward"><span class="about"><strong>{say`Morning and evening adhkar`}</strong><DailyBell only={["morning", "evening"]} /></span></Link>}
+          {brand.features.dailyReminders && <Link to="/daily/reminders" class="drawer onward"><span class="about"><strong>{say`Morning and evening adhkar`}</strong><DailyBell only={["morning", "evening"]} /></span></Link>}
           <RepeatChoices value={repeat} onChange={setRepeat} offerUsual />
           {[...shows.values()].map((episodes) => (
             <section key={episodes[0]!.showId}>

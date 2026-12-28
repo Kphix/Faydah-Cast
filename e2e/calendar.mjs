@@ -47,7 +47,7 @@ try {
     await page.getByLabel("Six-digit code").fill(await server.code(OWNER));
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("link", { name: "Daily", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Tools", exact: true }).waitFor();
     await page.goto(`${server.url}/daily/prayer`);
     await page.getByRole("link", { name: /Prayer in my calendar/ }).click();
     await page.getByRole("button", { name: "Use my location" }).click();
@@ -55,6 +55,16 @@ try {
     await page.getByRole("button", { name: "Set up my calendar" }).click();
     await page.getByRole("heading", { name: "Move a prayer on one day" }).waitFor();
     await looks("calendar-unconnected");
+  });
+
+  await step("a member sees their next prayer block among the tools, and no star", async () => {
+    await page.goto(`${server.url}/daily`);
+    await page.locator("details.drawer > summary", { hasText: "Qiblah, Prayer in my calendar" }).click();
+    await page.getByRole("link", { name: /Prayer in my calendar (Dhuhr|Asr|Jumu)/ }).waitFor();
+    assert.equal(await page.getByRole("img", { name: "For members" }).count(), 0);
+    await looks("tools-member");
+    await page.getByRole("link", { name: /Prayer in my calendar/ }).click();
+    await page.getByRole("heading", { name: "Move a prayer on one day" }).waitFor();
   });
 
   await step("the file downloads", async () => {

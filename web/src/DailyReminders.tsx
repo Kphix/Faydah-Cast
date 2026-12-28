@@ -10,7 +10,7 @@ import { me } from "./state";
 import { Loading, Problem } from "./ui";
 import { daily } from "./wording";
 
-const reminders = new SharedList<DailyReminder[]>("/daily-reminders");
+export const reminders = new SharedList<DailyReminder[]>("/daily-reminders");
 
 /** Each one is off until the listener switches it on, and comes at the time they pick. `only` shows some of them, on the page they are about. */
 export function DailyReminders({ only }: { only?: string[] }) {
@@ -39,7 +39,7 @@ export function DailyReminders({ only }: { only?: string[] }) {
   );
 }
 
-/** The same reminders in a few words, for a tile that leads to them. */
+/** The same reminders in a few words, for a row that leads to them. */
 export function DailyBell({ only }: { only: string[] }) {
   const { data } = reminders.use();
   return <Bell minutes={(data ?? []).filter(({ kind }) => only.includes(kind)).map(({ minute }) => minute)} />;

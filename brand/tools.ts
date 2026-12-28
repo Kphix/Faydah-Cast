@@ -1,0 +1,48 @@
+// The Tools tab: the order of its sections, the tools in each, and the words beside them. Switch a tool on or off under `features`
+// in brand.ts. One that is off leaves no gap, and a section with nothing in it goes. A tool's name comes from daily.ts.
+const sections = [
+  { id: "prayer", name: "Prayer", tools: ["prayer", "qibla", "calendar"] },
+  { id: "remembrance", name: "Remembrance", tools: ["tasbih", "adhkar", "prayerPoints"] },
+  { id: "guides", name: "Calendar and guides", tools: ["hijri", "convert"] },
+] as const;
+
+export type ToolId = (typeof sections)[number]["tools"][number];
+/** What someone sees when they tap a tool that is only for members. `sample` is made up. `at` is in minutes after midnight. */
+export interface Preview { about: string; sample: { name: string; note?: string; at?: number; done: boolean }[] }
+
+export const tools = {
+  sections: sections as readonly { id: string; name: string; tools: readonly ToolId[] }[],
+  /** Pinned for everyone until they choose their own. Any that aren't open to someone are left out. */
+  pinned: ["tasbih", "qibla", "hijri", "convert"] as ToolId[],
+  mostPinned: 4,
+  /** The short line under each name. A tool for members needs a preview too. */
+  about: {
+    prayer: { line: "Today's times where you are" },
+    qibla: { line: "By camera or compass" },
+    calendar: {
+      line: "Keep time for prayer at work",
+      preview: {
+        about: "Put each prayer in your work calendar, and move it within its time. Colleagues see that you're busy.",
+        sample: [{ name: "Dhuhr", at: 12 * 60 + 45, done: true }, { name: "Asr", at: 15 * 60 + 30, done: true }],
+      },
+    },
+    tasbih: { line: "Count with beads" },
+    adhkar: {
+      line: "Your own, typed or in your voice",
+      preview: {
+        about: "Type a dhikr, say it in your own voice, or add a sound or a picture. It stays on your device, and you can set a reminder for each.",
+        sample: [{ name: "Ayat al-Kursi", at: 7 * 60, done: true }, { name: "Before sleep", at: 22 * 60 + 30, done: false }],
+      },
+    },
+    prayerPoints: {
+      line: "What you want to ask Allah for",
+      preview: {
+        about: "Write down what you want to ask Allah for, and choose when to be reminded of each.",
+        sample: [{ name: "Good health for my parents", at: 4 * 60 + 50, done: true }, { name: "Ease in my new work", at: 13 * 60 + 30, done: false }],
+      },
+    },
+    hijri: { line: "Each month, and the days to come" },
+    convert: { line: "Hijri to Gregorian, and back" },
+  } as Record<ToolId, { line: string; preview?: Preview }>,
+  invite: "Join to open every tool here, and every members' episode.",
+};

@@ -49,7 +49,7 @@ export function Privacy() {
       <h2>Who else handles it</h2>
       <p>Cloudflare stores the app and its data. Resend delivers our emails. If you buy something, Stripe takes the payment. We give it your email address, and it keeps its own records. If you allow notifications, the maker of your browser or phone (such as Google, Apple, Mozilla or Microsoft) delivers them. They are locked so only your device can read them. {features.prayerCalendar && features.prayerTimes && " If you connect Google Calendar or Outlook, we send it your prayer blocks."} They handle your information only to provide those services, and may do so outside your country. We do not sell your information.</p>
       <h2>Cookies</h2>
-      <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed, your language, your choice of light or dark, how you first found us, and where you left your goals on the screen.</p>
+      <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed, your language, your choice of light or dark, how you first found us, where you left your goals on the screen, and which tools you pinned and sections you left open.</p>
       <h2>Greetings</h2>
       <p>The greeting on the home page uses the time and time zone your device already shows. It never asks for your location. Your time zone is sent to us only if you turn on notifications or a reminder{features.prayerCalendar && features.prayerTimes && ", or put prayer in your calendar"}.</p>
       {(features.prayerTimes || features.qibla) && (

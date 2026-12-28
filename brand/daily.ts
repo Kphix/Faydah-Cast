@@ -1,8 +1,8 @@
 import type { Method } from "../shared/hijri";
 
-// The Daily tab: tools people can use every day. Switch each one on or off under `features` in brand.ts.
+// The tools people can use every day. Switch each one on or off under `features` in brand.ts, and set their order in tools.ts.
 export const daily = {
-  title: "Daily",
+  title: "Tools",
   tasbih: {
     name: "Tasbih",
     about: "Count with beads, up to a number you choose.",
@@ -62,11 +62,9 @@ export const daily = {
   /** Adhkar each person keeps for themselves: typed, recorded, or added as a sound or a picture. They stay on that person's device. */
   adhkar: {
     name: "My adhkar",
-    about: "Type, record or add your own, and play them back.",
   },
   prayerPoints: {
     name: "Prayer points",
-    about: "What you want to ask for, with a reminder for each.",
   },
   hijri: {
     name: "Islamic calendar",
