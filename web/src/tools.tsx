@@ -1,10 +1,13 @@
 import type { ComponentChildren } from "preact";
 import { brand } from "../../brand/brand";
 import type { ToolId } from "../../brand/tools";
-import type { Me, PrayerCalendar } from "../../shared/types";
+import type { Me, MyDeeds, PrayerCalendar } from "../../shared/types";
 import { clockTime } from "./format";
 import { hasCalendar } from "./pages/calendar";
+import { isForToday } from "./pages/deeds";
+import { say } from "./say";
 import { Store, useApi } from "./state";
+import { localDay } from "./tasbih";
 import { Icon, TabIcon } from "./ui";
 import { daily, tools as words } from "./wording";
 
@@ -26,13 +29,21 @@ function NextBlock({ usual }: { usual: string }) {
   return <>{next.slot === "jumuah" ? daily.calendar.jumuah : daily.prayer.names[next.slot]} {clockTime(new Date(next.startsAt), data!.plan!.timeZone)}</>;
 }
 
-const { prayerTimes, qibla, tasbih, hijri } = brand.features;
+function DeedsToday({ usual }: { usual: string }) {
+  const { data } = useApi<MyDeeds>("/deeds");
+  const day = localDay(new Date());
+  const today = (data?.deeds ?? []).filter((deed) => isForToday(deed, day));
+  return <>{today.length > 0 ? say`Today: ${today.filter(({ done }) => done.includes(day)).length} of ${today.length} done` : usual}</>;
+}
+
+const { prayerTimes, qibla, tasbih, hijri, deeds } = brand.features;
 /** Every tool in the Tools tab. To add one, give it a place and a line in brand/tools.ts, then an entry here. */
 const TOOLS: Record<ToolId, Tool> = {
   prayer: { name: daily.prayer.name, to: "/daily/prayer", icon: <Icon name="clock" size={26} />, isOn: prayerTimes },
   qibla: { name: daily.qibla.name, to: "/daily/qibla", icon: <TabIcon name="qibla" size={26} />, isOn: qibla },
   calendar: { name: daily.calendar.name, to: "/daily/prayer/calendar", icon: <Icon name="work" size={26} />, isOn: hasCalendar, tier: brand.calendar.tier, Now: NextBlock },
   tasbih: { name: daily.tasbih.name, to: "/daily/tasbih", icon: <Icon name="beads" size={26} />, isOn: tasbih },
+  deeds: { name: daily.deeds.name, to: "/daily/deeds", icon: <Icon name="seedling" size={26} />, isOn: deeds, tier: brand.deeds.tier, Now: DeedsToday },
   hijri: { name: daily.hijri.name, to: "/daily/hijri", icon: <Icon name="calendar" size={26} />, isOn: hijri },
   convert: { name: daily.convert.name, to: "/daily/convert", icon: <Icon name="convert" size={26} />, isOn: hijri },
 };

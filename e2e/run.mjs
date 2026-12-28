@@ -1174,6 +1174,61 @@ try {
     await shot(listener, "settings");
   });
 
+  await step("a member plans good deeds, ticks them off and marks a day they forgot", async () => {
+    await owner.goto(`${server.url}/daily`);
+    await unfold(owner, "Growth");
+    await owner.getByRole("link", { name: /^Good deeds/ }).click();
+    await owner.getByText("Nothing planned yet").waitFor();
+    const add = async (work) => {
+      await owner.getByRole("button", { name: "Add a good deed" }).click();
+      await work();
+      await owner.getByRole("button", { name: "Save", exact: true }).click();
+      await owner.getByRole("button", { name: "Add a good deed" }).waitFor();
+    };
+    await add(async () => {
+      await owner.getByRole("button", { name: "Call family" }).click();
+      await owner.getByLabel("How often").selectOption("Every day");
+      await owner.getByLabel("Time of the reminder").fill("18:30");
+      await owner.getByLabel("Note (optional)").fill("Ask about the garden");
+      await looks(owner, "deeds-form");
+    });
+    await add(async () => {
+      await owner.getByLabel("What would you like to do?").fill("Visit Uncle Yusuf in hospital");
+      await owner.getByLabel("Remind me").uncheck();
+    });
+    await add(async () => {
+      await owner.getByLabel("What would you like to do?").fill("Give sadaqah after Jumu'ah");
+      await owner.getByLabel("How often").selectOption("Some days of the week");
+      for (const day of await owner.getByRole("group", { name: "Days of the week" }).getByRole("button", { pressed: true }).all()) await day.click();
+      assert.ok(await owner.getByRole("button", { name: "Save", exact: true }).isDisabled());
+      await owner.getByRole("button", { name: "Friday" }).click();
+      await owner.getByRole("button", { name: "Thursday" }).click();
+    });
+    await owner.getByRole("button", { name: "Done today: Visit Uncle Yusuf in hospital" }).click();
+    await owner.getByRole("heading", { name: "Completed" }).waitFor();
+    await unfold(owner, "Call family");
+    const days = owner.getByRole("group", { name: "The last 7 days" }).filter({ visible: true }).getByRole("button");
+    assert.equal(await days.count(), 7);
+    for (const at of [3, 5]) {
+      await days.nth(at).click();
+      await owner.waitForFunction((at) => document.querySelectorAll("details[open] .weekdays button")[at].getAttribute("aria-pressed") === "true", at);
+    }
+    await owner.getByText(/^Times done: 2/).waitFor();
+    assert.equal(await owner.locator(".figures dd").first().innerText(), "3");
+    await owner.getByRole("button", { name: "Close" }).click();
+    await looks(owner, "deeds");
+    await owner.screenshot({ path: `${shots}deeds-all.png`, fullPage: true });
+    await owner.reload();
+    await owner.getByRole("button", { name: "Done today: Visit Uncle Yusuf in hospital", pressed: true }).waitFor();
+    await owner.goto(`${server.url}/daily`);
+    await owner.getByRole("link", { name: /^Good deeds Today: 1 of [23] done/ }).waitFor();
+    await shot(owner, "daily-deeds");
+    // A free listener is told who it is for, and nothing more.
+    await listener.goto(`${server.url}/daily/deeds`);
+    await listener.getByText("This is for members.").waitFor();
+    assert.equal(await listener.getByRole("button", { name: "Add a good deed" }).count(), 0);
+  });
+
   await step("owner answers a question for everyone, without naming who asked", async () => {
     await owner.goto(`${server.url}/admin/messages`);
     await owner.locator(".episode .name").first().click();
@@ -1328,7 +1383,7 @@ try {
     // The listener has something on every page, so they show whether any wording was missed.
     const post = await listener.evaluate(() => fetch("/api/updates").then((answer) => answer.json()).then((all) => all.find((one) => one.kind !== "episode").id));
     const places = ["/", "/invocations", "/reflections", "/updates", "/search", "/look", "/library", "/library/shows", "/library/books", "/library/notes", "/library/answers", "/library/my-notes",
-      "/daily", "/daily/tasbih", "/daily/prayer", "/daily/qibla", "/daily/hijri", "/daily/convert", "/account", "/notifications", "/messages", "/feedback", "/privacy", "/nowhere", `/post/${post}`];
+      "/daily", "/daily/tasbih", "/daily/prayer", "/daily/qibla", "/daily/hijri", "/daily/convert", "/daily/deeds", "/account", "/notifications", "/messages", "/feedback", "/privacy", "/nowhere", `/post/${post}`];
     const missed = [];
     const look = async (page, name) => {
       await page.waitForTimeout(700);
@@ -1353,6 +1408,15 @@ try {
     await listener.evaluate(() => localStorage.removeItem("language"));
     // The owner can open everything, including the words and chapters of a members' episode.
     await owner.evaluate(() => localStorage.setItem("language", "ar"));
+    await owner.goto(`${server.url}/daily/deeds`);
+    await owner.locator("main h2").first().waitFor();
+    const written = missed.length;
+    await look(owner, "deeds");
+    // What they typed themselves stays as they typed it.
+    missed.splice(written, Infinity, ...missed.slice(written).filter((text) => !/Yusuf|Jumu'ah|Call family|garden/.test(text)));
+    await owner.getByRole("button", { name: "إضافة عمل خير" }).click();
+    await look(owner, "deeds-form");
+    missed.splice(written, Infinity, ...missed.slice(written).filter((text) => !/Yusuf|Jumu'ah|Call family|garden/.test(text)));
     await owner.goto(episodeUrl);
     await owner.getByRole("button", { name: "تشغيل", exact: true }).first().waitFor();
     await look(owner, "episode");

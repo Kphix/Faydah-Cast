@@ -521,6 +521,17 @@ li.row { min-height: 48px; padding-block: 0; }
 .goal > .actions, .goal form .actions { justify-content: flex-start; }
 .goal .actions { margin: 12px 0 4px; }
 .goal label { margin: 0; }
+
+/* Good deeds */
+.deeds .drawer + .drawer { margin-top: 10px; }
+.deeds .progress { margin-top: 24px; }
+.deed-form { margin: 16px 0; }
+.weekdays { display: flex; gap: 4px; margin: 12px 0; }
+.weekdays button { flex: 1; min-width: 0; min-height: 48px; padding: 4px 0; border: 1px solid var(--line); border-radius: 14px; font-size: 0.75rem; line-height: 1.3; }
+.weekdays b { display: block; font-size: 1rem; }
+.weekdays [aria-pressed="true"] { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
+.tickbox span { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid currentColor; border-radius: 50%; }
+.tickbox[aria-pressed="true"] span { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
 .seed { width: 60px; height: 64px; padding: 0; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .seed svg { filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.35)); pointer-events: none; }
 .cheer { position: fixed; z-index: 3; inset: calc(12px + env(safe-area-inset-top)) 16px auto; margin: 0 auto; max-width: 460px; }
@@ -581,6 +592,6 @@ li.row { min-height: 48px; padding-block: 0; }
 [dir="rtl"] :is(.track, .times, .controls, .bar, .player-bar > .bar), [dir="rtl"] input:is([type="email"], .code) { direction: ltr; }
 /* Titles and descriptions may be in either language, so each line takes its direction from its own words. */
 [dir="rtl"] :is(.name, .prose, .summary, .player-sheet h2) { unicode-bidi: plaintext; }
-[dir="rtl"] .name { text-align: right; }
+[dir="rtl"] :is(.name, .one-line) { text-align: right; }
 /* Arabic letters join, so they are never squeezed together. */
 [lang="ar"] :is(h1, h2, strong) { letter-spacing: 0; }
