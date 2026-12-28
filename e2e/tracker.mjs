@@ -198,7 +198,7 @@ try {
     await page.getByRole("link", { name: "Tools", exact: true }).click();
     await page.getByRole("link", { name: "Tasbih" }).waitFor();
     assert.equal(await page.getByRole("link", { name: "Solat tracker" }).count(), 0);
-    assert.equal(await page.getByText("Growth").count(), 0);
+    assert.equal(await page.getByText("Fasting tracker").count(), 0);
     await page.goto(`${server.url}/daily/solat`);
     await page.getByText("This is for members.").waitFor();
     assert.equal(await page.locator(".solat").count(), 0);

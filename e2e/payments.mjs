@@ -168,6 +168,12 @@ try {
     await looks(free, "tools-preview-solat");
     await tracker.getByRole("button", { name: "Not now" }).click();
     await tracker.waitFor({ state: "detached" });
+    await unfold(free, "Growth");
+    await free.getByRole("button", { name: /^Trivia/ }).click();
+    await looks(free, "tools-preview-trivia");
+    await free.getByRole("button", { name: "I have a code from a friend" }).click();
+    await free.getByLabel("Invite code").waitFor();
+    await free.goto(`${server.url}/daily`);
     await free.evaluate(() => localStorage.setItem("language", "ar"));
     await free.reload();
     await free.getByRole("button", { name: /احجز وقتًا للصلاة في العمل/ }).click();
