@@ -1,5 +1,5 @@
 import type { Schedule } from "./deeds";
-import type { Block, Plan } from "./prayer";
+import type { Alerts, Block, Plan } from "./prayer";
 import type { InviteFacts } from "../brand/upgrade";
 import type { HomeLayout } from "./home";
 
@@ -496,3 +496,6 @@ export interface PrayerCalendar {
   /** isWaiting: a change hasn't reached the calendar yet. problem: 'reconnect' needs them to sign in to it again. */
   link: { provider: CalendarProvider; account: string; syncedAt: number | null; isWaiting: boolean; problem: "reconnect" | "later" | null } | null;
 }
+
+/** Alerts at prayer times. open is false for anyone below the level it needs. */
+export interface PrayerAlerts { open: boolean; alerts: Alerts | null }

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
 import { clockTime } from "./format";
 import { phoneState, prepareNotifications } from "./notify";
@@ -47,5 +48,6 @@ export function ReminderHelp() {
 
 /** A bell with the times that are set, or an invitation to set one. */
 export const Bell = ({ minutes }: { minutes: number[] }) => (
-  <p class="meta bell" data-on={minutes.length > 0 ? "" : undefined}><Icon name="bell" size={18} />{minutes.length === 0 ? say`Set a reminder` : minutes.length === 1 ? minuteText(minutes[0]!) : say`${minutes.length} reminders`}</p>
+  <BellLine on={minutes.length > 0}>{minutes.length === 0 ? say`Set a reminder` : minutes.length === 1 ? minuteText(minutes[0]!) : say`${minutes.length} reminders`}</BellLine>
 );
+export const BellLine = ({ on, children }: { on: boolean; children: ComponentChildren }) => <p class="meta bell" data-on={on ? "" : undefined}><Icon name="bell" size={18} />{children}</p>;

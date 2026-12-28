@@ -72,6 +72,9 @@ try {
     await owner.getByText("None set yet. Tap to set one.").waitFor();
     await tools(owner);
     for (const name of ["Tasbih", "My adhkar", "Prayer points"]) await row(owner, name).getByText("Set a reminder").waitFor();
+    await tools(owner, "Prayer times, Qiblah");
+    await row(owner, "Prayer times").getByText("Set an alert").waitFor();
+    await looks(owner, "adhkar-unset");
     await owner.goto(`${server.url}/daily/reminders`);
     assert.equal(await owner.getByLabel("Time for Morning adhkar").inputValue(), "07:00");
     assert.equal(await owner.getByLabel("Morning adhkar", { exact: true }).isChecked(), false);

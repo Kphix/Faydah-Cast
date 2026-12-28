@@ -6,6 +6,7 @@ import { NOTICE_VERSION } from "../../../brand/wording";
 import type { Topic } from "../../../shared/types";
 import { float, setFloat } from "../Goal";
 import { forgetAdhkar } from "../adhkar";
+import { refreshAlerts } from "../alerts";
 import { api } from "../api";
 import { refreshLibrary } from "../library";
 import { refreshOwnTags } from "../ownTags";
@@ -175,7 +176,7 @@ export function Account() {
   const leave = async () => {
     stop();
     me.set(null);
-    await Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags()]);
+    await Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags(), refreshAlerts()]);
     go("/");
   };
   const choose = async (purpose: "email" | "targeting", given: boolean) => {

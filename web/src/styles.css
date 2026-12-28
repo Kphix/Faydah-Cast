@@ -504,6 +504,9 @@ li.row { min-height: 48px; padding-block: 0; }
 .block header { display: flex; justify-content: space-between; gap: 12px; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .block p { margin: 4px 0; }
 .block input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); }
+.alert-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; margin: 0; }
+.alert-row select { width: auto; min-width: 9rem; margin: 0; }
+.ends { flex: none; display: flex; align-items: center; gap: 4px; }
 .daily-reminder .check { margin: 0; flex: 1; }
 .daily-reminder .check { align-items: center; gap: 8px; }
 .daily-reminder input[type="time"] { margin: 0; padding-inline: 10px; }
@@ -567,7 +570,8 @@ section > .daily-reminder:first-child { margin-top: 16px; }
 .cheer p { margin: 0; font-weight: 600; }
 .cheer .opens { font-size: 1.2rem; text-align: start; }
 .cheer .closes { font-weight: 400; font-size: 0.875rem; }
-.cheer .round { color: inherit; }
+.cheer .round, .cheer .quiet { color: inherit; }
+.cheer .quiet { background: none; border-color: currentColor; }
 @keyframes arrive { from { transform: translateY(-20px); opacity: 0; } }
 @media (min-width: 720px) { .cheer { top: calc(var(--nav) + 12px); } }
 .own-note { margin-top: 10px; padding: 14px 16px; border-radius: 20px; background: var(--raised); }

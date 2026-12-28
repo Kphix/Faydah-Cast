@@ -39,7 +39,14 @@ async function passFor(env: Bindings, key: PushKey, audience: string, now: numbe
 
 export interface Phone { endpoint: string; p256dh: string; auth: string }
 /** `path` is the page inside the app that a tap opens. */
-export interface Notice { title: string; body: string; path: string }
+export interface Notice {
+  title: string; body: string; path: string;
+  /** A newer notification with the same tag takes the place of the last. */
+  tag?: string;
+  silent?: boolean;
+  /** For a prayer: how it should sound in an app that is open. sw.js reads it. */
+  ring?: string;
+}
 
 export function isPhoneKey(p256dh: string, auth: string): boolean {
   try {
@@ -84,7 +91,7 @@ export async function push(env: Bindings, phone: Phone, notice: Notice, now: num
   if (!key || !isPushAddress(phone.endpoint)) return "failed";
   const { origin } = new URL(phone.endpoint);
   if (!passes.has(origin)) passes.set(origin, passFor(env, key, origin, now));
-  const notification = { title: notice.title, body: notice.body, navigate: `${env.BASE_URL}${notice.path}` };
+  const notification = { title: notice.title, body: notice.body, navigate: `${env.BASE_URL}${notice.path}`, tag: notice.tag, silent: notice.silent, ring: notice.ring };
   const response = await fetch(phone.endpoint, {
     method: "POST",
     headers: {

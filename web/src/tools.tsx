@@ -3,11 +3,13 @@ import { brand } from "../../brand/brand";
 import type { ToolId } from "../../brand/tools";
 import { fastsOwed, isEmpty, PRAYERS } from "../../shared/tracker";
 import type { Me, PrayerCalendar } from "../../shared/types";
+import { hasAlerts } from "./alerts";
 import { DailyBell } from "./DailyReminders";
 import { clockTime } from "./format";
 import { OwnBell } from "./ownReminders";
 import { hasCalendar } from "./pages/calendar";
 import { DeedsBell, isForToday, myDeeds } from "./pages/deeds";
+import { AlertsBell } from "./PrayerAlerts";
 import { say } from "./say";
 import { Store, useApi } from "./state";
 import { localDay } from "./tasbih";
@@ -59,7 +61,7 @@ function DeedsToday({ usual }: { usual: string }) {
 const { prayerTimes, qibla, solatTracker, tasbih, adhkar, prayerPoints, dailyReminders, deeds, fastingTracker, hijri } = brand.features;
 /** Every tool in the Tools tab. To add one, give it a place and a line in brand/tools.ts, then an entry here. */
 const TOOLS: Record<ToolId, Tool> = {
-  prayer: { name: daily.prayer.name, to: "/daily/prayer", icon: <Icon name="clock" size={26} />, isOn: prayerTimes },
+  prayer: { name: daily.prayer.name, to: "/daily/prayer", icon: <Icon name="clock" size={26} />, isOn: prayerTimes, ...(hasAlerts && { Reminds: AlertsBell }) },
   qibla: { name: daily.qibla.name, to: "/daily/qibla", icon: <TabIcon name="qibla" size={26} />, isOn: qibla },
   calendar: { name: daily.calendar.name, to: "/daily/prayer/calendar", icon: <Icon name="work" size={26} />, isOn: hasCalendar, tier: brand.calendar.tier, Now: NextBlock },
   solat: { name: daily.solat.name, to: "/daily/solat", icon: <Icon name="check" size={26} />, isOn: solatTracker, tier: brand.trackers.tier, opensFor: canOpenTrackers, Now: SolatToday },
