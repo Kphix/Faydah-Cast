@@ -32,6 +32,8 @@ export const brand = {
    * `round` is how many questions are in a round.
    */
   trivia: { tier: "member", freeGames: 3, round: 10 },
+  /** The lowest level that can have the adhan, a beep or a vibration at prayer times. */
+  prayerAlerts: { tier: "member" },
   /** The lowest level that can mark in the solat and fasting trackers. */
   trackers: { tier: "member" },
   /** The lowest level that can plan and track good deeds. */
@@ -85,6 +87,8 @@ export const brand = {
     prayerCalendar: true,
     /** Questions to answer alone, against friends, or family against family. Its words are in trivia.ts. */
     trivia: true,
+    /** Alerts at prayer times. It needs prayerTimes. The words are in daily.ts and the recordings in adhans.ts. */
+    prayerAlerts: true,
     /** Marks each solat with a streak, for members. Its words are in daily.ts. */
     solatTracker: true,
     /** Marks the fasts of Ramadan and the ones to make up, for members. */

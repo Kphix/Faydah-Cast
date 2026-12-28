@@ -1,3 +1,4 @@
+import { openedAlert } from "./alerts";
 import { api } from "./api";
 import { wanted } from "./player";
 import { language } from "./say";
@@ -96,7 +97,9 @@ export function countOpening(address: string): string {
   const id = url.searchParams.get("n");
   if (id) api(`/opened/${encodeURIComponent(id)}`, { method: "POST", body: {} }).catch((error) => console.warn("Opening not counted:", error));
   url.searchParams.delete("n");
-  if (url.searchParams.has("play")) wanted.set(url.pathname.split("/").pop()!);
-  url.searchParams.delete("play");
+  const [prayer, at] = [url.searchParams.get("alert"), Number(url.searchParams.get("at"))];
+  if (prayer) openedAlert(prayer, at, url.searchParams.has("play"));
+  else if (url.searchParams.has("play")) wanted.set(url.pathname.split("/").pop()!);
+  for (const name of ["play", "alert", "at"]) url.searchParams.delete(name);
   return url.pathname + url.search;
 }

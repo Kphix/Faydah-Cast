@@ -1,7 +1,7 @@
 import { Store } from "./state";
 import { say } from "./say";
 
-/** Where the listener is, for prayer times and the qibla. It is kept on this device. Only someone who puts prayer in their calendar sends it, rounded to about 10 km. */
+/** Where the listener is, for prayer times and the qibla. It is kept on this device. Only someone who puts prayer in their calendar, or turns on alerts, sends it, rounded to about 10 km. */
 export interface Where { name: string; latitude: number; longitude: number }
 
 const KEY = "where";
@@ -16,6 +16,13 @@ export function setWhere(value: Where | null) {
   else localStorage.removeItem(KEY);
   where.set(value);
 }
+
+export const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+/** For the server, which rounds it. */
+export const placeNow = () => {
+  const { name, latitude, longitude } = where.get()!;
+  return { where: name, latitude, longitude, timeZone: deviceZone() };
+};
 
 /** Call straight from a tap, because phones ask for permission then. About a kilometre is close enough. */
 export function useMyLocation(): Promise<void> {

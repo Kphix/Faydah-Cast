@@ -3,8 +3,10 @@ import { HTTPException } from "hono/http-exception";
 import { handleAuth, limitCodes, loadListener } from "./auth";
 import type { AppEnv, Bindings } from "./env";
 import { calendar } from "./routes/calendar";
+import { prayerAlerts } from "./routes/prayerAlerts";
 import { deeds } from "./routes/deeds";
 import { syncCalendars } from "./calendars";
+import { sendPrayerAlerts } from "./prayerAlerts";
 import { account } from "./routes/account";
 import { admin } from "./routes/admin";
 import { announcements } from "./routes/announcements";
@@ -90,6 +92,7 @@ app.route("/", postDrafts);
 app.route("/", chapters);
 if (brand.features.prayerCalendar && brand.features.prayerTimes) app.route("/", calendar);
 if (brand.features.trivia) app.route("/", trivia);
+if (brand.features.prayerAlerts && brand.features.prayerTimes) app.route("/", prayerAlerts);
 if (brand.features.deeds) app.route("/", deeds);
 app.route("/admin", admin);
 
@@ -103,9 +106,13 @@ app.onError((error, c) => {
 /** Shares out how many phones one run may reach. What people asked for by the clock goes first, up to half. */
 async function sendToMany(env: Bindings, now: number): Promise<void> {
   const most = Number(env.NOTIFICATIONS_PER_RUN);
-  let left = most;
+  // A prayer begins at the same minute for everyone nearby, and can't wait, so its alerts may use the whole run.
+  let left = most - await sendPrayerAlerts(env, now, most).catch((error) => {
+    console.error(error);
+    return 0;
+  });
   for (const send of [sendDaily, sendDeeds, inviteBack, remindAway]) {
-    left -= await send(env, now, left - Math.floor(most / 2)).catch((error) => {
+    left -= await send(env, now, Math.max(0, left - Math.floor(most / 2))).catch((error) => {
       console.error(error);
       return 0;
     });

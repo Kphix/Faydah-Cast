@@ -1,5 +1,5 @@
 import type { Schedule } from "./deeds";
-import type { Block, Plan } from "./prayer";
+import type { Alerts, Block, Plan } from "./prayer";
 import type { InviteFacts } from "../brand/upgrade";
 import type { HomeLayout } from "./home";
 
@@ -534,3 +534,6 @@ export interface TriviaGame {
 export interface TriviaAsked { number: number; english: Pick<TriviaWords, "question" | "answers">; arabic: Pick<TriviaWords, "question" | "answers"> | null; msLeft: number | null }
 type TriviaWhy = Pick<TriviaWords, "explanation" | "source">;
 export interface TriviaResult { isRight: boolean; right: number; picked: number | null; english: TriviaWhy; arabic: TriviaWhy | null; isLast: boolean }
+
+/** Alerts at prayer times. open is false for anyone below the level it needs. */
+export interface PrayerAlerts { open: boolean; alerts: Alerts | null }

@@ -33,6 +33,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Trivia topics and wording | `brand/trivia.ts` |
 | Who can play trivia, free games for invited people, questions in a round | `trivia` in `brand/brand.ts` |
 | Trivia questions | The Trivia page in Manage. The ones to begin with are in `brand/triviaQuestions.ts` |
+| Adhan alerts: the wording, and which level can use them | `alerts` in `brand/daily.ts`, and `prayerAlerts` in `brand/brand.ts` |
+| The adhan recordings members can choose | `brand/adhans.ts` |
 | The ideas offered for good deeds | `deeds` in `brand/daily.ts` |
 | Which level can plan good deeds | `deeds` in `brand/brand.ts` |
 | The reminder for someone who has been away | `away` in `brand/brand.ts` |
@@ -85,6 +87,8 @@ Changing `BETTER_AUTH_SECRET` disconnects every calendar. On the paid Cloudflare
 
 On the paid Cloudflare plan, raise `NOTIFICATIONS_PER_RUN` in `wrangler.jsonc` to 500 so notifications to many people go out faster.
 
+Adhan alerts go out the minute a prayer begins, and everyone in one city shares that minute. With `NOTIFICATIONS_PER_RUN` at 12, 6 to 12 people get theirs on time and the next few a minute later, so move to the paid plan before more members than that turn them on.
+
 Two scheduled jobs are set in `wrangler.jsonc`: one sends reminders and notifications every minute, and one prepares the stats each night.
 
 ### The solat and fasting trackers
@@ -116,9 +120,10 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm run build && npm run test:hijri` | The Islamic calendar and the date converter in Chrome |
 | `npm run build && npm run test:calendar` | Prayer in a work calendar in Chrome, with a stand-in for Google and Outlook |
 | `npm run build && npm run test:trivia` | A round, and one family against another, in Chrome |
+| `npm run build && npm run test:alerts` | Adhan alerts in Chrome, with the clock moved to a prayer |
 | `npm run build && npm run test:tracker` | The solat and fasting trackers in Chrome, and that nothing marked leaves the device |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |
 
 ## Licences
 
-Voice messages are turned into MP3 by `@breezystack/lamejs`, under the LGPL-3.0 licence. The fonts are under the SIL Open Font Licence. The city list for prayer times comes from GeoNames, under CC BY 4.0. PDFs are shown with Mozilla's `pdfjs-dist`, under the Apache 2.0 licence.
+Voice messages are turned into MP3 by `@breezystack/lamejs`, under the LGPL-3.0 licence. The fonts are under the SIL Open Font Licence. The city list for prayer times comes from GeoNames, under CC BY 4.0. The adhan is recited by Aaqib Azeez, from Wikimedia Commons (uploaded by Atcovi), under CC0. PDFs are shown with Mozilla's `pdfjs-dist`, under the Apache 2.0 licence.

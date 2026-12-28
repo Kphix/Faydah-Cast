@@ -165,3 +165,31 @@ export function outsideInYear(plan: Plan, slot: Slot, from: string): { from: str
 /** What someone starts with: the two prayers that fall in the working day, as soon as each begins. */
 export const usualPrayers = (): Record<Slot, Wanted> =>
   Object.fromEntries(SLOTS.map((slot) => [slot, { on: slot === "dhuhr" || slot === "asr", minute: null, length: slot === "jumuah" ? 60 : 15 }])) as Record<Slot, Wanted>;
+
+// Alerts at prayer times.
+
+export const ALERTED = ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const satisfies readonly Name[];
+export type Alerted = (typeof ALERTED)[number];
+/** "muted" still shows a notification, without a sound. */
+export const RINGS = ["off", "adhan", "beep", "vibrate", "muted"] as const;
+export type Ring = (typeof RINGS)[number];
+export interface Alerts extends Place, Choice {
+  /** What to call the place. */
+  where: string;
+  timeZone: string;
+  /** Which recording, by its id in brand/adhans.ts. */
+  adhan: string;
+  rings: Record<Alerted, Ring>;
+}
+
+/** The first alert after a moment, or null where the sun doesn't rise and set now. */
+export function nextAlert(alerts: Pick<Alerts, "rings" | "timeZone"> & Place & Choice, after: number): { name: Alerted; at: number } | null {
+  const today = dayOf(after, alerts.timeZone);
+  // From the day before, because in a northern summer Isha can come after midnight.
+  for (let i = -1; i <= 2; i++) {
+    const times = timesOn(alerts, addDays(today, i));
+    const name = times && ALERTED.find((one) => alerts.rings[one] !== "off" && times[one] > after);
+    if (name) return { name, at: times[name] };
+  }
+  return null;
+}
