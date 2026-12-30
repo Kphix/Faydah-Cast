@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import type { KidsStories } from "../../../shared/types";
-import { clockTime } from "../format";
+import { hour } from "../format";
 import { CodePad, ForgotCode, Pane, saveCode } from "../KidsCode";
 import { choices, choose } from "../kids";
 import { api } from "../api";
@@ -22,7 +22,7 @@ export function KidsSettingsPage() {
   if (!who.kids) return <Empty title={say`No stories yet`}>{say`New stories will appear here.`}</Empty>;
   const close = () => { setStage(null); setOld(undefined); };
   const done = () => { close(); setSaved(true); };
-  const night = clockTime(new Date(2026, 0, 1, brand.kids.night.from));
+  const night = hour(brand.kids.night.from);
   return (
     <div class="narrow">
       <h1>{say`Kids stories`}</h1>
