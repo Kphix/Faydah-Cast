@@ -1,3 +1,4 @@
+import { Fragment } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { brand } from "../../brand/brand";
 import type { KidsStories, Me, Story } from "../../shared/types";
@@ -69,7 +70,7 @@ function BigWords({ lines }: { lines: Line[] }) {
   const { playing, position } = kidsPlayer.use();
   const at = useSpoken(lines, { playing, position, heard: storyHeard });
   const line = lines[Math.max(0, at.line)];
-  return <p class={`kids-words ${line && isArabic(line) ? "arabic" : ""}`} dir="auto">{line?.map(([word], i) => <span key={i} class={at.line >= 0 && i === at.word ? "now" : undefined}>{word} </span>)}</p>;
+  return <p class={`kids-words ${line && isArabic(line) ? "arabic" : ""}`} dir="auto">{line?.map(([word], i) => <Fragment key={i}><span class={at.line >= 0 && i === at.word ? "now" : undefined}>{word}</span> </Fragment>)}</p>;
 }
 
 function Listen({ story, onBack }: { story: Story; onBack: () => void }) {
