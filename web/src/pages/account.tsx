@@ -230,6 +230,7 @@ export function Account() {
         {brand.features.targeting && <label class="check"><input type="checkbox" checked={who.targetingConsent} onChange={(event) => choose("targeting", event.currentTarget.checked)} />{TARGETING_CONSENT}</label>}
         <p><Link to="/privacy">{say`Privacy notice`}</Link></p>
       </Drawer>
+      {(brand.features.weekly || brand.features.searchLog) && <Row to="/messages-from-us" title={say`Messages from us`} about={say`Check-ins, news and the words you search`} />}
       <Drawer group="you" title={say`Install the app`} about={say`Keep it on your home screen`}>
         <p>{say`On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open your browser's menu, then tap Install app or Add to Home screen.`}</p>
       </Drawer>

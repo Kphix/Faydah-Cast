@@ -44,9 +44,11 @@ export const invite = new Hono<AppEnv>()
       `INSERT INTO upgrade_invites (user_id, kind, shown_at)
        SELECT user_id, ?5, ?2 FROM profiles WHERE user_id = ?1 AND created_at <= ?3
          AND NOT EXISTS (SELECT 1 FROM upgrade_invites WHERE user_id = ?1 AND COALESCE(answered_at, shown_at) > ?4)
+         -- Never on the same day as the weekly message.
+         AND NOT EXISTS (SELECT 1 FROM weekly_messages WHERE user_id = ?1 AND COALESCE(seen_at, sent_at) > ?8)
          AND (SELECT COUNT(*) FROM upgrade_invites WHERE user_id = ?1 AND shown_at > ?6) < ?7
        RETURNING id`,
-    ).bind(listener.id, now, now - SETTLE_IN_MS, now - brand.invites.restDays * DAY_MS, message.kind, now - WEEK_MS, brand.invites.perWeek).first<{ id: number }>();
+    ).bind(listener.id, now, now - SETTLE_IN_MS, now - brand.invites.restDays * DAY_MS, message.kind, now - WEEK_MS, brand.invites.perWeek, now - DAY_MS).first<{ id: number }>();
     if (!shown) return c.json(null);
     const reply: Invite = { id: shown.id, ...message };
     return c.json(reply);

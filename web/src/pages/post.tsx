@@ -6,6 +6,7 @@ import type { Pdf } from "../pdf";
 import { goSignIn, Link } from "../router";
 import { PostComments } from "../OwnComments";
 import { me, useApi } from "../state";
+import { Results } from "../Results";
 import { Cover, Loading, Problem, useTitle } from "../ui";
 import { say } from "../say";
 
@@ -58,9 +59,11 @@ export function PostPage({ id }: { id: string }) {
     <article class="narrow">
       <header class="masthead">
         {post.kind === "pdf" && <Cover src={post.coverUrl} title={post.title} class="page" />}
-        <div><h1 dir="auto">{post.title}</h1><p class="meta">{post.publishedAt === null ? say`Draft` : date(post.publishedAt)}{!post.isFree && say` · Members`}</p></div>
+        <div>{(post.results || post.opens) && <p class="eyebrow">{say`You said, we did`}</p>}<h1 dir="auto">{post.title}</h1><p class="meta">{post.publishedAt === null ? say`Draft` : date(post.publishedAt)}{!post.isFree && say` · Members`}</p></div>
       </header>
       {post.body && <p class="prose words" dir="auto">{post.body}</p>}
+      {post.results && <Results choices={post.results} />}
+      {post.opens && !post.locked && <div class="actions"><Link to={post.opens} class="primary">{say`Take me there`}</Link></div>}
       {post.locked === "signIn" && <><p>{say`Sign in with your email to open this.`}</p><div class="actions"><button class="primary" onClick={goSignIn}>{say`Sign in`}</button></div></>}
       {post.locked === "members" && <p>{say`This is for members.`}</p>}
       {post.kind === "pdf" && !post.locked && (

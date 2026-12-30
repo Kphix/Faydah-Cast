@@ -16,7 +16,7 @@ export const voice = new Hono<AppEnv>()
     const listener = readyListener(c);
     const id = c.req.param("id");
     const row = await c.env.MAIN_DB.prepare(
-      `SELECT bytes, EXISTS (SELECT 1 FROM messages WHERE voice_id = v.id AND user_id = ?2) OR EXISTS (SELECT 1 FROM voice_people WHERE voice_id = v.id AND user_id = ?2) AS theirs
+      `SELECT bytes, EXISTS (SELECT 1 FROM messages WHERE voice_id = v.id AND user_id = ?2) OR EXISTS (SELECT 1 FROM voice_people WHERE voice_id = v.id AND user_id = ?2) OR EXISTS (SELECT 1 FROM weekly_settings WHERE voice_id = v.id) AS theirs
        FROM voice_notes v WHERE id = ?1`,
     ).bind(id, listener.id).first<{ bytes: number; theirs: number }>();
     if (!row || (row.theirs !== 1 && !listener.isAdmin)) fail(404, "That message isn't here.");

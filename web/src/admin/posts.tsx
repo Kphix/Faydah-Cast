@@ -6,6 +6,7 @@ import { date, megabytes } from "../format";
 import { KINDS } from "../pages/updates";
 import { go, Link } from "../router";
 import { useApi } from "../state";
+import { allTools } from "../tools";
 import { Cover, Empty, Loading, Problem, useTitle } from "../ui";
 import { NewItem } from "./admin";
 
@@ -61,7 +62,7 @@ export function AdminPostPage({ id }: { id: string }) {
   };
   const save = (published: boolean) => run(async () => {
     const isNew = published && post.publishedAt === null;
-    setPost(await api<AdminPost>(`/admin/posts/${id}`, { method: "PUT", body: { title: post.title, body: post.body, isFree: post.isFree, published, notify: isNew && notify } }));
+    setPost(await api<AdminPost>(`/admin/posts/${id}`, { method: "PUT", body: { title: post.title, body: post.body, opens: post.opens, isFree: post.isFree, published, notify: isNew && notify } }));
     return !published ? "Saved as a draft." : isNew ? `Published${notify ? ", and the notification is on its way" : ""}.` : "Saved.";
   });
   const put = async (what: "file" | "cover", raw: Blob) => {
@@ -98,6 +99,7 @@ export function AdminPostPage({ id }: { id: string }) {
           </>
         )}
         <label>{isPdf ? "About it" : isAnswer ? "Your answer" : "Message"}<textarea rows={isPdf ? 4 : 10} required={!isPdf} maxLength={20000} dir="auto" value={post.body} onInput={(event) => setPost({ ...post, body: event.currentTarget.value })} /></label>
+        {post.kind === "news" && <label>{post.fromPoll && "The results are shown under your message. "}A "Take me there" button opens<select value={post.opens} onChange={(event) => setPost({ ...post, opens: event.currentTarget.value })}><option value="">Nothing, leave it out</option><option value="/daily">Tools</option>{allTools().map(({ id, name, to }) => <option key={id} value={to}>{name}</option>)}</select><span class="meta">News with this button, or with results, is shown as "You said, we did", and takes its turn in the weekly message.</span></label>}
         <fieldset>
           <legend>Who can open it?</legend>
           <label class="check"><input type="radio" name="who" checked={post.isFree} onChange={() => setPost({ ...post, isFree: true })} />Everyone who signs in</label>

@@ -1,4 +1,6 @@
 import { checkMemberships } from "./payments";
+import { pickGoodHours } from "./goodTime";
+import { forgetSearches } from "./searches";
 import type { EpisodeStats, Stats } from "../shared/types";
 import type { Bindings } from "./env";
 import { DAY_MS, utcDay } from "./util";
@@ -86,6 +88,8 @@ export async function nightly(env: Bindings, now: number): Promise<void> {
   for (let back = RECOUNTED_DAYS; back >= 1; back--) await summariseDay(env, utcDay(now - back * DAY_MS));
   await summariseTotals(env);
   await clearLeftovers(env, now);
+  await forgetSearches(env, now);
+  await pickGoodHours(env, now);
   await clearVoices(env, now);
   await checkMemberships(env, now);
 }

@@ -734,7 +734,7 @@ try {
     await shot(listener, "notifications-ask");
     await listener.getByRole("button", { name: "Turn on notifications" }).click();
     await listener.getByText("Tell me about").waitFor();
-    await listener.waitForFunction(() => [...document.querySelectorAll("fieldset input")].map((box) => box.checked).join() === "true,true,false");
+    await listener.waitForFunction(() => [...document.querySelectorAll("fieldset input")].map((box) => box.checked).join() === "true,true,false,false");
     await shot(listener, "notifications-on");
     await listener.getByText("Nothing comes between 10 PM and 6 AM your time").waitFor();
 
@@ -999,7 +999,7 @@ try {
     await listener.getByRole("link", { name: "Search" }).click();
     const main = listener.getByRole("main");
     await main.getByRole("searchbox").fill("zebra");
-    await main.getByText("Nothing matches that. Try fewer words.").waitFor();
+    await main.getByRole("heading", { name: "We don't have that yet" }).waitFor();
     await main.getByRole("searchbox").fill("GRATITUDE");
     await main.getByRole("link", { name: "Starting with gratitude" }).waitFor();
     await shot(listener, "search");
