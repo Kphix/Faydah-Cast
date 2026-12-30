@@ -8,6 +8,9 @@ import { Drawer, Loading, Problem, useTitle } from "../ui";
 type Run = (work: () => Promise<unknown>) => Promise<boolean>;
 const BLANK: TriviaWords = { question: "", answers: ["", "", "", ""], explanation: "", source: "" };
 const isBlank = (words: TriviaWords) => ![words.question, words.explanation, words.source, ...words.answers].some((one) => one.trim());
+/** How many are on the screen at first, and how many more each time. */
+const AT_ONCE = 20;
+const levelName = (id: string) => trivia.levels.find((one) => one.id === id)?.name ?? id;
 const topicName = (id: string) => trivia.topics.find((one) => one.id === id)?.name ?? id;
 
 function Words({ words, change, needed }: { words: TriviaWords; change: (words: TriviaWords) => void; needed: boolean }) {
@@ -25,15 +28,17 @@ function Words({ words, change, needed }: { words: TriviaWords; change: (words: 
 
 function QuestionForm({ question, run, close }: { question: AdminTriviaQuestion | null; run: Run; close: () => void }) {
   const [topic, setTopic] = useState(question?.topic ?? trivia.topics[0]!.id);
+  const [level, setLevel] = useState(question?.level ?? trivia.levels[0]!.id);
   const [english, setEnglish] = useState(question?.english ?? BLANK);
   const [arabic, setArabic] = useState(question?.arabic ?? BLANK);
   const save = () => {
-    const body = { topic, english, arabic: isBlank(arabic) ? null : arabic };
+    const body = { topic, level, english, arabic: isBlank(arabic) ? null : arabic };
     return run(() => (question ? api(`/admin/trivia/questions/${question.id}`, { method: "PUT", body }) : api("/admin/trivia/questions", { method: "POST", body })));
   };
   return (
     <form onSubmit={async (event) => { event.preventDefault(); if (await save()) close(); }}>
       <label>Topic<select value={topic} onChange={(event) => setTopic(event.currentTarget.value)}>{trivia.topics.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
+      <label>Level<select value={level} onChange={(event) => setLevel(event.currentTarget.value)}>{trivia.levels.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
       <Words words={english} change={setEnglish} needed />
       <Drawer title="In Arabic" about="Without it, Arabic listeners see the English"><Words words={arabic} change={setArabic} needed={!isBlank(arabic)} /></Drawer>
       <div class="actions"><button class="primary">Save question</button><button type="button" class="quiet" onClick={close}>Cancel</button></div>
@@ -55,7 +60,7 @@ function Question({ question, run }: { question: AdminTriviaQuestion; run: Run }
   );
   return (
     <li>
-      <p class="meta">{topicName(question.topic)}</p>
+      <p class="meta">{topicName(question.topic)} · {levelName(question.level)}</p>
       {show(english)}
       {arabic && <details><summary>Arabic</summary>{show(arabic)}</details>}
       {state === "deleting" ? <div class="actions"><button class="quiet" onClick={() => setState("shown")}>Keep</button><button class="quiet danger" onClick={() => run(() => api(`/admin/trivia/questions/${id}`, { method: "DELETE" }))}>Delete for good</button></div> : (
@@ -74,16 +79,21 @@ export function AdminTriviaPage() {
   const { data, error, reload } = useApi<AdminTrivia>("/admin/trivia");
   const [problem, setProblem] = useState<string | null>(null);
   const [topic, setTopic] = useState("");
+  const [level, setLevel] = useState("");
+  const [most, setMost] = useState(AT_ONCE);
   const [shown, setShown] = useState<boolean | null>(null);
   const [adding, setAdding] = useState(false);
   const [sure, setSure] = useState(false);
   if (error) return <Problem message={error} retry={reload} />;
   if (!data) return <Loading />;
   const run: Run = (work) => work().then(() => { setProblem(null); setSure(false); reload(); return true; }, (failure: Error) => { setProblem(failure.message); return false; });
-  const inTopic = data.questions.filter((one) => !topic || one.topic === topic);
+  /** Starts again from the top of another list. */
+  const see = (change: () => void) => { change(); setSure(false); setMost(AT_ONCE); };
+  const inTopic = data.questions.filter((one) => (!topic || one.topic === topic) && (!level || one.level === level));
   const count = (approved: boolean) => inTopic.filter((one) => one.approved === approved).length;
   const approved = shown ?? count(false) === 0;
-  const list = inTopic.filter((one) => one.approved === approved);
+  const every = inTopic.filter((one) => one.approved === approved);
+  const list = every.slice(0, most);
   return (
     <>
       <h1>Trivia</h1>
@@ -91,7 +101,7 @@ export function AdminTriviaPage() {
       {problem && <Problem message={problem} />}
       {data.startersLeft > 0 && (
         <section class="offer">
-          <p>There are {data.startersLeft} starter questions, each with its source from the Qur'an or Sahih al-Bukhari. Please check them before you approve any.</p>
+          <p>There are {data.startersLeft} starter questions, each with its source. Please check them before you approve any.</p>
           <div class="actions"><button class="primary" onClick={() => run(() => api("/admin/trivia/starters", { method: "POST", body: {} }))}>Add starter questions</button></div>
         </section>
       )}
@@ -99,16 +109,18 @@ export function AdminTriviaPage() {
       {data.questions.length > 0 && (
         <>
           <div class="chips" role="group" aria-label="Which questions">
-            <button class="chip" aria-pressed={!approved} onClick={() => setShown(false)}>To check <small>{count(false)}</small></button>
-            <button class="chip" aria-pressed={approved} onClick={() => setShown(true)}>Approved <small>{count(true)}</small></button>
+            <button class="chip" aria-pressed={!approved} onClick={() => see(() => setShown(false))}>To check <small>{count(false)}</small></button>
+            <button class="chip" aria-pressed={approved} onClick={() => see(() => setShown(true))}>Approved <small>{count(true)}</small></button>
           </div>
-          <label>Topic<select value={topic} onChange={(event) => { setTopic(event.currentTarget.value); setSure(false); }}><option value="">All topics</option>{trivia.topics.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
+          <label>Topic<select value={topic} onChange={(event) => { const { value } = event.currentTarget; see(() => setTopic(value)); }}><option value="">All topics</option>{trivia.topics.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
+          <label>Level<select value={level} onChange={(event) => { const { value } = event.currentTarget; see(() => setLevel(value)); }}><option value="">All levels</option>{trivia.levels.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
+          {list.length === 0 ? <p class="meta">Nothing here.</p> : <ul class="feedback-list">{list.map((one) => <Question key={one.id} question={one} run={run} />)}</ul>}
+          {every.length > list.length && <div class="actions"><button class="quiet" onClick={() => { setMost(most + AT_ONCE); setSure(false); }}>Show {Math.min(AT_ONCE, every.length - list.length)} more of {every.length}</button></div>}
           {!approved && list.length > 1 && (
             <div class="actions">{sure
-              ? <><button class="quiet" onClick={() => setSure(false)}>Not yet</button><button class="primary" onClick={() => run(() => api("/admin/trivia/approve", { method: "POST", body: { ids: list.map(({ id }) => id), approved: true } }))}>Yes, I've checked all {list.length}</button></>
-              : <button class="quiet" onClick={() => setSure(true)}>Approve all {list.length}</button>}</div>
+              ? <><button class="quiet" onClick={() => setSure(false)}>Not yet</button><button class="primary" onClick={() => run(() => api("/admin/trivia/approve", { method: "POST", body: { ids: list.map(({ id }) => id), approved: true } }))}>Yes, I've checked these {list.length}</button></>
+              : <button class="quiet" onClick={() => setSure(true)}>Approve these {list.length}</button>}</div>
           )}
-          {list.length === 0 ? <p class="meta">Nothing here.</p> : <ul class="feedback-list">{list.map((one) => <Question key={one.id} question={one} run={run} />)}</ul>}
         </>
       )}
       {data.board.length > 0 && (

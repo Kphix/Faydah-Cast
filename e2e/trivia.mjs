@@ -69,15 +69,21 @@ try {
     await owner.getByText("The questions are being prepared.").waitFor();
     await owner.getByRole("link", { name: "Approve questions" }).click();
     await owner.getByRole("button", { name: "Add starter questions" }).click();
-    await owner.getByRole("button", { name: "Approve all 50" }).waitFor();
+    await owner.getByRole("button", { name: "Approve these 20" }).waitFor({ timeout: 20_000 });
     await looks(owner, "trivia-manage");
     await owner.getByRole("button", { name: "Edit", exact: true }).first().click();
     await owner.getByLabel("Right answer").first().waitFor();
     await looks(owner, "trivia-edit");
     await owner.getByRole("button", { name: "Save question" }).click();
-    await owner.getByRole("button", { name: "Approve all 50" }).click();
-    await owner.getByRole("button", { name: "Yes, I've checked all 50" }).click();
-    await owner.getByRole("button", { name: "Approved 50" }).waitFor();
+    await owner.getByRole("button", { name: "Approve these 20" }).click();
+    await owner.getByRole("button", { name: "Yes, I've checked these 20" }).click();
+    await owner.getByRole("button", { name: "Approved 20" }).waitFor();
+    // The rest in one go, as clicking through 25 pages adds nothing.
+    await owner.evaluate(async () => {
+      const { questions } = await (await fetch("/api/admin/trivia")).json();
+      const reply = await fetch("/api/admin/trivia/approve", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: questions.map(({ id }) => id), approved: true }) });
+      if (!reply.ok) throw new Error(await reply.text());
+    });
   });
 
   await step("a round alone, from start to finish", async () => {
@@ -87,7 +93,9 @@ try {
     await owner.getByLabel("Name to show").fill("Kareem");
     await owner.getByRole("button", { name: "Show me", exact: true }).click();
     await owner.getByRole("button", { name: "Take my name off the board" }).waitFor();
-    await owner.getByRole("button", { name: "Prophets" }).click();
+    await owner.getByRole("button", { name: "Hadith" }).click();
+    await owner.getByRole("button", { name: "Hard", exact: true }).click();
+    await looks(owner, "trivia-home");
     await owner.getByRole("button", { name: "Start", exact: true }).click();
     await play(owner, () => looks(owner, "trivia-answer"));
     await looks(owner, "trivia-round");

@@ -6,7 +6,7 @@ import { dayAndTime } from "../format";
 import { go, Link } from "../router";
 import { language, locale, say } from "../say";
 import { me, useApi } from "../state";
-import { Icon, Loading, Problem, useTitle } from "../ui";
+import { Icon, Loading, Problem, Slide, useTitle } from "../ui";
 import { trivia } from "../wording";
 
 const PATH = "/daily/trivia";
@@ -42,12 +42,21 @@ function JoinReminder({ left }: { left: number | null }) {
   );
 }
 
-function TopicChoice({ topics, value, choose }: { topics: string[]; value: string | null; choose: (topic: string | null) => void }) {
+interface About { topic: string | null; level: string | null }
+/** What to be asked about, and how hard. Only shows what has enough questions. */
+function Choice({ ready, value: { topic, level }, choose }: { ready: About[]; value: About; choose: (about: About) => void }) {
+  const has = (topic: string | null, level: string | null) => ready.some((one) => one.topic === topic && one.level === level);
+  const chips = (label: string, all: { id: string; name: string }[], value: string | null, pick: (id: string | null) => void) => all.length > 0 && (
+    <Slide class="chips" label={label}>
+      {[{ id: null, name: say`A mix` }, ...all].map(({ id, name }) => <button type="button" key={id} class="chip" aria-pressed={value === id} onClick={() => pick(id)}>{name}</button>)}
+    </Slide>
+  );
   return (
-    <div class="chips" role="group" aria-label={say`Topics`}>
-      <button type="button" class="chip" aria-pressed={value === null} onClick={() => choose(null)}>{say`A mix`}</button>
-      {trivia.topics.filter(({ id }) => topics.includes(id)).map(({ id, name }) => <button type="button" key={id} class="chip" aria-pressed={value === id} onClick={() => choose(id)}>{name}</button>)}
-    </div>
+    <>
+      {chips(say`Topics`, trivia.topics.filter(({ id }) => has(id, null)), topic, (id) => choose({ topic: id, level: has(id, level) ? level : null }))}
+      <h3>{say`Level`}</h3>
+      {chips(say`Level`, trivia.levels.filter(({ id }) => has(topic, id)), level, (id) => choose({ topic, level: id }))}
+    </>
   );
 }
 
@@ -89,22 +98,22 @@ function Board({ page, reload }: { page: TriviaPage; reload: () => void }) {
 export function TriviaHomePage() {
   useTitle(trivia.name);
   const { data, error, reload } = useApi<TriviaPage>("/trivia");
-  const [topic, setTopic] = useState<string | null>(null);
+  const [about, setAbout] = useState<About>({ topic: null, level: null });
   const { busy, problem, run } = useRun();
   if (error) return <Problem message={error} retry={reload} />;
   if (!data) return <Loading />;
-  const start = () => run(async () => go(`${PATH}/game/${(await api<{ id: string }>("/trivia/rounds", { method: "POST", body: { topic } })).id}`));
+  const start = () => run(async () => go(`${PATH}/game/${(await api<{ id: string }>("/trivia/rounds", { method: "POST", body: about })).id}`));
   return (
     <>
       <h1>{trivia.name}</h1>
       <p>{trivia.about}</p>
       {!data.open && <><p>{say`This is for members.`} {brand.trivia.freeGames > 0 && say`If someone gives you a code, you can play their challenge.`}</p><JoinReminder left={data.freeLeft} /></>}
-      {data.open && !data.any && <p>{say`The questions are being prepared. Look again soon.`} {me.get()!.isAdmin && <Link to="/admin/trivia">Approve questions</Link>}</p>}
-      {data.open && data.any && (
+      {data.open && data.ready.length === 0 && <p>{say`The questions are being prepared. Look again soon.`} {me.get()!.isAdmin && <Link to="/admin/trivia">Approve questions</Link>}</p>}
+      {data.open && data.ready.length > 0 && (
         <>
           <section>
             <h2>{say`Play a round`}</h2>
-            <TopicChoice topics={data.topics} value={topic} choose={setTopic} />
+            <Choice ready={data.ready} value={about} choose={setAbout} />
             <div class="actions"><button class="primary" disabled={busy} onClick={start}>{say`Start`}</button></div>
             {problem && <Problem message={problem} />}
           </section>
@@ -133,7 +142,7 @@ export function TriviaHomePage() {
 export function NewTriviaPage() {
   useTitle(say`Start a challenge`);
   const { data, error, reload } = useApi<TriviaPage>("/trivia");
-  const [form, setForm] = useState({ kind: "families", topic: null as string | null, seconds: 30, days: 3, name: me.use()!.name ?? "", familyA: "", familyB: "" });
+  const [form, setForm] = useState({ kind: "families", topic: null as string | null, level: null as string | null, seconds: 30, days: 3, name: me.use()!.name ?? "", familyA: "", familyB: "" });
   const { busy, problem, run } = useRun();
   const set = (change: Partial<typeof form>) => setForm({ ...form, ...change });
   if (error) return <Problem message={error} retry={reload} />;
@@ -157,7 +166,7 @@ export function NewTriviaPage() {
       )}
       <label>{say`Your name in this challenge`}<input required maxLength={30} dir="auto" value={form.name} onInput={(event) => set({ name: event.currentTarget.value })} /></label>
       <h2>{say`Questions about`}</h2>
-      <TopicChoice topics={data.topics} value={form.topic} choose={(topic) => set({ topic })} />
+      <Choice ready={data.ready} value={form} choose={set} />
       <h2>{say`Time for each question`}</h2>
       <div class="chips" role="group" aria-label={say`Time for each question`}>{([[30, say`30 seconds`], [60, say`1 minute`], [0, say`No limit`]] as const).map(([seconds, label]) => chip(form.seconds === seconds, () => set({ seconds }), label))}</div>
       <h2>{say`How long it stays open`}</h2>
@@ -365,7 +374,7 @@ export function TriviaGamePage({ id }: { id: string }) {
 
   const { answered, correct } = game.mine;
   const done = answered >= game.total;
-  const again = () => run(async () => go(`${PATH}/game/${(await api<{ id: string }>("/trivia/rounds", { method: "POST", body: { topic: game.topic } })).id}`, { replace: true }));
+  const again = () => run(async () => go(`${PATH}/game/${(await api<{ id: string }>("/trivia/rounds", { method: "POST", body: { topic: game.topic, level: game.level } })).id}`, { replace: true }));
   const change = (work: () => Promise<unknown>) => run(() => work().then(reload));
   const remove = game.isHost && !game.ended ? (one: TriviaPlayer) => void change(() => api(`/trivia/games/${id}/players/${one.id}`, { method: "DELETE" })) : null;
   const line = trivia.results.find(({ from }) => correct / game.total >= from)?.line;
