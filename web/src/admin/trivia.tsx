@@ -31,17 +31,21 @@ function QuestionForm({ question, run, close }: { question: AdminTriviaQuestion 
   const [level, setLevel] = useState(question?.level ?? trivia.levels[0]!.id);
   const [english, setEnglish] = useState(question?.english ?? BLANK);
   const [arabic, setArabic] = useState(question?.arabic ?? BLANK);
-  const save = () => {
+  const save = (approve: boolean) => {
     const body = { topic, level, english, arabic: isBlank(arabic) ? null : arabic };
-    return run(() => (question ? api(`/admin/trivia/questions/${question.id}`, { method: "PUT", body }) : api("/admin/trivia/questions", { method: "POST", body })));
+    return run(async () => {
+      if (!question) return api("/admin/trivia/questions", { method: "POST", body });
+      await api(`/admin/trivia/questions/${question.id}`, { method: "PUT", body });
+      if (approve) await api("/admin/trivia/approve", { method: "POST", body: { ids: [question.id], approved: true } });
+    });
   };
   return (
-    <form onSubmit={async (event) => { event.preventDefault(); if (await save()) close(); }}>
+    <form onSubmit={async (event) => { event.preventDefault(); if (await save((event.submitter as HTMLButtonElement | null)?.value === "approve")) close(); }}>
       <label>Topic<select value={topic} onChange={(event) => setTopic(event.currentTarget.value)}>{trivia.topics.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
       <label>Level<select value={level} onChange={(event) => setLevel(event.currentTarget.value)}>{trivia.levels.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
       <Words words={english} change={setEnglish} needed />
       <Drawer title="In Arabic" about="Without it, Arabic listeners see the English"><Words words={arabic} change={setArabic} needed={!isBlank(arabic)} /></Drawer>
-      <div class="actions"><button class="primary">Save question</button><button type="button" class="quiet" onClick={close}>Cancel</button></div>
+      <div class="actions"><button class="primary">Save question</button>{question && !question.approved && <button class="quiet" value="approve">Save and approve</button>}<button type="button" class="quiet" onClick={close}>Cancel</button></div>
     </form>
   );
 }
