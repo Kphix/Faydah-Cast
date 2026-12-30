@@ -37,7 +37,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Which level can keep their own adhkar, and write prayer points | `adhkar` and `prayerPoints` in `brand/brand.ts` |
 | Trivia topics and wording | `brand/trivia.ts` |
 | Who can play trivia, free games for invited people, questions in a round | `trivia` in `brand/brand.ts` |
-| Trivia questions | The Trivia page in Manage. The ones to begin with are in `brand/triviaQuestions.ts` |
+| Trivia questions | The Trivia page in Manage. The ones to begin with are in `brand/triviaQuestions.ts` and `brand/trivia/` |
 | Adhan alerts: the wording, and which level can use them | `alerts` in `brand/daily.ts`, and `prayerAlerts` in `brand/brand.ts` |
 | The adhan recordings members can choose | `brand/adhans.ts` |
 | The ideas offered for good deeds | `deeds` in `brand/daily.ts` |
