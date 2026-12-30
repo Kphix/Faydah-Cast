@@ -31,8 +31,8 @@ async function member(owner: string, name: string): Promise<string> {
 async function makeMember(owner: string, name: string): Promise<void> {
   expect((await send("/admin/access", owner, { emails: [`${name}@example.com`], tier: "member", expiresAt: null, groupIds: [], episodeIds: [] })).status).toBeLessThan(300);
 }
-const FAMILIES = { kind: "families", topic: null, seconds: 0, days: 3, name: "Umm Ada", familyA: "The Bellos", familyB: "The Musas" };
-const FRIENDS = { kind: "friends", topic: null, seconds: 0, days: 1, name: "Ada" };
+const FAMILIES = { kind: "families", topic: null, level: null, seconds: 0, days: 3, name: "Umm Ada", familyA: "The Bellos", familyB: "The Musas" };
+const FRIENDS = { kind: "friends", topic: null, level: null, seconds: 0, days: 1, name: "Ada" };
 const right = (question: string) => triviaQuestions.find(({ english }) => english.question === question)!.english.answers[0];
 
 /** Answers the whole round, with this many right. */
@@ -49,7 +49,8 @@ async function play(id: string, cookie: string, correct: number): Promise<void> 
 describe("trivia questions", () => {
   it("come with sources, in both languages, on topics that exist", () => {
     expect(new Set(triviaQuestions.map(({ id }) => id)).size).toBe(triviaQuestions.length);
-    for (const { topic, english, arabic } of triviaQuestions) {
+    for (const { topic, level, english, arabic } of triviaQuestions) {
+      expect(trivia.levels.map(({ id }) => id)).toContain(level);
       expect(trivia.topics.map(({ id }) => id)).toContain(topic);
       for (const words of [english, arabic]) {
         expect(new Set(words.answers).size).toBe(4);
@@ -65,28 +66,32 @@ describe("trivia questions", () => {
     await make("/admin/trivia/starters", owner);
     await send("/admin/trivia/starters", owner);
     expect(await count("SELECT COUNT(*) AS n FROM trivia_questions")).toBe(triviaQuestions.length);
-    expect((await send("/trivia/rounds", ada, { topic: null })).status).toBe(409);
-    expect(await read<TriviaPage>("/trivia", ada)).toMatchObject({ open: true, any: false, topics: [] });
+    expect((await send("/trivia/rounds", ada, { topic: null, level: null })).status).toBe(409);
+    expect(await read<TriviaPage>("/trivia", ada)).toMatchObject({ open: true, ready: [] });
     for (const [path, method] of [["/admin/trivia", "GET"], ["/admin/trivia/starters", "POST"], ["/admin/trivia/questions", "POST"], ["/admin/trivia/approve", "POST"], ["/admin/trivia/board/x", "PUT"]] as const) {
       expect((await call(`/api${path}`, { method, cookie: ada, body: method === "GET" ? undefined : {} })).status).toBe(403);
     }
     const { questions } = await read<AdminTrivia>("/admin/trivia", owner);
     await send("/admin/trivia/approve", owner, { ids: questions.filter(({ topic }) => topic === "quran").map(({ id }) => id), approved: true });
-    expect((await read<TriviaPage>("/trivia", ada)).topics).toEqual(["quran"]);
-    await make("/trivia/rounds", ada, { topic: "quran" });
-    expect((await send("/trivia/rounds", ada, { topic: "seerah" })).status).toBe(409);
+    const { ready } = await read<TriviaPage>("/trivia", ada);
+    expect(new Set(ready.map((one) => one.topic))).toEqual(new Set([null, "quran"]));
+    expect(ready).toContainEqual({ topic: "quran", level: "easy" });
+    expect(ready).not.toContainEqual({ topic: "quran", level: "hard" });
+    expect((await send("/trivia/rounds", ada, { topic: "quran", level: "hard" })).status).toBe(409);
+    await make("/trivia/rounds", ada, { topic: "quran", level: null });
+    expect((await send("/trivia/rounds", ada, { topic: "seerah", level: null })).status).toBe(409);
   });
 
   it("can be added, changed and deleted without changing a round someone is playing", async () => {
     const owner = await open();
     const words = triviaQuestions[0]!.english;
-    expect((await send("/admin/trivia/questions", owner, { topic: "quran", english: { ...words, answers: ["a", "A", "b", "c"] }, arabic: null })).status).toBe(400);
-    expect((await send("/admin/trivia/questions", owner, { topic: "quran", english: { ...words, source: " " }, arabic: null })).status).toBe(400);
-    const id = await make("/admin/trivia/questions", owner, { topic: "quran", english: { ...words, question: "Mine?" }, arabic: null });
+    expect((await send("/admin/trivia/questions", owner, { topic: "quran", level: "easy", english: { ...words, answers: ["a", "A", "b", "c"] }, arabic: null })).status).toBe(400);
+    expect((await send("/admin/trivia/questions", owner, { topic: "quran", level: "easy", english: { ...words, source: " " }, arabic: null })).status).toBe(400);
+    const id = await make("/admin/trivia/questions", owner, { topic: "quran", level: "easy", english: { ...words, question: "Mine?" }, arabic: null });
     expect((await read<AdminTrivia>("/admin/trivia", owner)).questions.find((one) => one.id === id)).toMatchObject({ approved: false, arabic: null });
-    expect((await send(`/admin/trivia/questions/${id}`, owner, { topic: "seerah", english: { ...words, question: "Changed?" }, arabic: null }, "PUT")).status).toBe(200);
-    const round = await make("/trivia/rounds", owner, { topic: null });
-    for (const question of (await read<AdminTrivia>("/admin/trivia", owner)).questions) await call(`/api/admin/trivia/questions/${question.id}`, { method: "DELETE", cookie: owner });
+    expect((await send(`/admin/trivia/questions/${id}`, owner, { topic: "seerah", level: "hard", english: { ...words, question: "Changed?" }, arabic: null }, "PUT")).status).toBe(200);
+    const round = await make("/trivia/rounds", owner, { topic: "quran", level: null });
+    for (const question of (await read<AdminTrivia>("/admin/trivia", owner)).questions.filter(({ topic }) => topic === "quran")) await call(`/api/admin/trivia/questions/${question.id}`, { method: "DELETE", cookie: owner });
     await play(round, owner, 10);
     expect((await read<TriviaGame>(`/trivia/games/${round}`, owner)).mine).toEqual({ answered: 10, correct: 10 });
   });
@@ -96,10 +101,10 @@ describe("a round alone", () => {
   it("is for members, carries on where they left it, and never sends the answer early", async () => {
     const owner = await open();
     const [ada, ben] = [await member(owner, "ada"), await signIn("ben@example.com")];
-    expect((await send("/trivia/rounds", undefined, { topic: null })).status).toBe(401);
-    expect((await send("/trivia/rounds", ben, { topic: null })).status).toBe(402);
-    const id = await make("/trivia/rounds", ada, { topic: null });
-    expect(await (await send("/trivia/rounds", ada, { topic: null })).json()).toEqual({ id });
+    expect((await send("/trivia/rounds", undefined, { topic: null, level: null })).status).toBe(401);
+    expect((await send("/trivia/rounds", ben, { topic: null, level: null })).status).toBe(402);
+    const id = await make("/trivia/rounds", ada, { topic: null, level: null });
+    expect(await (await send("/trivia/rounds", ada, { topic: null, level: null })).json()).toEqual({ id });
     expect((await send(`/trivia/games/${id}/question`, ben)).status).toBe(404);
     expect((await send(`/trivia/games/${id}/answer`, ada, { number: 0, picked: 0 })).status).toBe(409);
     const asked = await (await send(`/trivia/games/${id}/question`, ada)).json<TriviaAsked>();
@@ -114,7 +119,7 @@ describe("a round alone", () => {
 
   it("keeps the first answer when two arrive", async () => {
     const owner = await open();
-    const id = await make("/trivia/rounds", owner, { topic: null });
+    const id = await make("/trivia/rounds", owner, { topic: null, level: null });
     const asked = await (await send(`/trivia/games/${id}/question`, owner)).json<TriviaAsked>();
     const at = asked.english.answers.indexOf(right(asked.english.question)!);
     const replies = await Promise.all([0, 1, 2, 3].map((picked) => send(`/trivia/games/${id}/answer`, owner, { number: 0, picked }).then((reply) => reply.json<TriviaResult>())));
@@ -124,8 +129,22 @@ describe("a round alone", () => {
 
   it("asks what they haven't seen before what they have", async () => {
     const owner = await open();
-    for (let i = 0; i < 5; i++) await play(await make("/trivia/rounds", owner, { topic: null }), owner, 10);
+    for (let i = 0; i < 5; i++) await play(await make("/trivia/rounds", owner, { topic: null, level: null }), owner, 10);
     expect(await count("SELECT COUNT(DISTINCT question_id) AS n FROM trivia_answers")).toBe(50);
+  });
+});
+
+describe("levels", () => {
+  it("are kept to in a round, and every topic made for the library has all three", async () => {
+    const owner = await open();
+    const id = await make("/trivia/rounds", owner, { topic: "fiqh", level: "hard" });
+    await play(id, owner, 10);
+    expect(await read<TriviaGame>(`/trivia/games/${id}`, owner)).toMatchObject({ topic: "fiqh", level: "hard", mine: { answered: 10 } });
+    expect(await count("SELECT COUNT(*) AS n FROM trivia_answers a JOIN trivia_questions q ON q.id = a.question_id WHERE q.topic = 'fiqh' AND q.level = 'hard'")).toBe(10);
+    expect((await send("/trivia/rounds", owner, { topic: null, level: "impossible" })).status).toBe(400);
+    const { ready } = await read<TriviaPage>("/trivia", owner);
+    for (const topic of ["history", "events", "places", "fiqh", "hadith", "tajwid", "character", "closer", "names"])
+      for (const { id: level } of trivia.levels) expect(ready).toContainEqual({ topic, level });
   });
 });
 
@@ -230,8 +249,8 @@ describe("the community board", () => {
   it("shows only those who chose a name, counts each question once, and lets the owner take a name off", async () => {
     const owner = await open();
     const [ada, ben] = [await member(owner, "ada"), await signIn("ben@example.com")];
-    await play(await make("/trivia/rounds", ada, { topic: "quran" }), ada, 10);
-    await play(await make("/trivia/rounds", ada, { topic: "quran" }), ada, 10);
+    await play(await make("/trivia/rounds", ada, { topic: "quran", level: null }), ada, 10);
+    await play(await make("/trivia/rounds", ada, { topic: "quran", level: null }), ada, 10);
     expect(await read<TriviaPage>("/trivia", ada)).toMatchObject({ board: [], mine: { correct: 10, name: null } });
     expect((await send("/trivia/board", ben, { name: "Ben" }, "PUT")).status).toBe(402);
     await send("/trivia/board", ada, { name: "Ada" }, "PUT");
