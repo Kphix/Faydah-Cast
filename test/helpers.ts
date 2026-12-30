@@ -58,17 +58,17 @@ export const DURATION_MS = 600_000;
 export const AUDIO = new Uint8Array(1000).map((_, i) => i % 251);
 AUDIO.set([0x49, 0x44, 0x33]);
 
-interface EpisodeOptions { published?: boolean; showPublished?: boolean; publishAt?: number; isFree?: boolean }
+interface EpisodeOptions { published?: boolean; showPublished?: boolean; publishAt?: number; isFree?: boolean; childAges?: string | null }
 
 /** Puts an episode straight into the database, for tests that aren't about publishing. */
-export async function addEpisode({ published = true, showPublished = true, publishAt = Date.now() - 1000, isFree = true }: EpisodeOptions = {}): Promise<string> {
+export async function addEpisode({ published = true, showPublished = true, publishAt = Date.now() - 1000, isFree = true, childAges = null }: EpisodeOptions = {}): Promise<string> {
   const [showId, id, audioId] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
   const key = `audio/${id}/${audioId}`;
   await env.MEDIA.put(key, AUDIO);
   await env.MAIN_DB.batch([
     env.MAIN_DB.prepare("INSERT INTO shows (id, title, published, created_at, updated_at) VALUES (?, 'A show', ?, 0, 0)").bind(showId, showPublished ? 1 : 0),
-    env.MAIN_DB.prepare("INSERT INTO episodes (id, show_id, title, status, publish_at, is_free, audio_file_id, created_at, updated_at) VALUES (?, ?, 'An episode', ?, ?, ?, ?, 0, 0)")
-      .bind(id, showId, published ? "published" : "draft", publishAt, isFree ? 1 : 0, audioId),
+    env.MAIN_DB.prepare("INSERT INTO episodes (id, show_id, title, status, publish_at, is_free, audio_file_id, child_ages, created_at, updated_at) VALUES (?, ?, 'An episode', ?, ?, ?, ?, ?, 0, 0)")
+      .bind(id, showId, published ? "published" : "draft", publishAt, isFree ? 1 : 0, audioId, childAges),
     env.MAIN_DB.prepare("INSERT INTO audio_files (id, episode_id, storage_key, status, content_type, bytes, duration_ms, created_at) VALUES (?, ?, ?, 'ready', 'audio/mpeg', ?, ?, 0)")
       .bind(audioId, id, key, AUDIO.length, DURATION_MS),
   ]);

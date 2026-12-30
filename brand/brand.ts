@@ -41,6 +41,11 @@ export const brand = {
   trackers: { tier: "member" },
   /** The lowest level that can plan and track good deeds. */
   deeds: { tier: "member" },
+  /**
+   * Stories for children. An id is saved with each story, so don't change it later. The names can change.
+   * Between `night` hours, by the phone's clock, the space opens in its dark bedtime view for parents who leave that on.
+   */
+  kids: { groups: [{ id: "5-8", name: "Ages 5 to 8" }, { id: "9-12", name: "Ages 9 to 12" }], night: { from: 19, until: 5 } },
   /** Notifications you write wait for the morning if it is between these hours where the listener is. Reminders and replies to questions don't wait. */
   quietHours: { from: 22, until: 6 },
   /** Shown to visitors who haven't signed in. */
@@ -112,6 +117,8 @@ export const brand = {
     achievements: true,
     /** Private notes in the Library, with comments underneath. */
     ownNotes: true,
+    /** A locked space of stories for children, opened from the home page. While this is off, only the owner sees it, to try it before its turn. */
+    kidsStories: false,
     feedback: true,
     /** Lets listeners ask you questions privately, and get your reply in the app. */
     questions: true,

@@ -56,7 +56,7 @@ export const chapters = new Hono<AppEnv>()
     const listener = readyListener(c);
     const id = c.req.param("id");
     const row = await c.env.MAIN_DB.prepare(
-      `SELECT h.live, e.is_free, e.paid_from, s.published = 1 AND e.status = 'published' AND e.publish_at <= ? AS open
+      `SELECT h.live, e.is_free, e.paid_from, s.published = 1 AND e.status = 'published' AND e.publish_at <= ? AND e.child_ages IS NULL AS open
        FROM episodes e JOIN shows s ON s.id = e.show_id JOIN chapters h ON h.audio_file_id = e.audio_file_id WHERE e.id = ?`,
     ).bind(Date.now(), id).first<{ live: string | null; is_free: number; paid_from: number | null; open: number | null }>();
     if (!row || row.live === null || (row.open !== 1 && !listener.isAdmin)) fail(404, "This episode has no chapters.");

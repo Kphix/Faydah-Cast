@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { brand } from "../../brand/brand";
 import type { Home, Show } from "../../shared/types";
 import type { AppContext, AppEnv } from "../env";
-import { coverUrl, EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
+import { coverUrl, EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, IS_LIVE_OR_STORY, liveEpisode, SHOW_IS_OPEN, toEpisode } from "../episodes";
 import { trending } from "../suggest";
 import { fail } from "../util";
 
@@ -31,7 +31,7 @@ export async function sendPicture(c: AppContext, key: string | null | undefined,
 export const catalogue = new Hono<AppEnv>()
   .get("/home", async (c) => {
     const [[shows, latest], popular] = await Promise.all([c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare(`SELECT ${SHOW_COLUMNS} FROM shows WHERE published = 1 ORDER BY created_at DESC LIMIT 100`),
+      c.env.MAIN_DB.prepare(`SELECT ${SHOW_COLUMNS} FROM shows WHERE ${SHOW_IS_OPEN} ORDER BY created_at DESC LIMIT 100`),
       c.env.MAIN_DB.prepare(`SELECT ${EPISODE_COLUMNS} FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND s.is_invocations = 0 ORDER BY e.publish_at DESC LIMIT 20`).bind(Date.now()),
     ]), brand.features.trending ? trending(c.env) : []]);
     const home: Home = {
@@ -49,7 +49,7 @@ export const catalogue = new Hono<AppEnv>()
   })
   .get("/shows/:id", async (c) => {
     const id = c.req.param("id");
-    const show = await c.env.MAIN_DB.prepare(`SELECT ${SHOW_COLUMNS} FROM shows WHERE published = 1 AND id = ?`)
+    const show = await c.env.MAIN_DB.prepare(`SELECT ${SHOW_COLUMNS} FROM shows WHERE ${SHOW_IS_OPEN} AND id = ?`)
       .bind(id).first<ShowRow>();
     if (!show) fail(404, "That show isn't here.");
     const { results } = await c.env.MAIN_DB.prepare(
@@ -68,7 +68,7 @@ export const catalogue = new Hono<AppEnv>()
     return sendPicture(c, show?.cover_key, show?.published === 1);
   })
   .get("/pictures/:episodeId", async (c) => {
-    const episode = await c.env.MAIN_DB.prepare(`SELECT e.picture_key, (${IS_LIVE}) AS live FROM episodes e JOIN shows s ON s.id = e.show_id WHERE e.id = ?`)
+    const episode = await c.env.MAIN_DB.prepare(`SELECT e.picture_key, (${IS_LIVE_OR_STORY}) AS live FROM episodes e JOIN shows s ON s.id = e.show_id WHERE e.id = ?`)
       .bind(Date.now(), c.req.param("episodeId")).first<{ picture_key: string | null; live: number | null }>();
     return sendPicture(c, episode?.picture_key, episode?.live === 1);
   });

@@ -1,6 +1,7 @@
 import { type ComponentChildren, Fragment } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
+import { KidsCard } from "../KidsCode";
 import { share, welcome } from "../wording";
 import { homeLayout, type HomePart } from "../../../shared/home";
 import type { Episode, Home as HomeData, Offers, Show } from "../../../shared/types";
@@ -56,10 +57,11 @@ export function Home() {
 
   const { order: all, hidden } = who?.home ?? homeLayout(null);
   const order = all.filter((part) => !hidden.includes(part));
-  const firstToHear = order.find((part) => part !== "hijri");
+  const firstToHear = order.find((part) => part !== "hijri" && part !== "kids");
   const parts: Record<HomePart, ComponentChildren> = {
     hijri: brand.features.hijri && <HijriCard />,
     keep: <>{unfinished[0] && <section><h2>{homeParts.keep}</h2><LastListened episode={unfinished[0]} /></section>}<Cards title={say`Also started`} episodes={unfinished.slice(1)} /></>,
+    kids: <KidsCard />,
     opened: <Cards title={homeParts.opened} episodes={mine.opened} />,
     recommended: <Cards title={homeParts.recommended} episodes={mine.recommended} />,
     trending: <Row title={homeParts.trending} episodes={data.trending} ranked />,

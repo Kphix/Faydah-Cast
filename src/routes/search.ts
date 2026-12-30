@@ -3,7 +3,7 @@ import { fold, searchWords } from "../../shared/fold";
 import type { OwnTag } from "../../shared/types";
 import { readyListener } from "../auth";
 import type { AppContext, AppEnv } from "../env";
-import { EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, toEpisode } from "../episodes";
+import { EPISODE_COLUMNS, EPISODE_TABLES, type EpisodeRow, IS_LIVE, liveEpisode, SHOW_IS_OPEN, toEpisode } from "../episodes";
 import { fail, readJson, text } from "../util";
 
 const MAX_TAGS_EACH = 10;
@@ -53,7 +53,7 @@ export const search = new Hono<AppEnv>()
     if (words.length === 0) return c.json([]);
     const listener = c.get("listener");
     const [shows, topics, tags] = await Promise.all([
-      c.env.MAIN_DB.prepare("SELECT id, title AS name FROM shows WHERE published = 1").all<{ id: string; name: string }>().then(({ results }) => results),
+      c.env.MAIN_DB.prepare(`SELECT id, title AS name FROM shows WHERE ${SHOW_IS_OPEN}`).all<{ id: string; name: string }>().then(({ results }) => results),
       c.env.MAIN_DB.prepare("SELECT id, name FROM topics").all<{ id: string; name: string }>().then(({ results }) => results),
       listener ? ownTags(c, listener.id) : [],
     ]);

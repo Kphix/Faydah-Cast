@@ -35,8 +35,9 @@ function shown(): Shown {
 const statusBar = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((tag) => ({ tag, usual: tag.content }));
 
 export function applyLook() {
-  const following = mode.get() === "device";
-  document.documentElement.dataset.mode = shown();
+  const following = mode.get() === "device" && document.documentElement.dataset.kids === undefined;
+  const root = document.documentElement.dataset;
+  root.mode = root.kids === undefined ? shown() : "night"; // Kids stories is always dark and calm.
   // The strip around the phone's clock should match the page.
   for (const { tag, usual } of statusBar) tag.content = following ? usual : getComputedStyle(document.body).backgroundColor;
 }

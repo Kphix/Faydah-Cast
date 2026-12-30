@@ -2,7 +2,7 @@ import { moods } from "../../../brand/moods";
 import { Delete } from "./Delete";
 import { brand } from "../../../brand/brand";
 import { useEffect, useState } from "preact/hooks";
-import type { AdminEpisode, AdminShow, AdminShowWithEpisodes, Topic } from "../../../shared/types";
+import type { AdminEpisode, AdminShow, AdminShowWithEpisodes, Topic, StoryPlays } from "../../../shared/types";
 import { api } from "../api";
 import { date, dayAndTime, length, megabytes } from "../format";
 import { go, Link } from "../router";
@@ -225,6 +225,12 @@ function localInput(ms: number | null): string {
   return new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
+/** Totals only, because nobody's child is followed. */
+function StoryPlayed({ id }: { id: string }) {
+  const { data } = useApi<StoryPlays>(`/admin/episodes/${id}/story-plays`);
+  return data && <p class="meta">Played {data.plays === 1 ? "once" : `${data.plays} times`} in the last {data.days} days.</p>;
+}
+
 export function AdminEpisodePage({ id }: { id: string }) {
   const { data, error, reload } = useApi<AdminEpisode>(`/admin/episodes/${id}`);
   const topics = useApi<Topic[]>("/topics").data;
@@ -247,8 +253,8 @@ export function AdminEpisodePage({ id }: { id: string }) {
     setMessage(null);
     if (turnsPaid && form.paidFrom === null) return setMessage({ text: "Choose the last free day first.", bad: true });
     try {
-      const { title, number, description, summary, publishAt, topicIds, usualTimes, isFree, paidFrom, moods } = form;
-      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, summary, publishAt, topicIds, usualTimes, isFree, paidFrom, moods, status: state } });
+      const { title, number, description, summary, publishAt, topicIds, usualTimes, isFree, paidFrom, moods, childAges, childQuestions } = form;
+      const saved = await api<AdminEpisode>(`/admin/episodes/${id}`, { method: "PUT", body: { title, number, description, summary, publishAt, topicIds, usualTimes, isFree, paidFrom, moods, childAges, childQuestions, status: state } });
       setForm(saved);
       setMessage({ text: state === "draft" ? "Saved as a draft." : `Saved. ${status(saved)}.`, bad: false });
     } catch (problem) {
@@ -312,6 +318,14 @@ export function AdminEpisodePage({ id }: { id: string }) {
         <label>Description<textarea rows={6} maxLength={20000} value={form.description} onInput={(event) => setForm({ ...form, description: event.currentTarget.value })} /></label>
         <label>Who can play it<select value={!form.isFree ? "members" : turnsPaid ? "turns" : "free"} onChange={(event) => { const who = event.currentTarget.value; setTurnsPaid(who === "turns"); setForm({ ...form, isFree: who !== "members", paidFrom: null }); }}><option value="free">Everyone who signs in</option><option value="turns">Everyone at first, then members</option><option value="members">Members, and people you open it for</option></select></label>
         {turnsPaid && <label>Last free day<input type="date" value={form.paidFrom === null ? "" : localInput(form.paidFrom - 1).slice(0, 10)} onInput={(event) => setForm({ ...form, paidFrom: dayAfter(event.currentTarget.value) })} /><span class="meta">{form.paidFrom !== null && form.paidFrom <= Date.now() ? "That day has passed, so this episode is for members now." : "Listeners see this date. It becomes a members' episode at the end of that day, by your clock."}</span></label>}
+        <label class="check"><input type="checkbox" checked={form.childAges !== null} onChange={(event) => setForm({ ...form, childAges: event.currentTarget.checked ? brand.kids.groups[0]!.id : null })} /><span>This is for children<span class="meta">It shows in Kids stories and nowhere else.{!brand.features.kidsStories && " Only you can see Kids stories until it is switched on."}</span></span></label>
+        {form.childAges !== null && (
+          <>
+            <label>Age group<select value={form.childAges} onChange={(event) => setForm({ ...form, childAges: event.currentTarget.value })}>{brand.kids.groups.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
+            {[0, 1].map((at) => <label key={at}>{at === 0 ? "First question to talk about" : "Second question"}<input maxLength={200} value={form.childQuestions[at] ?? ""} onInput={(event) => { const questions = [form.childQuestions[0] ?? "", form.childQuestions[1] ?? ""]; questions[at] = event.currentTarget.value; setForm({ ...form, childQuestions: questions }); }} />{at === 1 && <span class="meta">They show when the story ends, for a parent and child to talk about. Leave them empty to skip that.</span>}</label>)}
+            {live && <StoryPlayed id={id} />}
+          </>
+        )}
         <Drawer title="More options" about="Episode number, topics, moods, usual count and publish date">
           <label>Episode number<input type="number" min={0} value={form.number ?? ""} onInput={(event) => setForm({ ...form, number: event.currentTarget.value === "" ? null : Number(event.currentTarget.value) })} /></label>
           {topics && topics.length > 0 && <fieldset><legend>Topics</legend><TopicPicker topics={topics} chosen={form.topicIds} onChange={(topicIds) => setForm({ ...form, topicIds })} /></fieldset>}

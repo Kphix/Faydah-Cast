@@ -29,7 +29,7 @@ export const announcements = new Hono<AppEnv>()
   .get("/admin/announcements", adminOnly, async (c) => {
     const [sent, { results: episodes }] = await Promise.all([
       listAnnouncements(c.env),
-      c.env.MAIN_DB.prepare("SELECT e.id, e.title, e.publish_at AS publishAt FROM episodes e JOIN shows s ON s.id = e.show_id WHERE e.status = 'published' AND s.published = 1 ORDER BY e.publish_at DESC LIMIT 100").all<AnnouncementPage["episodes"][number]>(),
+      c.env.MAIN_DB.prepare("SELECT e.id, e.title, e.publish_at AS publishAt FROM episodes e JOIN shows s ON s.id = e.show_id WHERE e.status = 'published' AND s.published = 1 AND e.child_ages IS NULL ORDER BY e.publish_at DESC LIMIT 100").all<AnnouncementPage["episodes"][number]>(),
     ]);
     return c.json<AnnouncementPage>({ ready: publicKey(c.env) !== null, sent, episodes });
   })
@@ -55,7 +55,7 @@ export const announcements = new Hono<AppEnv>()
     if (sendAt < now) fail(400, "Pick a time that hasn't passed.");
     const episodeId = body.episodeId === null ? null : uuid(body.episodeId, "Episode");
     if (episodeId) {
-      const ready = await c.env.MAIN_DB.prepare("SELECT 1 FROM episodes e JOIN shows s ON s.id = e.show_id WHERE e.id = ? AND e.status = 'published' AND s.published = 1 AND e.publish_at <= ?").bind(episodeId, sendAt).first();
+      const ready = await c.env.MAIN_DB.prepare("SELECT 1 FROM episodes e JOIN shows s ON s.id = e.show_id WHERE e.id = ? AND e.status = 'published' AND s.published = 1 AND e.child_ages IS NULL AND e.publish_at <= ?").bind(episodeId, sendAt).first();
       if (!ready) fail(409, "That episode won't be live when this is sent.");
     }
     const id = crypto.randomUUID();

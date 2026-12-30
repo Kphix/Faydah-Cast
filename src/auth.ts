@@ -115,6 +115,7 @@ export const loadListener: MiddlewareHandler<AppEnv> = async (c, next) => {
         font: profile?.font ?? null,
         isAdmin,
         ready: profile !== null,
+        signedInAt: new Date(response.session.createdAt).getTime(),
       });
     }
   }
