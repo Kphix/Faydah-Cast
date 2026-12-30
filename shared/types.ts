@@ -24,6 +24,8 @@ export interface Me {
   membership: MyMembership | null;
   /** Set a few days after they cancel, until they answer it. */
   comeBack: ComeBack | null;
+  /** Kids stories, or null when it isn't there for them. */
+  kids: { hasCode: boolean } | null;
   /** Payments are open to them. */
   canBuy: boolean;
   /** The solat and fasting trackers are open to them. */
@@ -212,6 +214,12 @@ export interface Episode {
   hasChapters: boolean;
 }
 
+/** A child's story. ages is the id of a group in brand.ts. */
+export interface Story extends Pick<Episode, "id" | "title" | "coverUrl" | "durationMs" | "audioVersion" | "hasWords"> { ages: string; questions: string[] }
+/** locked is how many more there are for members. Children are never told. */
+export interface KidsStories { stories: Story[]; locked: number }
+export interface StoryPlays { days: number; plays: number }
+
 /** Where a named part of a recording begins, in thousandths of a second. */
 export interface Chapter { start: number; title: string }
 
@@ -362,6 +370,10 @@ export interface AdminEpisode {
   /** The moods it suits, from brand/moods.ts. */
   moods: string[];
   usualTimes: number | null;
+  /** The id of an age group in brand.ts. A child's story shows in Kids stories and nowhere else. */
+  childAges: string | null;
+  /** Up to two, to talk about afterwards. */
+  childQuestions: string[];
   audio: { bytes: number; durationMs: number; contentType: string; version: string } | null;
   /** Its transcript has come back and hasn't been approved yet. */
   wordsReady: boolean;

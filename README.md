@@ -26,6 +26,9 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | The Tools tab: its sections, the order of the tools, the lines under them, and the previews free listeners see | `brand/tools.ts` |
 | The tools themselves: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
 | The days marked in the Islamic calendar, and the calculation it starts with | `hijri` in `brand/daily.ts` |
+| Kids stories: the age groups, and the hours it opens at bedtime | `kids` in `brand/brand.ts` |
+| Whether listeners can see Kids stories, or only the owner | `kidsStories` in `brand/brand.ts` |
+| Which episodes are for children, their age group and questions | The episode's page in Manage |
 | Prayer in a listener's work calendar: its name, and how long before sunset Asr stops | `calendar` in `brand/daily.ts` |
 | Solat and fasting trackers: names, and the streaks worth reaching | `solat` and `fasting` in `brand/daily.ts` |
 | Which level can mark in the trackers | `trackers` in `brand/brand.ts` |

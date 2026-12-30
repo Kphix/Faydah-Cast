@@ -25,7 +25,7 @@ const settings = {
   moments: listenTimes.moments.map(({ name }) => name),
   tools: { ...tools, sections: tools.sections.map(({ name }) => name), pinned: [] },
   encouragement, greetings, hello, specialDay, suggestions, share, moods, leaving: leaving.reasons, upgrade, tour, trivia, agreed,
-  brand: { invocations: brand.invocations, tiers: brand.tiers, welcome: brand.welcome },
+  brand: { invocations: brand.invocations, tiers: brand.tiers, kids: brand.kids.groups.map(({ name }) => name), welcome: brand.welcome },
 };
 const used = new Set([...Object.values(pages).flatMap((code) => keysIn(code)), ...textsIn(settings)]);
 const holes = (text: string) => [...text.matchAll(/\{\d\}/g)].map(([hole]) => hole).sort().join();

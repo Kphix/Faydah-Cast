@@ -13,17 +13,16 @@ const startOf = (line: Line) => line[0]![1];
 const NONE: Line[] = [];
 
 /** The approved words of an episode, or none. */
-export function useLines(episode: Episode | null): Line[] {
+export function useLines(episode: Pick<Episode, "id" | "hasWords" | "audioVersion"> | null): Line[] {
   const { data } = useApi<{ lines: Line[] }>(episode?.hasWords ? `/episodes/${episode.id}/words?v=${episode.audioVersion}` : null);
   return data?.lines ?? NONE;
 }
 
 /** The line and word being spoken. It follows the sound itself, because the player's own clock is too slow for single words. */
-function useSpoken(lines: Line[]): { line: number; word: number } {
+export function useSpoken(lines: Line[], { playing, position, heard }: { playing: boolean; position: number; heard: () => number }): { line: number; word: number } {
   const [at, setAt] = useState({ line: -1, word: -1 });
-  const { playing, position } = player.use();
   const look = () => {
-    const now = heardUntil() * 1000;
+    const now = heard() * 1000;
     const line = reached(lines, startOf, now);
     const word = line < 0 ? -1 : reached(lines[line]!, (one) => one[1], now);
     setAt((old) => (old.line === line && old.word === word ? old : { line, word }));
@@ -50,7 +49,7 @@ export function CaptionsButton() {
 /** Always as tall as two lines, so the buttons under it never move. */
 export function Captions({ lines }: { lines: Line[] }) {
   const on = showing.use();
-  const at = useSpoken(lines);
+  const at = useSpoken(lines, { ...player.use(), heard: heardUntil });
   if (!on) return null;
   const line = lines[at.line];
   return <p class={`captions ${line && isArabic(line) ? "arabic" : ""}`} dir="auto" aria-hidden="true">{line?.map(([word], i) => <span key={i} class={i === at.word ? "now" : i < at.word ? "said" : undefined}>{word} </span>)}</p>;
@@ -58,7 +57,7 @@ export function Captions({ lines }: { lines: Line[] }) {
 
 /** Everything that is said. Tap a line to hear it, or search it. It follows along until the listener scrolls away. */
 export function Transcript({ lines }: { lines: Line[] }) {
-  const at = useSpoken(lines);
+  const at = useSpoken(lines, { ...player.use(), heard: heardUntil });
   const [search, setSearch] = useState("");
   const [follows, setFollows] = useState(true);
   const list = useRef<HTMLOListElement>(null);

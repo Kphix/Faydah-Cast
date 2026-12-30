@@ -67,11 +67,14 @@ import { CancelPage } from "./leaving";
 import { BoughtPage, UpgradePage } from "./shop";
 import { SearchPage } from "./pages/search";
 import { AlertCard } from "./AlertCard";
+import { inKids } from "./kids";
+import { KidsSpace } from "./KidsSpace";
 import { arrived, refreshAlerts, startAlerts } from "./alerts";
 import { startLook } from "./look";
 import { LookPage } from "./LookPanel";
 import { PlayerBar } from "./PlayerBar";
 import { ArrangePage } from "./pages/arrange";
+import { KidsSettingsPage } from "./pages/kidsSettings";
 import { Tour, TourPage } from "./Tour";
 import { ReflectionsPage, refreshReflections } from "./reflections";
 import { Back, go, Link, path } from "./router";
@@ -116,6 +119,7 @@ const PAGES: PageEntry[] = [
   [/^\/updates$/, "listener", () => <UpdatesPage />],
   [/^\/post\/([\w-]+)$/, "anyone", (id) => <PostPage key={id} id={id} />],
   [/^\/account$/, "listener", () => <Account />],
+  [/^\/kids-stories$/, "listener", () => <KidsSettingsPage />],
   [/^\/arrange$/, "listener", () => <ArrangePage />],
   [/^\/tour$/, "listener", () => <TourPage />],
   [/^\/notifications$/, "listener", () => <NotificationsPage />],
@@ -182,6 +186,9 @@ function Page() {
   return <NotFound />;
 }
 
+/** Whatever address is opened, a device locked in Kids stories shows only that. */
+const Shown = () => (inKids.use() ? <KidsSpace /> : <App />);
+
 function App() {
   const here = path.use();
   const who = me.use();
@@ -216,7 +223,7 @@ startAlerts();
 cameBack();
 if (/[?&](n|play|alert)=/.test(location.search)) history.replaceState(null, "", countOpening(location.href));
 rememberSource();
-render(<App />, document.getElementById("app")!);
+render(<Shown />, document.getElementById("app")!);
 
 // If this fails they are most likely offline. Show the public pages, which explain that themselves.
 refreshMe().then(() => Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags(), refreshAlerts().catch((error) => console.warn("Alerts not refreshed:", error)), refreshPhone().catch((error) => console.warn("Notifications not refreshed:", error))])).catch(() => me.get() === undefined && me.set(null));

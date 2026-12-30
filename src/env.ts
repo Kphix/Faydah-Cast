@@ -45,6 +45,8 @@ export interface Listener {
   isAdmin: boolean;
   /** True once they have seen the listening notice and finished signing up. */
   ready: boolean;
+  /** When they last typed a sign-in code. */
+  signedInAt: number;
 }
 
 export type AppEnv = { Bindings: Bindings; Variables: { listener: Listener | null } };

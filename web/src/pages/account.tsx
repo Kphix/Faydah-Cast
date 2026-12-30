@@ -218,6 +218,7 @@ export function Account() {
         <TopicChoices />
       </Drawer>
       <Row to="/arrange" title={say`Your home page`} about={say`Choose what comes first, and what to hide`} />
+      {who.kids && <Row to="/kids-stories" title={say`Kids stories`} about={say`Your code, bedtime and age groups`} />}
       <Row to="/notifications" title={say`Notifications`} about={say`What we tell you about, and when`} />
       <Drawer group="you" title={say`Mute and vibrate`} about={who.muted ? say`Notifications are muted` : say`Sounds, touch and floating goals`}>
         <label class="check"><input type="checkbox" checked={who.muted} onChange={(event) => mute(event.currentTarget.checked)} /><span>{say`Mute all notifications`}<span class="meta">{say`Nothing pops up on any of your devices until you turn this off. Reminders you set on episodes, and replies to your questions, come by email instead.`}</span></span></label>

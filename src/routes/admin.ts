@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { brand } from "../../brand/brand";
 import { moods } from "../../brand/moods";
 import { fold } from "../../shared/fold";
 import type { AdminEpisode, AdminShow, AdminShowWithEpisodes, Feedback } from "../../shared/types";
@@ -16,13 +17,15 @@ import { setTopics, topicIds } from "./topics";
 /** Every part except the last must be this size. Small enough for any connection to retry quickly. */
 export const PART_BYTES = 10 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024 * 1024;
+/** Questions to talk about after a child's story. */
+const MAX_QUESTIONS = 2;
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
 interface ShowRow { id: string; title: string; description: string; cover_key: string | null; published: number; is_invocations: number; is_audiobook: number }
 interface EpisodeRow {
   id: string; show_id: string; title: string; number: number | null; description: string; summary: string;
   status: "draft" | "published"; publish_at: number | null;
-  topic_ids: string; moods: string; picture_key: string | null; is_free: number; paid_from: number | null; usual_times: number | null;
+  topic_ids: string; moods: string; picture_key: string | null; is_free: number; paid_from: number | null; usual_times: number | null; child_ages: string | null; child_questions: string;
   bytes: number | null; duration_ms: number | null; content_type: string | null; audio_file_id: string | null; words_ready: number; chapters_ready: number; post: AdminEpisode["post"];
 }
 
@@ -32,12 +35,12 @@ const toShow = (row: ShowRow): AdminShow => ({
 
 const toEpisode = (row: EpisodeRow): AdminEpisode => ({
   id: row.id, showId: row.show_id, pictureUrl: pictureUrl(row.id, row.picture_key), title: row.title, number: row.number, description: row.description, summary: row.summary,
-  status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], moods: JSON.parse(row.moods) as string[], isFree: row.is_free === 1, paidFrom: row.paid_from, usualTimes: row.usual_times,
+  status: row.status, publishAt: row.publish_at, topicIds: JSON.parse(row.topic_ids) as string[], moods: JSON.parse(row.moods) as string[], isFree: row.is_free === 1, paidFrom: row.paid_from, usualTimes: row.usual_times, childAges: row.child_ages, childQuestions: JSON.parse(row.child_questions) as string[],
   audio: row.bytes === null ? null : { bytes: row.bytes, durationMs: row.duration_ms!, contentType: row.content_type!, version: row.audio_file_id!.slice(-8) },
   wordsReady: row.words_ready === 1, post: row.post, chaptersReady: row.chapters_ready === 1,
 });
 
-const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.summary, e.status, e.publish_at, e.picture_key, e.is_free, e.paid_from, e.usual_times,
+const EPISODES = `SELECT e.id, e.show_id, e.title, e.number, e.description, e.summary, e.status, e.publish_at, e.picture_key, e.is_free, e.paid_from, e.usual_times, e.child_ages, e.child_questions,
   (SELECT json_group_array(topic_id) FROM episode_topics WHERE episode_id = e.id) AS topic_ids,
   (SELECT json_group_array(mood) FROM episode_moods WHERE episode_id = e.id) AS moods, a.bytes, a.duration_ms, a.content_type, e.audio_file_id,
   EXISTS (SELECT 1 FROM transcripts t WHERE t.audio_file_id = e.audio_file_id AND t.status = 'done' AND t.live_key IS NULL) AS words_ready,
@@ -58,9 +61,9 @@ async function findEpisode(c: AppContext, id: string): Promise<EpisodeRow> {
 }
 
 /** Someone who paid must be able to keep listening, so what they bought can be hidden from new listeners but not deleted. */
-async function refuseIfSold(c: AppContext, kind: "episode" | "show", id: string): Promise<void> {
+async function refuseIfSold(c: AppContext, kind: "episode" | "show", id: string, instead = "it can't be deleted. You can still remove its price, so nobody new buys it"): Promise<void> {
   const sold = await c.env.MAIN_DB.prepare("SELECT 1 FROM sales s JOIN prices p ON p.id = s.price_id WHERE p.kind = ? AND p.target_id = ? AND s.status = 'paid' AND s.user_id IS NOT NULL LIMIT 1").bind(kind, id).first();
-  if (sold) fail(409, `People have paid for this ${kind}, so it can't be deleted. You can still remove its price, so nobody new buys it.`);
+  if (sold) fail(409, `People have paid for this ${kind}, so ${instead}.`);
 }
 
 export function logged(c: AppContext, action: string, target: string) {
@@ -158,6 +161,7 @@ export const admin = new Hono<AppEnv>()
     if (show.cover_key) await c.env.MEDIA.delete(show.cover_key);
     return c.json(toShow(await findShow(c, show.id)));
   })
+  /** A new episode in a show of children's stories starts as one, so it can't slip out to everyone by accident. */
   .post("/shows/:id/episodes", async (c) => {
     const show = await findShow(c, c.req.param("id"));
     const body = await readJson(c);
@@ -165,8 +169,9 @@ export const admin = new Hono<AppEnv>()
     const now = Date.now();
     const title = text(body.title, "Title", 200);
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("INSERT INTO episodes (id, show_id, title, search_text, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
-        .bind(id, show.id, title, fold(title), now, now),
+      c.env.MAIN_DB.prepare(`INSERT INTO episodes (id, show_id, title, search_text, created_at, updated_at, child_ages) VALUES (?1, ?2, ?3, ?4, ?5, ?5,
+        CASE WHEN EXISTS (SELECT 1 FROM episodes WHERE show_id = ?2 AND child_ages IS NULL) THEN NULL ELSE (SELECT child_ages FROM episodes WHERE show_id = ?2 ORDER BY created_at DESC LIMIT 1) END)`)
+        .bind(id, show.id, title, fold(title), now),
       logged(c, "Created episode", id),
     ]);
     return c.json(toEpisode(await findEpisode(c, id)), 201);
@@ -188,12 +193,17 @@ export const admin = new Hono<AppEnv>()
     const suits = body.moods === undefined ? null : Array.isArray(body.moods) ? moods.filter(({ id }) => (body.moods as unknown[]).includes(id)).map(({ id }) => id) : fail(400, "Those moods were not understood.");
     const number = body.number === null || body.number === undefined ? null : whole(body.number, "Episode number", 0, 100_000);
     const usualTimes = body.usualTimes === null || body.usualTimes === undefined ? null : whole(body.usualTimes, "Usual count", 1, 9999);
+    const childAges = body.childAges === undefined ? episode.child_ages : body.childAges === null ? null : brand.kids.groups.find(({ id }) => id === body.childAges)?.id ?? fail(400, "Choose an age group.");
+    // Someone who paid must keep finding it where it was.
+    if (childAges !== null && episode.child_ages === null) await refuseIfSold(c, "episode", episode.id, "it can't move to Kids stories");
+    const childQuestions = body.childQuestions === undefined ? JSON.parse(episode.child_questions) as string[]
+      : Array.isArray(body.childQuestions) && body.childQuestions.length <= MAX_QUESTIONS ? body.childQuestions.map((one) => text(one, "Question", 200, false)).filter(Boolean) : fail(400, "Those questions were not understood.");
     const title = text(body.title, "Title", 200);
     const description = text(body.description, "Description", 20_000, false);
     const summary = body.summary === undefined ? episode.summary : text(body.summary, "Short summary", 200, false);
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, is_free = ?, paid_from = ?, usual_times = ?, number = ?, description = ?, summary = ?, search_text = ?, status = ?, publish_at = ?, updated_at = ? WHERE id = ?")
-        .bind(title, isFree ? 1 : 0, paidFrom, usualTimes, number, description, summary, fold(`${title} ${summary} ${description}`), body.status, publishAt, Date.now(), episode.id),
+      c.env.MAIN_DB.prepare("UPDATE episodes SET title = ?, is_free = ?, paid_from = ?, usual_times = ?, number = ?, description = ?, summary = ?, search_text = ?, status = ?, publish_at = ?, child_ages = ?, child_questions = ?, updated_at = ? WHERE id = ?")
+        .bind(title, isFree ? 1 : 0, paidFrom, usualTimes, number, description, summary, fold(`${title} ${summary} ${description}`), body.status, publishAt, childAges, JSON.stringify(childQuestions), Date.now(), episode.id),
       ...(body.topicIds === undefined ? [] : setTopics(c, "episode", episode.id, topicIds(body.topicIds))),
       ...(suits === null ? [] : [
         c.env.MAIN_DB.prepare("DELETE FROM episode_moods WHERE episode_id = ?").bind(episode.id),

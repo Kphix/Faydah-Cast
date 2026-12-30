@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { SHOW_IS_OPEN } from "../episodes";
 import type { AdminPost, PostPage, Shelves } from "../../shared/types";
 import { isPaying } from "../access";
 import { sendAnnouncements } from "../announcements";
@@ -37,7 +38,7 @@ export const posts = new Hono<AppEnv>()
   /** What there is to browse. Like the home page, it names things and never holds the audio or files. */
   .get("/browse", async (c) => {
     const [shows, shared] = await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare(`SELECT ${SHOW_COLUMNS} FROM shows WHERE published = 1 AND is_invocations = 0 ORDER BY title LIMIT 500`),
+      c.env.MAIN_DB.prepare(`SELECT ${SHOW_COLUMNS} FROM shows WHERE ${SHOW_IS_OPEN} AND is_invocations = 0 ORDER BY title LIMIT 500`),
       c.env.MAIN_DB.prepare("SELECT * FROM posts WHERE published_at IS NOT NULL AND kind <> 'news' ORDER BY published_at DESC LIMIT 500"),
     ]);
     return c.json<Shelves>({ shows: (shows!.results as ShowRow[]).map(toShow), posts: (shared!.results as PostRow[]).map(toPost) });

@@ -1,5 +1,6 @@
 import type { Episode } from "../shared/types";
-import type { Bindings } from "./env";
+import { brand } from "../brand/brand";
+import type { Bindings, Listener } from "./env";
 
 export interface EpisodeRow {
   id: string;
@@ -31,8 +32,20 @@ export const EPISODE_TABLES = `episodes e
   JOIN shows s ON s.id = e.show_id
   JOIN audio_files a ON a.id = e.audio_file_id`;
 
-/** What listeners can see. Takes the current time as its one value. */
-export const IS_LIVE = "s.published = 1 AND e.status = 'published' AND e.publish_at <= ?";
+const IS_OUT = "s.published = 1 AND e.status = 'published' AND e.publish_at <= ?";
+/** What listeners can see. Children's stories are never part of it: only Kids stories asks for those. Takes the current time as its one value. */
+export const IS_LIVE = `${IS_OUT} AND e.child_ages IS NULL`;
+/** A child's story that is out. Takes the current time as its one value. */
+export const IS_STORY = `${IS_OUT} AND e.child_ages IS NOT NULL`;
+/** Out, of either kind, for a picture or a cover. Takes the current time as its one value. */
+export const IS_LIVE_OR_STORY = IS_OUT;
+
+/** Whether Kids stories is there for someone. Until it is switched on, only the owner sees it. */
+export const seesStories = (listener: Pick<Listener, "isAdmin">): boolean => brand.features.kidsStories || listener.isAdmin;
+
+/** Shows listeners can see. One that holds nothing but children's stories stays out of the way. */
+export const SHOW_IS_OPEN = `shows.published = 1 AND (NOT EXISTS (SELECT 1 FROM episodes k WHERE k.show_id = shows.id AND k.child_ages IS NOT NULL)
+  OR EXISTS (SELECT 1 FROM episodes k WHERE k.show_id = shows.id AND k.child_ages IS NULL AND k.status = 'published'))`;
 
 /** Whether an episode is free now. One with a date is free until it arrives. */
 export const isFreeNow = (row: { is_free: number; paid_from: number | null }) => row.is_free === 1 && (row.paid_from === null || row.paid_from > Date.now());
