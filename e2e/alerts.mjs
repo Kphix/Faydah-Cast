@@ -1,7 +1,7 @@
 // Adhan alerts in a real browser: choosing them, an open app sounding on the minute, and what a notification does.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
-import { launch, withoutTour } from "./browser.mjs";
+import { believeClock, launch, withoutTour } from "./browser.mjs";
 import { readable } from "./readable.mjs";
 import { OWNER, startServer } from "./server.mjs";
 
@@ -12,6 +12,7 @@ const browser = await launch();
 const problems = [];
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, timezoneId: "America/Toronto", permissions: ["geolocation", "notifications"], geolocation: { latitude: 43.6532, longitude: -79.3832 } });
 await withoutTour(context);
+await believeClock(context);
 // Counts the notes instead of listening for them.
 await context.addInitScript(() => {
   window.notes = 0;

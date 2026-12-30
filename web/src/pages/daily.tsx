@@ -4,7 +4,9 @@ import { brand } from "../../../brand/brand";
 import { fallsOn } from "../../../shared/deeds";
 import { DAY } from "../../../shared/hijri";
 import { DailyReminders, reminders } from "../DailyReminders";
-import { clockTime, fullDay, hijri } from "../format";
+import { ClockNote } from "../ClockNote";
+import { prayerTime } from "../clock";
+import { fullDay, hijri } from "../format";
 import { dateOf, method, shift, useToday } from "../hijri";
 import { ownReminders } from "../ownReminders";
 import { readChoice } from "../prayer";
@@ -45,8 +47,9 @@ function NextPrayer() {
   const { names, about, name } = daily.prayer;
   if (!next) return <Link to="/daily/prayer" class="drawer onward next-prayer-part"><span class="about"><strong>{name}</strong><span class="meta">{about}</span></span></Link>;
   return (
-    <Fold id="next" class="next-prayer-part" head={<span class="about"><span class="meta">{say`Next prayer, in ${until(next.at.getTime() - now.getTime())}`}</span><strong>{names[next.name]} {clockTime(next.at)}</strong></span>}>
-      <div class="strip">{today.map(({ name, at }) => <span key={name} aria-current={at.getTime() === next.at.getTime() ? "true" : undefined}>{names[name]}<b>{clockTime(at).replace(/\s?[AP]M$/i, "")}</b></span>)}</div>
+    <Fold id="next" class="next-prayer-part" head={<span class="about"><span class="meta">{say`Next prayer, in ${until(next.at.getTime() - now)}`}</span><strong>{names[next.name]} {prayerTime(next.at.getTime())}</strong></span>}>
+      <div class="strip">{today.map(({ name, at }) => <span key={name} aria-current={at.getTime() === next.at.getTime() ? "true" : undefined}>{names[name]}<b>{prayerTime(at.getTime()).replace(/\s?[AP]M$/i, "")}</b></span>)}</div>
+      <ClockNote />
     </Fold>
   );
 }

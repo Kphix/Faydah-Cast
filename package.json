@@ -18,6 +18,7 @@
     "test:adhkar": "node e2e/adhkar.mjs",
     "test:trivia": "node e2e/trivia.mjs",
     "test:alerts": "node e2e/alerts.mjs",
+    "test:clock": "node e2e/clock.mjs",
     "test:tracker": "node e2e/tracker.mjs",
     "test:kids": "node e2e/kids.mjs",
     "test:stress": "node e2e/stress.mjs",

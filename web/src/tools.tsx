@@ -5,7 +5,7 @@ import { fastsOwed, isEmpty, PRAYERS } from "../../shared/tracker";
 import type { Me, PrayerCalendar } from "../../shared/types";
 import { hasAlerts } from "./alerts";
 import { DailyBell } from "./DailyReminders";
-import { clockTime } from "./format";
+import { prayerTime, rightNow } from "./clock";
 import { OwnBell } from "./ownReminders";
 import { hasCalendar } from "./pages/calendar";
 import { DeedsBell, isForToday, myDeeds } from "./pages/deeds";
@@ -36,9 +36,9 @@ export interface Tool {
 
 function NextBlock({ usual }: { usual: string }) {
   const { data } = useApi<PrayerCalendar>("/calendar");
-  const next = data?.blocks.find(({ startsAt, isSkipped }) => !isSkipped && startsAt > Date.now());
+  const next = data?.blocks.find(({ startsAt, isSkipped }) => !isSkipped && startsAt > rightNow());
   if (!next) return <>{usual}</>;
-  return <>{next.slot === "jumuah" ? daily.calendar.jumuah : daily.prayer.names[next.slot]} {clockTime(new Date(next.startsAt), data!.plan!.timeZone)}</>;
+  return <>{next.slot === "jumuah" ? daily.calendar.jumuah : daily.prayer.names[next.slot]} {prayerTime(next.startsAt, data!.plan!.timeZone)}</>;
 }
 
 function SolatToday({ usual }: { usual: string }) {

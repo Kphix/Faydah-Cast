@@ -1,9 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 import { daily } from "../wording";
-import { clockTime, fullDay } from "../format";
+import { addDays, dayOf } from "../../../shared/prayer";
+import { ClockNote } from "../ClockNote";
+import { clock, prayerTime, rightNow } from "../clock";
+import { fullDay } from "../format";
 import { type Choice, keepChoice, type Method, readChoice, timesFor } from "../prayer";
 import { useTitle } from "../ui";
-import { where } from "../where";
+import { deviceZone, where } from "../where";
 import { alerts } from "../alerts";
 import { AlertsDrawer, AlertsPlaceNote, followPlace } from "../PrayerAlerts";
 import { CalendarLink } from "./calendar";
@@ -19,21 +22,25 @@ export function until(ms: number): string {
 /** Today's times and the next prayer, kept up to date while it is on screen. */
 export function usePrayers(choice: Choice) {
   const here = where.use();
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(rightNow);
+  const checked = clock.use();
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 15_000);
+    const timer = setInterval(() => setNow(rightNow()), 15_000);
+    setNow(rightNow());
     return () => clearInterval(timer);
-  }, []);
-  const today = here ? timesFor(here, now, choice) : [];
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const next = here && [...today, ...timesFor(here, tomorrow, choice)].find(({ name, at }) => name !== "sunrise" && at > now);
-  return { here, now, today, next };
+  }, [checked]);
+  const date = dayOf(now, deviceZone());
+  const day = new Date(`${date}T12:00`);
+  const today = here ? timesFor(here, day, choice) : [];
+  const tomorrow = new Date(`${addDays(date, 1)}T12:00`);
+  const next = here && [...today, ...timesFor(here, tomorrow, choice)].find(({ name, at }) => name !== "sunrise" && at.getTime() > now);
+  return { here, now, day, today, next };
 }
 
 export function PrayerPage() {
   useTitle(daily.prayer.name);
   const [choice, setChoice] = useState<Choice>(readChoice);
-  const { here, now, today, next } = usePrayers(choice);
+  const { here, now, day, today, next } = usePrayers(choice);
   const change = (part: Partial<Choice>) => {
     const next = { ...choice, ...part };
     keepChoice(next);
@@ -44,11 +51,12 @@ export function PrayerPage() {
   return (
     <div class="narrow">
       <h1>{daily.prayer.name}</h1>
-      <p class="meta">{fullDay(now)}</p>
+      <p class="meta">{fullDay(day)}</p>
       <WherePicker note={alerts.use() ? AlertsPlaceNote() : undefined} onPick={followPlace} />
       {here && today.length === 0 && <p>{say`The sun doesn't rise and set there today, so the times can't be worked out. Follow your local mosque.`}</p>}
-      {next && <p class="next-prayer">{rich`${<strong>{names[next.name]}</strong>} in ${until(next.at.getTime() - now.getTime())}`}</p>}
-      {today.length > 0 && <dl class="facts prayers">{today.map(({ name, at }) => <div key={name} aria-current={next?.at.getTime() === at.getTime() ? "true" : undefined}><dt>{names[name]}</dt><dd>{clockTime(at)}</dd></div>)}</dl>}
+      {next && <p class="next-prayer">{rich`${<strong>{names[next.name]}</strong>} in ${until(next.at.getTime() - now)}`}</p>}
+      {today.length > 0 && <dl class="facts prayers">{today.map(({ name, at }) => <div key={name} aria-current={next?.at.getTime() === at.getTime() ? "true" : undefined}><dt>{names[name]}</dt><dd>{prayerTime(at.getTime())}</dd></div>)}</dl>}
+      {here && <ClockNote />}
       <AlertsDrawer />
       <CalendarLink />
       {here && (

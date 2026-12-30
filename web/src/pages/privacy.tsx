@@ -55,7 +55,7 @@ export function Privacy() {
       <h2>Cookies</h2>
       <p>We use one cookie, to keep you signed in. Your browser also remembers your playback speed, your language, your choice of light or dark, how you first found us, where you left your goals on the screen, and which tools you pinned and sections you left open.</p>
       <h2>Greetings</h2>
-      <p>The greeting on the home page uses the time and time zone your device already shows. It never asks for your location. Your time zone is sent to us only if you turn on notifications or a reminder{features.prayerCalendar && features.prayerTimes && ", or put prayer in your calendar"}{features.prayerAlerts && features.prayerTimes && ", or turn on adhan alerts"}.</p>
+      <p>The greeting on the home page uses the time and time zone your device already shows. It never asks for your location. Your time zone is sent to us only if you turn on notifications or a reminder{features.prayerCalendar && features.prayerTimes && ", or put prayer in your calendar"}{features.prayerAlerts && features.prayerTimes && ", or turn on adhan alerts"}.{features.prayerTimes && " If you use prayer times, your device also tells us its time zone so we can check that its clock is right. We don't save it with your account."}</p>
       {(features.prayerTimes || features.qibla) && (
         <>
           <h2>Prayer times and Qiblah</h2>

@@ -70,6 +70,7 @@ import { AlertCard } from "./AlertCard";
 import { inKids } from "./kids";
 import { KidsSpace } from "./KidsSpace";
 import { arrived, refreshAlerts, startAlerts } from "./alerts";
+import { startClock } from "./clock";
 import { startLook } from "./look";
 import { LookPage } from "./LookPanel";
 import { PlayerBar } from "./PlayerBar";
@@ -219,6 +220,7 @@ function App() {
 startLook();
 startScene();
 startTaps();
+startClock();
 startAlerts();
 cameBack();
 if (/[?&](n|play|alert)=/.test(location.search)) history.replaceState(null, "", countOpening(location.href));

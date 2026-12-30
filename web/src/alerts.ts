@@ -3,6 +3,7 @@ import { brand } from "../../brand/brand";
 import { type Alerted, ALERTED, type Alerts, nextAlert, type Ring, RINGS } from "../../shared/prayer";
 import type { PrayerAlerts } from "../../shared/types";
 import { api } from "./api";
+import { clock, rightNow } from "./clock";
 import { pause } from "./player";
 import { me, Store } from "./state";
 
@@ -124,7 +125,7 @@ let last = 0;
 function ringNow(name: Alerted, at: number, ring: Ring) {
   if (at <= last) return; // The app's own clock and the notification both call this.
   last = at;
-  const late = Date.now() - at;
+  const late = rightNow() - at;
   if (late > OVER_MS) return;
   const hasAdhan = ring === "adhan" && fileFor(name, alerts.get()?.adhan ?? "") !== null;
   calling.set({ name, at, hasAdhan, playing: false });
@@ -143,13 +144,13 @@ let due: { name: Alerted; at: number } | null = null;
 function wait() {
   clearTimeout(timer);
   const mine = alerts.get();
-  due = mine && nextAlert(mine, Date.now());
+  due = mine && nextAlert(mine, rightNow());
   if (!mine || !due) return;
   const file = mine.rings[due.name] === "adhan" ? fileFor(due.name, mine.adhan) : null;
-  if (file && due.at - Date.now() < 30 * 60_000) hold(file).catch((error) => console.warn("The adhan isn't ready yet:", error));
+  if (file && due.at - rightNow() < 30 * 60_000) hold(file).catch((error) => console.warn("The adhan isn't ready yet:", error));
   const tick = () => {
     if (!due) return;
-    const left = due.at - Date.now();
+    const left = due.at - rightNow();
     if (left > 0) timer = setTimeout(left > STEP_MS ? wait : tick, Math.min(left, STEP_MS));
     else {
       ringNow(due.name, due.at, mine.rings[due.name]);
@@ -170,7 +171,7 @@ export function arrived(address: string) {
 /** A notification that was tapped. Its own button starts the adhan. A plain tap only shows the card, in case they don't want a sound just then. */
 export function openedAlert(prayer: string, at: number, play: boolean) {
   const name = nameOf(prayer);
-  if (!name || !(Date.now() - at < OVER_MS)) return;
+  if (!name || !(rightNow() - at < OVER_MS)) return;
   last = Math.max(last, at);
   const hasAdhan = (play || alerts.get()?.rings[name] === "adhan") && fileFor(name, alerts.get()?.adhan ?? "") !== null;
   if (calling.get()?.at !== at) calling.set({ name, at, hasAdhan, playing: false });
@@ -180,10 +181,11 @@ export function openedAlert(prayer: string, at: number, play: boolean) {
 export function startAlerts() {
   if (!hasAlerts) return;
   alerts.watch(wait);
+  clock.watch(wait);
   wait();
   // iPhones allow sound later only if some was started from a tap.
   addEventListener("pointerup", () => { if (alerts.get()) { sounds ??= new AudioContext(); void sounds.resume(); } }, { passive: true });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && due) (due.at <= Date.now() ? ringLate() : wait()); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && due) (due.at <= rightNow() ? ringLate() : wait()); });
 }
 function ringLate() {
   const mine = alerts.get();

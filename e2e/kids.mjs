@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
-import { launch, withoutTour } from "./browser.mjs";
+import { believeClock, launch, withoutTour } from "./browser.mjs";
 import { readable } from "./readable.mjs";
 import { OWNER, startServer } from "./server.mjs";
 
@@ -17,6 +17,7 @@ const asked = [];
 
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, timezoneId: "America/Toronto" });
 await withoutTour(context);
+await believeClock(context);
 const page = await context.newPage();
 page.setDefaultTimeout(10_000);
 page.on("pageerror", (error) => problems.push(error.message));
