@@ -5,6 +5,11 @@ export const trivia = {
   about: "Test what you know, and challenge friends or another family.",
   /** An id is saved with questions, so don't change it later. The names can change. */
   topics: [
+    { id: "basics", name: "The basics" },
+    { id: "duas", name: "Everyday duas" },
+    { id: "ramadan", name: "Ramadan and Eid" },
+    { id: "surahs", name: "Surah names" },
+    { id: "animals", name: "Animals in the Qur'an" },
     { id: "quran", name: "The Qur'an" },
     { id: "prophets", name: "Prophets" },
     { id: "seerah", name: "The Prophet's life ﷺ" },

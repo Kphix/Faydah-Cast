@@ -1,12 +1,17 @@
 import type { TriviaWords } from "../shared/types";
+import { animals } from "./trivia/animals";
+import { basics } from "./trivia/basics";
 import { character } from "./trivia/character";
 import { closer } from "./trivia/closer";
+import { duas } from "./trivia/duas";
 import { events } from "./trivia/events";
 import { fiqh } from "./trivia/fiqh";
 import { hadith } from "./trivia/hadith";
 import { history } from "./trivia/history";
 import { names } from "./trivia/names";
 import { places } from "./trivia/places";
+import { ramadan } from "./trivia/ramadan";
+import { surahs } from "./trivia/surahs";
 import { tajwid } from "./trivia/tajwid";
 
 // Questions to begin with. The owner adds them on the Trivia page in Manage, and nobody is asked one until the owner approves it.
@@ -171,6 +176,11 @@ export const triviaQuestions: StarterQuestion[] = [
   { id: "worship-best", topic: "worship", level: "easy",
     english: { question: "Who did the Prophet ﷺ say are the best among you?", answers: ["Those who learn the Qur'an and teach it", "Those who travel the most", "Those who own the most", "Those who speak the most"], explanation: "Uthman reported it.", source: "Sahih al-Bukhari 5027" },
     arabic: { question: "من خير الناس كما قال النبي ﷺ؟", answers: ["من تعلم القرآن وعلمه", "من أكثر السفر", "من كثر ماله", "من كثر كلامه"], explanation: "رواه عثمان عن النبي ﷺ.", source: "صحيح البخاري 5027" } },
+  ...basics,
+  ...duas,
+  ...ramadan,
+  ...surahs,
+  ...animals,
   ...history,
   ...events,
   ...places,

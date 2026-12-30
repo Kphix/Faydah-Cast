@@ -74,10 +74,14 @@ try {
     await owner.getByRole("button", { name: "Edit", exact: true }).first().click();
     await owner.getByLabel("Right answer").first().waitFor();
     await looks(owner, "trivia-edit");
+    await owner.getByLabel("Question", { exact: true }).first().fill("How many surahs are there?");
+    await owner.getByRole("button", { name: "Save and approve" }).click();
+    await owner.getByRole("button", { name: "Approved 1" }).waitFor();
+    await owner.getByRole("button", { name: "Edit", exact: true }).first().click();
     await owner.getByRole("button", { name: "Save question" }).click();
     await owner.getByRole("button", { name: "Approve these 20" }).click();
     await owner.getByRole("button", { name: "Yes, I've checked these 20" }).click();
-    await owner.getByRole("button", { name: "Approved 20" }).waitFor();
+    await owner.getByRole("button", { name: "Approved 21" }).waitFor();
     // The rest in one go, as clicking through 25 pages adds nothing.
     await owner.evaluate(async () => {
       const { questions } = await (await fetch("/api/admin/trivia")).json();
