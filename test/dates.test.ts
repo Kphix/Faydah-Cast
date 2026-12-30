@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { DAY, FIRST_YEAR, LAST_MONTH, LAST_YEAR, type Method, METHODS, monthAt, monthLength, monthNumber, monthStart, toGregorian, toHijri } from "../shared/hijri";
 import { fullDay, hijri } from "../web/src/format";
-import { comingDays, dateOf, dayOf } from "../web/src/hijri";
+import { ageOn, comingDays, dateOf, dayOf } from "../web/src/hijri";
 
 it("writes the day in full, with the year", () => {
   expect(fullDay(new Date(2026, 11, 25, 12))).toBe("Friday, 25 December 2026");
@@ -68,4 +68,19 @@ it("counts down to the next special day, moved to match the local moon", () => {
   ]);
   expect(comingDays(today, -1, "ummAlQura")[0]!.day).toBe(Date.UTC(2027, 1, 9)); // A day behind, so Ramadan is a day later.
   expect(comingDays(Date.UTC(2027, 1, 8), 0, "ummAlQura")[0]).toMatchObject({ name: "First day of Ramadan", day: Date.UTC(2027, 1, 8) });
+});
+
+it("counts an age in both calendars", () => {
+  const today = Date.UTC(2026, 11, 30); // 21 Rajab 1448.
+  const age = (...born: [number, number, number]) => ageOn(Date.UTC(...born), today, 0, "ummAlQura");
+  expect(age(1986, 11, 30)).toMatchObject({ years: 41, gregorianYears: 40, monthsAhead: 15 });
+  expect(age(1996, 11, 30)).toMatchObject({ years: 30, gregorianYears: 30, monthsAhead: 11 });
+  expect(ageOn(today, today, 0, "ummAlQura")).toMatchObject({ years: 0, gregorianYears: 0, monthsAhead: 0 });
+});
+
+it("turns a year older on the Hijri birthday, not the day before", () => {
+  const born = toGregorian({ year: 1410, month: 7, day: 21 }, "ummAlQura");
+  const birthday = toGregorian({ year: 1448, month: 7, day: 21 }, "ummAlQura");
+  expect(ageOn(born, birthday - DAY, 0, "ummAlQura")).toMatchObject({ years: 37, next: birthday });
+  expect(ageOn(born, birthday, 0, "ummAlQura")).toMatchObject({ years: 38, next: toGregorian({ year: 1449, month: 7, day: 21 }, "ummAlQura") });
 });

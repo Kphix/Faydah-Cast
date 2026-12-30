@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { DAY, type Method, METHODS, monthNumber, toGregorian, toHijri } from "../../shared/hijri";
+import { DAY, type HijriDate, type Method, METHODS, monthNumber, toGregorian, toHijri } from "../../shared/hijri";
 import { Store } from "./state";
 import { daily } from "./wording";
 
@@ -48,11 +48,33 @@ export interface SpecialDay { name: string; month: number; date: number; day: nu
 
 /** Each special day's next date, soonest first. One that is today comes first. */
 export function comingDays(today: number, ahead: number, method: Method): SpecialDay[] {
-  const { year } = toHijri(today + ahead * DAY, method);
-  return daily.hijri.days.map(({ name, month, date }) => {
-    const on = (inYear: number) => toGregorian({ year: inYear, month, day: date }, method) - ahead * DAY;
-    return { name, month, date, day: on(year) >= today ? on(year) : on(year + 1) };
-  }).sort((a, b) => a.day - b.day);
+  return daily.hijri.days.map(({ name, month, date }) => ({ name, month, date, day: nextTime({ month, day: date }, today, ahead, method) })).sort((a, b) => a.day - b.day);
 }
+
+/** The next time a month and day come round, today included. A 30th falls on the first of the next month in a year without one. */
+export function nextTime({ month, day }: Omit<HijriDate, "year">, today: number, ahead: number, method: Method): number {
+  const { year } = toHijri(today + ahead * DAY, method);
+  const on = (inYear: number) => toGregorian({ year: inYear, month, day }, method) - ahead * DAY;
+  return on(year) >= today ? on(year) : on(year + 1);
+}
+
+/** Whole years from one date to another, in either calendar. */
+const yearsFrom = (from: HijriDate, to: HijriDate) => to.year - from.year - (to.month < from.month || (to.month === from.month && to.day < from.day) ? 1 : 0);
+const gregorian = (day: number): HijriDate => { const at = new Date(day); return { year: at.getUTCFullYear(), month: at.getUTCMonth() + 1, day: at.getUTCDate() }; };
+const [HIJRI_MONTH, GREGORIAN_MONTH] = [29.530588, 365.2425 / 12];
+
+/** Someone's age in both calendars, how many months further on the Hijri one is, and their next Hijri birthday after today. */
+export function ageOn(born: number, today: number, ahead: number, method: Method) {
+  const [birthday, lived] = [toHijri(born, method), (today - born) / DAY];
+  return {
+    years: yearsFrom(birthday, toHijri(today + ahead * DAY, method)),
+    gregorianYears: yearsFrom(gregorian(born), gregorian(today)),
+    monthsAhead: Math.round(lived / HIJRI_MONTH - lived / GREGORIAN_MONTH),
+    next: nextTime(birthday, today + DAY, ahead, method),
+  };
+}
+
+/** The value a date field expects. */
+export const field = (day: number) => new Date(day).toISOString().slice(0, 10);
 
 export const monthOf = (day: number, method: Method) => monthNumber(toHijri(day, method));

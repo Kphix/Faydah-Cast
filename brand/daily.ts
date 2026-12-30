@@ -110,5 +110,14 @@ export const daily = {
     ],
   },
   convert: { name: "Date converter", about: "Turn a Hijri date into a Gregorian one, or the other way round." },
+  /** The short quiz in the date converter. */
+  age: {
+    name: "How old are you in the Islamic calendar?",
+    about: "Take a guess. The answer may surprise you.",
+    guess: "How old do you think you are in Islamic years?",
+    /** Follows the number. */
+    answer: "in the Islamic calendar",
+    why: "An Islamic year is about 11 days shorter, so everyone gains an extra year about every 32 and a half years.",
+  },
   qibla: { name: "Qiblah", about: "See the direction of the Kaaba through your camera, or by compass." },
 };

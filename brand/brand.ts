@@ -58,6 +58,8 @@ export const brand = {
    * Use 0 to keep reflections for paying listeners only. Anyone who has some can always read and delete them.
    */
   freeReflections: 10,
+  /** How many converted dates each person can save, on their own device. */
+  savedDates: { most: 10 },
   /** One tap fills these in when you answer a listener. You can change the words before sending. */
   quickReplies: ["Jazakallahu khayran for your message.", "Yes, it's coming soon in shaa Allah."],
   /** The most often a free listener sees the upgrade invitation, and how long it stays away once closed. */
@@ -91,6 +93,10 @@ export const brand = {
     qiblaCamera: true,
     /** The Islamic calendar, today's Islamic date on the home page, and the date converter. Open to everyone. */
     hijri: true,
+    /** Lets everyone save converted dates, such as family birthdays, and see when each comes round again. It needs hijri. */
+    savedDates: true,
+    /** Asks people their age in the Islamic calendar, in the date converter. It needs hijri. Its words are `age` in daily.ts. */
+    ageQuiz: true,
     /** Puts prayer in the listener's work calendar, at times they can move. It needs prayerTimes. Its words are in daily.ts. */
     prayerCalendar: true,
     /** Questions to answer alone, against friends, or family against family. Its words are in trivia.ts. */
