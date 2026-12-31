@@ -31,7 +31,8 @@ export async function voicesOf(env: Bindings, userId: string): Promise<string[]>
 export async function clearVoices(env: Bindings, now: number, ids?: string[]): Promise<void> {
   const { results } = await env.MAIN_DB.prepare(
     `SELECT id FROM voice_notes v WHERE ${ids ? "id IN (SELECT value FROM json_each(?))" : "created_at < ?"}
-       AND NOT EXISTS (SELECT 1 FROM messages WHERE voice_id = v.id) AND NOT EXISTS (SELECT 1 FROM voice_people WHERE voice_id = v.id) AND NOT EXISTS (SELECT 1 FROM welcome WHERE voice_id = v.id) LIMIT 500`,
+       AND NOT EXISTS (SELECT 1 FROM messages WHERE voice_id = v.id) AND NOT EXISTS (SELECT 1 FROM voice_people WHERE voice_id = v.id) AND NOT EXISTS (SELECT 1 FROM welcome WHERE voice_id = v.id)
+       AND NOT EXISTS (SELECT 1 FROM weekly_settings WHERE voice_id = v.id) LIMIT 500`,
   ).bind(ids ? JSON.stringify(ids) : now - DAY_MS).all<{ id: string }>();
   if (results.length === 0) return;
   // The files go first. If that fails, the rows are still here to try again from.

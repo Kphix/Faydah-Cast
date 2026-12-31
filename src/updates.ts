@@ -11,7 +11,7 @@ const KEEP_TRYING_SECONDS = 12 * 3600;
 
 export interface PostRow {
   id: string; kind: Post["kind"]; title: string; body: string; is_free: number;
-  file_key: string | null; file_bytes: number | null; cover_key: string | null; published_at: number | null; created_at: number;
+  file_key: string | null; file_bytes: number | null; poll_id: string | null; opens: string; cover_key: string | null; published_at: number | null; created_at: number;
 }
 export const postCover = (id: string, key: string | null) => (key ? `/api/posts/${id}/cover?v=${key.slice(-8)}` : null);
 export const toPost = (row: PostRow): Post => ({
@@ -20,7 +20,7 @@ export const toPost = (row: PostRow): Post => ({
 
 /** Everything new to a listener: live episodes and what the owner has shared. Takes the current time twice. */
 const NEWS = `SELECT 'episode' AS kind, e.id, e.title, s.title AS detail, e.is_free, e.paid_from, e.publish_at AS at FROM episodes e JOIN shows s ON s.id = e.show_id WHERE ${IS_LIVE}
-  UNION ALL SELECT kind, id, title, '', is_free, NULL, published_at FROM posts WHERE published_at <= ?`;
+  UNION ALL SELECT kind, id, title, CASE WHEN poll_id IS NOT NULL OR opens <> '' THEN 'said' ELSE '' END, is_free, NULL, published_at FROM posts WHERE published_at <= ?`;
 
 export async function listUpdates(env: Bindings, listener: Listener): Promise<Update[]> {
   const now = Date.now();

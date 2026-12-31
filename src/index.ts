@@ -27,6 +27,8 @@ import { posts } from "./routes/posts";
 import { reflections } from "./routes/reflections";
 import { reminders } from "./routes/reminders";
 import { search } from "./routes/search";
+import { searches } from "./routes/searches";
+import { weekly } from "./routes/weekly";
 import { topics } from "./routes/topics";
 import { trivia } from "./routes/trivia";
 import { transcripts } from "./routes/transcripts";
@@ -46,6 +48,7 @@ import { runChapters } from "./chapters";
 import { inviteBack } from "./leaving";
 import { remindAway } from "./updates";
 import { offsetsFrom, type ServerClock } from "../shared/clock";
+import { sendWeekly } from "./weekly";
 import { fail, timeZone } from "./util";
 import { brand } from "../brand/brand";
 
@@ -98,6 +101,8 @@ app.route("/", groups);
 app.route("/", messages);
 app.route("/", voice);
 app.route("/", search);
+app.route("/", searches);
+if (brand.features.weekly) app.route("/", weekly);
 app.route("/", posts);
 app.route("/", ownNotes);
 if (brand.features.adhkar || brand.features.prayerPoints) app.route("/", ownReminders);
@@ -125,7 +130,7 @@ async function sendToMany(env: Bindings, now: number): Promise<void> {
     console.error(error);
     return 0;
   });
-  for (const send of [sendDaily, sendOwnReminders, sendDeeds, inviteBack, remindAway]) {
+  for (const send of [sendDaily, sendOwnReminders, sendDeeds, inviteBack, remindAway, sendWeekly]) {
     left -= await send(env, now, Math.max(0, left - Math.floor(most / 2))).catch((error) => {
       console.error(error);
       return 0;

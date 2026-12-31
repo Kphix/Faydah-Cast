@@ -32,6 +32,11 @@ import { StatsPage } from "./admin/stats";
 import { Account, rememberSource, SignIn, Welcome } from "./pages/account";
 import { EpisodePage, Home, LibraryPage, ShowPage } from "./pages/listen";
 import { DailyPage, RemindersPage } from "./pages/daily";
+import { MessagesFromUsPage } from "./pages/messagesFromUs";
+import { SearchesPage } from "./admin/searches";
+import { AskPage, PollsPage } from "./admin/polls";
+import { TouchPage } from "./admin/touch";
+import { refreshToolNames } from "./toolNames";
 import { FeedbackPage } from "./pages/feedback";
 import { ConvertPage, HijriPage } from "./pages/hijri";
 import { PrayerPage } from "./pages/prayer";
@@ -124,6 +129,7 @@ const PAGES: PageEntry[] = [
   [/^\/arrange$/, "listener", () => <ArrangePage />],
   [/^\/tour$/, "listener", () => <TourPage />],
   [/^\/notifications$/, "listener", () => <NotificationsPage />],
+  [/^\/messages-from-us$/, "listener", () => <MessagesFromUsPage />],
   [/^\/messages$/, "listener", () => <MessagesPage />],
   [/^\/reflections$/, "listener", () => <ReflectionsPage />],
   [/^\/upgrade$/, "listener", () => <UpgradePage />],
@@ -142,6 +148,12 @@ const PAGES: PageEntry[] = [
   [/^\/admin\/access$/, "owner", () => <AdminAccessPage />],
   [/^\/admin\/access\/new$/, "owner", () => <GiveAccessPage />],
   [/^\/admin\/members\/([\w-]+)$/, "owner", (id) => <MemberPageFor key={id} id={id} />],
+  [/^\/admin\/searches$/, "owner", () => <SearchesPage />],
+  ...(brand.features.weekly ? [
+    [/^\/admin\/polls$/, "owner", () => <PollsPage />],
+    [/^\/admin\/polls\/new$/, "owner", () => <AskPage />],
+    [/^\/admin\/touch$/, "owner", () => <TouchPage />],
+  ] satisfies PageEntry[] : []),
   [/^\/admin\/voice$/, "owner", () => <AdminVoicePage />],
   [/^\/admin\/groups$/, "owner", () => <GroupsPage />],
   [/^\/admin\/groups\/([\w-]+)$/, "owner", (id) => <GroupPage key={id} id={id} />],
@@ -229,6 +241,7 @@ render(<Shown />, document.getElementById("app")!);
 
 // If this fails they are most likely offline. Show the public pages, which explain that themselves.
 refreshMe().then(() => Promise.all([refreshProgress(), refreshLibrary(), refreshReflections(), refreshOwnTags(), refreshAlerts().catch((error) => console.warn("Alerts not refreshed:", error)), refreshPhone().catch((error) => console.warn("Notifications not refreshed:", error))])).catch(() => me.get() === undefined && me.set(null));
+refreshToolNames().catch((error) => console.warn("Names not refreshed:", error));
 refreshInvocations().catch((error) => console.warn("Invocations not loaded:", error));
 void letGo(); // A track held for repeating last time, if the app was closed part-way.
 document.addEventListener("visibilitychange", () => {

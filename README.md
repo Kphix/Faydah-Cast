@@ -24,6 +24,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | The walkthrough for new listeners | `brand/tour.ts` |
 | Greetings and compliments | `brand/greetings.ts` |
 | The Tools tab: its sections, the order of the tools, the lines under them, and the previews free listeners see | `brand/tools.ts` |
+| The words that find each tool, the examples under the search box, and what people ask for that isn't here yet | `brand/finding.ts` |
+| The weekly message: how often, the hour, and the words it starts with. Its order and your own words are in Manage, under Staying in touch | `brand/weekly.ts` |
 | The tools themselves: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
 | The days marked in the Islamic calendar, and the calculation it starts with | `hijri` in `brand/daily.ts` |
 | Kids stories: the age groups, and the hours it opens at bedtime | `kids` in `brand/brand.ts` |
@@ -131,6 +133,7 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm run build && npm run test:alerts` | Adhan alerts in Chrome, with the clock moved to a prayer |
 | `npm run build && npm run test:clock` | Prayer times and alerts in Chrome, on phones whose clock is out of date |
 | `npm run build && npm run test:tracker` | The solat and fasting trackers in Chrome, and that nothing marked leaves the device |
+| `npm run build && npm run test:finding` | Finding tools, questions, the weekly message and its switches, in Chrome |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |
 
 ## Licences

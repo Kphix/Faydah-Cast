@@ -60,8 +60,8 @@ export const announcements = new Hono<AppEnv>()
     }
     const id = crypto.randomUUID();
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("INSERT INTO announcements (id, kind, audience, target_id, episode_id, title, message, send_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, kind, audience, targetId, episodeId, title, message, sendAt, now),
+      c.env.MAIN_DB.prepare("INSERT INTO announcements (id, kind, audience, target_id, episode_id, title, message, send_at, created_at, at_good_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, kind, audience, targetId, episodeId, title, message, sendAt, now, body.atGoodTime === true ? 1 : 0),
       logged(c, body.sendAt === null ? "Sent notification" : "Scheduled notification", id),
     ]);
     if (body.sendAt === null) c.executionCtx.waitUntil(sendAnnouncements(c.env, now));

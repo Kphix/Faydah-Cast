@@ -28,7 +28,7 @@ type Targets = Partial<Record<AnnouncementDraft["audience"], Named[]>>;
 function Compose({ page, targets, onSent }: { page: AnnouncementPage; targets: Targets; onSent: () => void }) {
   const [draft, setDraft] = useState(EMPTY);
   const [later, setLater] = useState("");
-  const [timing, setTiming] = useState<"now" | "later">("now");
+  const [timing, setTiming] = useState<"now" | "later" | "good">("now");
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -48,7 +48,7 @@ function Compose({ page, targets, onSent }: { page: AnnouncementPage; targets: T
       setBusy(false);
     }
   };
-  const sendAt = timing === "now" ? null : new Date(later).getTime();
+  const sendAt = timing !== "later" ? null : new Date(later).getTime();
   const check = (event: Event) => {
     event.preventDefault();
     void run(async () => {
@@ -61,12 +61,12 @@ function Compose({ page, targets, onSent }: { page: AnnouncementPage; targets: T
     setDone("Test sent. It should appear on your device in a moment.");
   });
   const send = () => run(async () => {
-    await api("/admin/announcements", { method: "POST", body: { ...draft, sendAt } });
+    await api("/admin/announcements", { method: "POST", body: { ...draft, sendAt, atGoodTime: timing === "good" } });
     setDraft(EMPTY);
     setChecking(false);
     setTiming("now");
     setLater("");
-    setDone(sendAt === null ? "It's on its way." : `It will go out ${dayAndTime(sendAt)}.`);
+    setDone(timing === "good" ? "Each person gets it at their good time, within a day." : sendAt === null ? "It's on its way." : `It will go out ${dayAndTime(sendAt)}.`);
     onSent();
   });
   const { from, until } = brand.quietHours;
@@ -79,7 +79,7 @@ function Compose({ page, targets, onSent }: { page: AnnouncementPage; targets: T
       <label>Title<input required maxLength={45} value={draft.title} onInput={(event) => change({ title: event.currentTarget.value })} /></label>
       <label>Message<textarea required rows={3} maxLength={140} value={draft.message} onInput={(event) => change({ message: event.currentTarget.value })} /></label>
       <label>A tap opens<select value={draft.episodeId ?? ""} onChange={(event) => change({ episodeId: event.currentTarget.value || null })}><option value="">The home page</option>{page.episodes.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}</select></label>
-      <label>When<select value={timing} onChange={(event) => { setTiming(event.currentTarget.value as "now" | "later"); setChecking(false); }}><option value="now">Now</option><option value="later">At a time I choose</option></select></label>
+      <label>When<select value={timing} onChange={(event) => { setTiming(event.currentTarget.value as "now" | "later" | "good"); setChecking(false); }}><option value="now">Now</option><option value="good">At each person's good time, within a day</option><option value="later">At a time I choose</option></select></label>
       {timing === "later" && <label>Date and time<input type="datetime-local" required min={fieldTime(new Date())} value={later} onInput={(event) => { setLater(event.currentTarget.value); setChecking(false); }} /></label>}
       <p class="meta">Anyone for whom it is between {hour(from)} and {hour(until)} gets it when the night is over.</p>
 
@@ -94,9 +94,9 @@ function Compose({ page, targets, onSent }: { page: AnnouncementPage; targets: T
         <div class="problem calm">
           {reach === 0 && sendAt === null
             ? <p>Nobody would get this yet. People need to turn on notifications and agree to this kind.</p>
-            : <p>{sendAt === null ? `Send this to ${people(reach!)} now?` : `Send this ${dayAndTime(sendAt)}? It would reach ${people(reach!)} today.`} Once it's on someone's phone, it can't be taken back.</p>}
+            : <p>{sendAt === null ? `Send this to ${people(reach!)}${timing === "good" ? ", each at their good time" : " now"}?` : `Send this ${dayAndTime(sendAt)}? It would reach ${people(reach!)} today.`} Once it's on someone's phone, it can't be taken back.</p>}
           <div class="actions">
-            {(reach! > 0 || sendAt !== null) && <button type="button" class="primary" disabled={busy} onClick={send}>{sendAt === null ? "Send now" : "Schedule it"}</button>}
+            {(reach! > 0 || sendAt !== null) && <button type="button" class="primary" disabled={busy} onClick={send}>{sendAt === null ? timing === "good" ? "Send it" : "Send now" : "Schedule it"}</button>}
             <button type="button" class="quiet" onClick={() => setChecking(false)}>Go back</button>
           </div>
         </div>

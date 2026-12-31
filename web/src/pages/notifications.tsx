@@ -5,7 +5,9 @@ import { hour } from "../format";
 import { useSuggestion } from "../look";
 import { LookSuggestion } from "../LookPanel";
 import { chooseKind, forgetThisPhone, phoneState, prepareNotifications, turnOn } from "../notify";
+import { weekly } from "../../../brand/weekly";
 import { Link } from "../router";
+import { setSwitch } from "./messagesFromUs";
 import { me, Store } from "../state";
 import { Drawer, Loading, Problem, useTitle } from "../ui";
 import { say } from "../say";
@@ -74,6 +76,7 @@ export function NotificationsPage() {
             <legend>{say`Tell me about`}</legend>
             {kind("episodes", who.episodesConsent, EPISODES_CONSENT)}
             {kind("news", who.newsConsent, NEWS_CONSENT)}
+            {brand.features.weekly && who.newsConsent && <label class="check"><input type="checkbox" checked={who.switches.goodTime} disabled={busy} onChange={(event) => { const on = event.currentTarget.checked; run(() => setSwitch("goodTime", on)); }} /><span>{say`Pick a good time for my news`}<span class="meta">{say`We look at the hours you listen, and keep only the best one, so we don't disturb you. While this is off, it's ${hour(weekly.hour)}.`}</span></span></label>}
             {kind("offers", who.offersConsent, OFFERS_CONSENT)}
           </fieldset>
           <p class="meta">{say`These choices cover all your devices. Nothing comes between ${hour(from)} and ${hour(until)} your time, except reminders you set and replies to your questions.`}</p>

@@ -8,6 +8,7 @@ import type { AppContext, AppEnv } from "../env";
 import { publicKey } from "../push";
 import { listUpdates, type PostRow, toPost } from "../updates";
 import { fail, readJson, text } from "../util";
+import { resultsOf } from "../weekly";
 import { logged, savePicture } from "./admin";
 import { sendFile } from "./audio";
 import { sendPicture, SHOW_COLUMNS, type ShowRow, toShow } from "./catalogue";
@@ -25,7 +26,7 @@ async function findPost(c: AppContext): Promise<PostRow> {
   return row;
 }
 
-const toAdmin = (row: PostRow): AdminPost => ({ ...toPost(row), body: row.body, bytes: row.file_bytes });
+const toAdmin = (row: PostRow): AdminPost => ({ ...toPost(row), body: row.body, bytes: row.file_bytes, opens: row.opens, fromPoll: row.poll_id !== null });
 const saved = async (c: AppContext) => c.json(toAdmin(await findPost(c)));
 const cut = (words: string, most: number) => (words.length > most ? `${words.slice(0, most - 1).trimEnd()}…` : words);
 
@@ -47,7 +48,8 @@ export const posts = new Hono<AppEnv>()
     const row = await findPost(c);
     const listener = c.get("listener");
     const locked = !listener?.ready ? "signIn" : row.is_free === 1 || isPaying(listener) ? null : "members";
-    return c.json<PostPage>({ ...toPost(row), body: locked && row.kind !== "pdf" ? null : row.body, locked });
+    const poll = row.poll_id && !locked ? await c.env.MAIN_DB.prepare("SELECT choices, votes FROM polls WHERE id = ?").bind(row.poll_id).first<{ choices: string; votes: string }>() : null;
+    return c.json<PostPage>({ ...toPost(row), body: locked && row.kind !== "pdf" ? null : row.body, locked, opens: row.opens, results: poll && resultsOf(poll) });
   })
   .get("/posts/:id/cover", async (c) => {
     const row = await findPost(c);
@@ -85,13 +87,15 @@ export const posts = new Hono<AppEnv>()
     if (typeof body.isFree !== "boolean" || typeof body.published !== "boolean" || typeof body.notify !== "boolean") fail(400, "That request was not understood.");
     const [title, words] = [text(body.title, "Title", 200), text(body.body, "Message", LONGEST, body.published && row.kind !== "pdf")];
     if (body.published && row.kind === "pdf" && !row.file_key) fail(409, "Upload the PDF before publishing.");
+    // Where "Take me there" goes. Only ever a page inside this app.
+    const opens = body.opens === undefined ? row.opens : typeof body.opens === "string" && /^(\/[\w-]+)*$/.test(body.opens) ? body.opens : fail(400, "Choose a page of the app.");
     const now = Date.now();
     const isNew = body.published && row.published_at === null;
     const notify = isNew && body.notify;
     if (notify && !publicKey(c.env)) fail(409, "Notifications aren't set up yet. Untick the notification to publish without one.");
     const message = row.kind === "pdf" ? "A new PDF to read or download." : cut(words.replace(/\s+/g, " "), NOTICE_MESSAGE);
     await c.env.MAIN_DB.batch([
-      c.env.MAIN_DB.prepare("UPDATE posts SET title = ?, body = ?, is_free = ?, published_at = ? WHERE id = ?").bind(title, words, body.isFree ? 1 : 0, body.published ? row.published_at ?? now : null, row.id),
+      c.env.MAIN_DB.prepare("UPDATE posts SET title = ?, body = ?, is_free = ?, published_at = ?, opens = ? WHERE id = ?").bind(title, words, body.isFree ? 1 : 0, body.published ? row.published_at ?? now : null, opens, row.id),
       ...(notify ? [c.env.MAIN_DB.prepare("INSERT INTO announcements (id, kind, audience, post_id, title, message, send_at, created_at) VALUES (?, 'news', ?, ?, ?, ?, ?, ?)")
         // Members' words must not reach a free listener's lock screen.
         .bind(crypto.randomUUID(), body.isFree ? "everyone" : "members", row.id, cut(title, NOTICE_TITLE), message, now, now)] : []),

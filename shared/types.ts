@@ -2,6 +2,8 @@ import type { Schedule } from "./deeds";
 import type { Alerts, Block, Plan } from "./prayer";
 import type { InviteFacts } from "../brand/upgrade";
 import type { HomeLayout } from "./home";
+import type { ToolId } from "../brand/tools";
+import type { WeeklyKind } from "../brand/weekly";
 
 export interface Me {
   email: string;
@@ -40,6 +42,8 @@ export interface Me {
   updates: number;
   /** They have turned every notification off for now. */
   muted: boolean;
+  /** Check-ins on the home page, keeping the words they search, and picking a good time from the hours they listen. */
+  switches: { checkIns: boolean; searches: boolean; goodTime: boolean };
   /** What they are working towards, in their own words. Only they ever see these. */
   goals: Goal[];
   /** The owner has answered their question and they haven't opened it. */
@@ -157,8 +161,8 @@ export interface Post {
   publishedAt: number | null;
 }
 /** body is null when it is locked. */
-export interface PostPage extends Post { body: string | null; locked: "signIn" | "members" | null }
-export interface AdminPost extends Post { body: string; bytes: number | null }
+export interface PostPage extends Post { body: string | null; locked: "signIn" | "members" | null; /** The page "Take me there" goes to, or empty. */ opens: string; /** What people chose, when it follows a question. */ results: PollChoice[] | null }
+export interface AdminPost extends Post { body: string; bytes: number | null; opens: string; fromPoll: boolean }
 export interface Shelves { shows: Show[]; posts: Post[] }
 
 /** A line in What's new. detail is the show's name, for an episode. */
@@ -563,3 +567,30 @@ export interface TriviaResult { isRight: boolean; right: number; picked: number 
 
 /** Alerts at prayer times. open is false for anyone below the level it needs. */
 export interface PrayerAlerts { open: boolean; alerts: Alerts | null }
+
+/** What people search for, in words and counts, and never who. from is the first month counted, such as "2026-11". */
+export interface SearchReport {
+  from: string; times: number; opened: number; missed: number;
+  /** Things that aren't here. Without a name in brand/finding.ts, a search is called by its own words. */
+  missing: { name: string; phrases: string[]; times: number }[];
+  /** Searches for things that aren't here, in words too few people used to show. */
+  others: number;
+  /** Tools people find but mostly don't open. */
+  hard: { tool: ToolId; phrases: string[]; times: number; opened: number }[];
+  requests: { id: string; month: string; words: string }[];
+}
+export type ToolNames = Partial<Record<string, { english: string; arabic: string }>>;
+
+export interface PollChoice { name: string; votes: number }
+/** results is null until enough people have answered that nobody's choice could be guessed. */
+export interface AdminPoll { id: string; question: string; audience: "everyone" | "members" | "tag" | "segment"; target: string | null; endsAt: number; answers: number; results: PollChoice[] | null; postId: string | null }
+
+/** The weekly message on the home page. Empty words mean the ones in brand/weekly.ts. */
+export type WeeklyCard = { id: number } & (
+  | { kind: "rating"; question: string }
+  | { kind: "question"; question: string; choices: string[] }
+  | { kind: "thanks"; title: string; body: string; voice: Voice | null }
+  | { kind: "news"; postId: string; title: string; body: string });
+export interface WeeklySettings { on: boolean; turn: WeeklyKind[]; rating: string; thanksTitle: string; thanksBody: string; voice: Voice | null }
+/** ratings holds how many gave each number of stars, and hours holds how many people have each hour of the day as their good time, or null while there are too few to show. */
+export interface Touch { settings: WeeklySettings; question: string | null; news: string | null; ratings: number[] | null; hours: number[] | null }

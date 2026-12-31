@@ -23,7 +23,7 @@ export function UpdatesPage() {
         <ul class="episodes">
           {data.map((item) => (
             <li class="episode" key={item.id}>
-              <div class="about"><Link to={`/${item.kind === "episode" ? "episode" : "post"}/${item.id}`} class="name">{item.title}</Link><p class="meta">{item.detail || KINDS[item.kind]} · {date(item.at)}{!item.isFree && say` · Members`}</p></div>
+              <div class="about"><Link to={`/${item.kind === "episode" ? "episode" : "post"}/${item.id}`} class="name">{item.title}</Link><p class="meta">{item.kind === "news" && item.detail ? say`You said, we did` : item.detail || KINDS[item.kind]} · {date(item.at)}{!item.isFree && say` · Members`}</p></div>
               {item.unread && <strong class="count">{say`New`}</strong>}
             </li>
           ))}
