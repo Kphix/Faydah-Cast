@@ -90,6 +90,8 @@ export function sectionsFor(who: Me | null | undefined): { id: string; name: str
   };
   return words.sections.map(({ id, name, tools }) => ({ id, name, tools: tools.flatMap(shown) })).filter(({ tools }) => tools.length > 0);
 }
+/** Every tool that is switched on, whoever it is for, so a search never says one isn't here. */
+export const allTools = () => words.sections.flatMap(({ name: section, tools }) => tools.filter((id) => TOOLS[id].isOn).map((id) => ({ id, name: TOOLS[id].name, to: TOOLS[id].to, section })));
 
 /** A list kept on this device only. null until they change it. */
 class Kept extends Store<string[] | null> {
@@ -103,5 +105,10 @@ class Kept extends Store<string[] | null> {
   }
 }
 export const pins = new Kept("tools-pinned");
+/** What is pinned now: their own choice, or the ones everyone starts with. */
+export function pinnedOf(tools: ShownTool[]): string[] {
+  const open = tools.filter(({ isLocked }) => !isLocked);
+  return (pins.get() ?? words.pinned).filter((id) => open.some((tool) => tool.id === id)).slice(0, words.mostPinned);
+}
 /** The sections left open on the Tools page. */
 export const opened = new Kept("tools-open");

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
 import { fallsOn } from "../../../shared/deeds";
 import { DAY } from "../../../shared/hijri";
@@ -9,13 +9,15 @@ import { dateOf, method, shift, useToday } from "../hijri";
 import { ownReminders } from "../ownReminders";
 import { readChoice } from "../prayer";
 import { minuteText } from "../ReminderParts";
-import { go, Link } from "../router";
+import { Link } from "../router";
 import { say } from "../say";
 import { me } from "../state";
 import { localDay } from "../tasbih";
-import { opened, pins, sectionsFor, type ShownTool } from "../tools";
+import { ToolSearch } from "../FindTools";
+import { opened, pinnedOf, pins, sectionsFor, type ShownTool } from "../tools";
+import { PreviewSheet, Star } from "../ToolPreview";
 import { Icon, useTitle } from "../ui";
-import { daily, tools as words, upgrade } from "../wording";
+import { daily, tools as words } from "../wording";
 import { isReminding, myDeeds } from "./deeds";
 import { until, usePrayers } from "./prayer";
 
@@ -52,10 +54,10 @@ function NextPrayer() {
 }
 
 function Pinned({ tools }: { tools: ShownTool[] }) {
-  const chosen = pins.use();
+  pins.use();
   const sheet = useRef<HTMLDialogElement>(null);
   const open = tools.filter(({ isLocked }) => !isLocked);
-  const ids = chosen ?? words.pinned.filter((id) => open.some((tool) => tool.id === id)).slice(0, words.mostPinned);
+  const ids = pinnedOf(tools);
   const shown = open.filter(({ id }) => ids.includes(id));
   const toggle = (id: string) => {
     const ids: string[] = shown.map((tool) => tool.id);
@@ -106,38 +108,11 @@ function TodaysReminders() {
   );
 }
 
-const Star = () => <span class="star" role="img" aria-label={say`For members`}><Icon name="star" size={22} /></span>;
-
 function ToolRow({ tool, onLocked }: { tool: ShownTool; onLocked: (tool: ShownTool) => void }) {
   const { id, name, to, icon, isLocked, Now, Reminds } = tool;
   const { line } = words.about[id];
   const inside = <>{icon}<span class="about"><span class="name">{name}</span><span class="meta">{Now && !isLocked ? <Now usual={line} /> : line}</span>{Reminds && !isLocked && <Reminds />}</span></>;
   return <li>{isLocked ? <button class="row" onClick={() => onLocked(tool)}>{inside}<Star /></button> : <Link to={to} class="row">{inside}</Link>}</li>;
-}
-
-/** What a members' tool does, and the way to it. */
-function PreviewSheet({ tool, onClose }: { tool: ShownTool; onClose: () => void }) {
-  const sheet = useRef<HTMLDialogElement>(null);
-  useEffect(() => sheet.current?.showModal(), []);
-  const { preview, line } = words.about[tool.id];
-  return (
-    <dialog class="sheet preview" ref={sheet} aria-label={tool.name} onClose={onClose}>
-      <p class="for-members"><Icon name="star" size={20} />{say`For members`}</p>
-      <h2>{tool.name}</h2>
-      <p>{preview?.about ?? line}</p>
-      {preview && (
-        <ul class="sample" aria-label={say`An example`}>
-          {preview.sample.map(({ name, note, at, done }) => <li key={name}><span class="about"><span class="name">{name}</span><span class="meta">{at === undefined ? note : minuteText(at)}</span></span><span class="tick" data-done={done ? "" : undefined}>{done && <Icon name="check" size={18} />}</span></li>)}
-        </ul>
-      )}
-      <p><strong>{words.invite}</strong></p>
-      <div class="actions">
-        <button class="primary" onClick={() => go("/upgrade")}>{upgrade.accept}</button>
-        <button class="quiet" onClick={() => sheet.current!.close()}>{upgrade.close}</button>
-      </div>
-      {tool.takesCodes && <button class="fold" onClick={() => go(tool.to)}>{say`I have a code from a friend`}</button>}
-    </dialog>
-  );
 }
 
 export function DailyPage() {
@@ -147,9 +122,8 @@ export function DailyPage() {
   const [locked, setLocked] = useState<ShownTool | null>(null);
   const sections = sectionsFor(me.use());
   const all = sections.flatMap(({ tools }) => tools);
-  return (
+  const page = (
     <>
-      <h1>{daily.title}</h1>
       <p class="meta">
         {fullDay(dateOf(today))}
         {hasHijri && ` · ${hijri(today + ahead * DAY, by)}`}
@@ -168,6 +142,7 @@ export function DailyPage() {
       {locked && <PreviewSheet tool={locked} onClose={() => setLocked(null)} />}
     </>
   );
+  return <><h1>{daily.title}</h1>{brand.features.toolSearch && all.length > 0 ? <ToolSearch>{page}</ToolSearch> : page}</>;
 }
 
 export function RemindersPage() {

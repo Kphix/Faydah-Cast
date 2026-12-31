@@ -200,7 +200,7 @@ try {
     const said = sent.join("\n");
     for (const secret of ["Whisper-quiet", "سبحان", "In my own voice.mp3", "audio/mpeg"]) assert.ok(!said.includes(secret), `${secret} left the device`);
     assert.ok(said.includes("Before sleep"));
-    assert.deepEqual(sent.filter((one) => /^(PUT|POST) /.test(one) && !/\/api\/(own-reminders|prayer-points|daily-reminders|auth|me)\b/.test(one)), []);
+    assert.deepEqual(sent.filter((one) => /^(PUT|POST) /.test(one) && !/\/api\/((own-reminders|prayer-points|daily-reminders|auth|me)\b|weekly \{\}$)/.test(one)), []); // Home asks for the weekly message with nothing in it.
   });
 
   await step("a reminder for a dhikr that isn't on this device can still be removed", async () => {

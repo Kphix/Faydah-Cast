@@ -29,6 +29,7 @@ import { me, useApi } from "../state";
 import { BuyShow, Locked } from "../shop";
 import { tourComesFirst } from "../Tour";
 import { UpgradeInvite } from "../UpgradeInvite";
+import { Weekly } from "../Weekly";
 import { Cover, Empty, EpisodeCard, EpisodeRow, Icon, LastListened, Loading, PlayButton, Problem, useTitle } from "../ui";
 import { ReadWords } from "../words";
 import { ReadChapters } from "../chapters";
@@ -93,6 +94,7 @@ export function Home() {
       {who?.ready && <Moods />}
       {who && <MessageCard />}
       {who && <ComeBackCard />}
+      {who?.ready && !who.comeBack && !tourComesFirst() && <Weekly />}
       {who && !tourComesFirst() && <UpgradeInvite />}
       <Row title={say`You asked to be reminded`} episodes={due} />
       {next && <section><h2>{say`Next on your listening plan`}</h2><ul class="episodes"><ReminderRow reminder={next} /></ul></section>}

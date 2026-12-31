@@ -120,6 +120,12 @@ export const brand = {
     /** A locked space of stories for children, opened from the home page. While this is off, only the owner sees it, to try it before its turn. */
     kidsStories: false,
     feedback: true,
+    /** Finds a tool from someone's own words, in the Tools tab and behind the search button. Its words are in finding.ts. */
+    toolSearch: true,
+    /** Keeps the words people search for, never who searched, to learn what to build. Each listener can turn it off. */
+    searchLog: true,
+    /** One message a week on the home page: a check-in, a question, a thank you, or what changed. Its words are in weekly.ts. */
+    weekly: true,
     /** Lets listeners ask you questions privately, and get your reply in the app. */
     questions: true,
     /** Lets free listeners write reflections, up to the number above. Only those who could pay for more see this. */

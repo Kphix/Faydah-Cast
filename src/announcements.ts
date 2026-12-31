@@ -2,6 +2,8 @@ import { brand } from "../brand/brand";
 import type { Announcement, AnnouncementDraft, Reach } from "../shared/types";
 import type { Bindings } from "./env";
 import { IS_LIVE } from "./episodes";
+import { HOUR_FOR } from "./goodTime";
+import { nextReminder } from "../shared/deeds";
 import { matching } from "./people";
 import { type Notice, type Phone, push } from "./push";
 import { localMinutes } from "./util";
@@ -70,17 +72,22 @@ export async function listAnnouncements(env: Bindings): Promise<Announcement[]> 
 
 /** Works out who gets each notification that has come due, and when, letting people sleep. */
 async function start(env: Bindings, now: number): Promise<void> {
-  const { results } = await env.MAIN_DB.prepare("SELECT id, kind, audience, target_id FROM announcements WHERE status = 'scheduled' AND send_at <= ?")
-    .bind(now).all<Pick<Row, "id" | "kind" | "audience" | "target_id">>();
-  for (const { id, kind, audience, target_id } of results) {
+  const { results } = await env.MAIN_DB.prepare("SELECT id, kind, audience, target_id, at_good_time FROM announcements WHERE status = 'scheduled' AND send_at <= ?")
+    .bind(now).all<Pick<Row, "id" | "kind" | "audience" | "target_id"> & { at_good_time: number }>();
+  for (const { id, kind, audience, target_id, at_good_time } of results) {
     const { from, values } = await phonesFor(env, { kind, audience, targetId: target_id }, now);
-    const { results: zones } = await env.MAIN_DB.prepare(`SELECT DISTINCT p.time_zone ${from}`).bind(...values).all<{ time_zone: string }>();
-    const due = Object.fromEntries(zones.map(({ time_zone }) => [time_zone, wakingTime(now, time_zone)]));
+    // Phones that hear at the same moment share a key: their time zone and, when it waits for a good time, the hour.
+    const key = at_good_time ? `(p.time_zone || ' ' || (SELECT ${HOUR_FOR} FROM profiles f WHERE f.user_id = p.user_id))` : "p.time_zone";
+    const { results: keys } = await env.MAIN_DB.prepare(`SELECT DISTINCT ${key} AS key ${from}`).bind(...values).all<{ key: string }>();
+    const due = Object.fromEntries(keys.map(({ key }) => {
+      const [zone, hour] = key.split(" ") as [string, string | undefined];
+      return [key, hour === undefined ? wakingTime(now, zone) : nextReminder(now, { every: "week", days: [0, 1, 2, 3, 4, 5, 6] }, Number(hour) * 60, zone)!];
+    }));
     await env.MAIN_DB.batch([
       env.MAIN_DB.prepare(
         `INSERT OR IGNORE INTO announcement_deliveries (id, announcement_id, user_id, endpoint, due_at)
-         SELECT lower(hex(randomblob(16))), ?, p.user_id, p.endpoint, (SELECT value FROM json_each(?) WHERE key = p.time_zone)
-         ${from} AND EXISTS (SELECT 1 FROM json_each(?) WHERE key = p.time_zone) AND EXISTS (SELECT 1 FROM announcements WHERE id = ? AND status = 'scheduled')`,
+         SELECT lower(hex(randomblob(16))), ?, p.user_id, p.endpoint, (SELECT value FROM json_each(?) WHERE key = ${key})
+         ${from} AND EXISTS (SELECT 1 FROM json_each(?) WHERE key = ${key}) AND EXISTS (SELECT 1 FROM announcements WHERE id = ? AND status = 'scheduled')`,
       ).bind(id, JSON.stringify(due), ...values, JSON.stringify(due), id),
       env.MAIN_DB.prepare("UPDATE announcements SET status = 'sending' WHERE id = ? AND status = 'scheduled'").bind(id),
     ]);

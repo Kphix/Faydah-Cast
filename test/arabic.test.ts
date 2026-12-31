@@ -13,7 +13,9 @@ import { share } from "../brand/share";
 import { tools } from "../brand/tools";
 import { tour } from "../brand/tour";
 import { trivia } from "../brand/trivia";
+import { finding } from "../brand/finding";
 import { upgrade } from "../brand/upgrade";
+import { weekly } from "../brand/weekly";
 import * as wording from "../brand/wording";
 import { keysIn, textsIn } from "./wording";
 
@@ -24,7 +26,9 @@ const settings = {
   daily: { ...daily, reminders: daily.reminders.map(({ name }) => name) },
   moments: listenTimes.moments.map(({ name }) => name),
   tools: { ...tools, sections: tools.sections.map(({ name }) => name), pinned: [] },
-  encouragement, greetings, hello, specialDay, suggestions, share, moods, leaving: leaving.reasons, upgrade, tour, trivia, agreed,
+  encouragement, greetings, hello, specialDay, suggestions, share, moods, leaving: leaving.reasons, upgrade, tour, trivia, agreed, examples: finding.examples,
+  // What its notifications say is sent by the server, in English for now.
+  weekly: { rating: weekly.rating, thanks: weekly.thanks },
   brand: { invocations: brand.invocations, tiers: brand.tiers, kids: brand.kids.groups.map(({ name }) => name), welcome: brand.welcome },
 };
 const used = new Set([...Object.values(pages).flatMap((code) => keysIn(code)), ...textsIn(settings)]);

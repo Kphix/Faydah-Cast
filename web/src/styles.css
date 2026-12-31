@@ -728,3 +728,56 @@ main.kids { max-width: 560px; min-height: 100dvh; padding-bottom: calc(24px + en
 .bedtime .kids-stops [aria-pressed="true"] { background: #3a3622; color: #d3c79b; }
 .kids-moon { width: 120px; }
 @media (max-height: 700px) { .kids-moon { width: 72px; } .kids-play { width: 84px; height: 84px; } .kids-words { font-size: 1.25rem; } }
+
+/* Finding a tool by describing it, and the weekly message. */
+.eyebrow { font-size: 0.875rem; font-weight: 600; color: var(--accent); }
+.tool-search { margin: 12px 0 8px; }
+.tool-search label { margin: 0; }
+.found { margin: 12px 0; }
+.found h2 { display: flex; align-items: center; gap: 14px; margin: 4px 0 8px; font-size: 1.4rem; }
+.found h2 span:first-of-type:not(.star) { flex: 1; min-width: 0; }
+.found h2 svg { flex: none; color: var(--accent); }
+.found .place { margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--field); }
+.found .pinned { display: inline-flex; align-items: center; gap: 6px; min-height: 56px; font-weight: 600; }
+.found.list { padding: 14px 0 0; overflow: hidden; }
+.found.list h2 { margin: 0 16px 10px; font-size: 1.15rem; }
+.weekly { padding: 18px 16px; }
+.weekly h2 { margin: 0; font-size: 1.2rem; }
+.weekly h2.large { font-size: 1.6rem; }
+.weekly .badge { display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 16px; border-radius: 50%; background: var(--fill); color: var(--on-fill); }
+.weekly .prose { margin: 10px 0 14px; }
+.weekly .said { min-height: 1.5em; margin: 0; text-align: center; font-weight: 600; }
+.stars { display: flex; justify-content: space-between; max-width: 340px; margin: 12px auto 2px; }
+.stars button { display: grid; place-items: center; width: 56px; height: 56px; padding: 0; }
+.stars path { fill: none; stroke: var(--star); stroke-width: 1.5; stroke-linejoin: round; }
+.stars [data-on] path { fill: var(--fill); }
+.picks { display: grid; gap: 8px; margin: 14px 0 12px; }
+.picks button { min-height: 52px; padding: 8px 16px; border: 2px solid transparent; border-radius: 18px; background: var(--field); text-align: start; }
+.picks [aria-pressed="true"] { border-color: var(--accent); }
+.results { display: grid; gap: 14px; margin: 16px 0; }
+.results li { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; }
+.results .bar { grid-column: 1 / -1; height: 12px; margin: 0; border-radius: 6px; }
+.results .bar span { border-radius: 6px; background: var(--field-line); }
+.results [data-most] { font-weight: 600; }
+.results [data-most] .bar span { background: var(--fill); }
+.switches { padding: 14px 0 0; overflow: hidden; }
+.switches h2, .switches > .meta { margin: 0 16px 10px; }
+.switch { display: flex; align-items: center; gap: 14px; margin: 0; padding: 12px 16px; border-top: 1px solid var(--line); cursor: pointer; }
+.switch .name { display: block; }
+.switch input { appearance: none; flex: none; width: 60px; height: 34px; margin: 0; border-radius: 17px; background: var(--field-line); cursor: pointer; position: relative; }
+.switch input::after { content: ""; position: absolute; inset-block-start: 4px; inset-inline-start: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: inset-inline-start 0.16s; }
+.switch input:checked { background: #8a6f2c; }
+.switch input:checked::after { inset-inline-start: 30px; }
+.split-bar { display: flex; gap: 3px; height: 16px; margin: 14px 0 12px; }
+.split-bar span { flex-basis: 0; min-width: 4px; border-radius: 5px; }
+.split-bar [data-kind], .split-key [data-kind] { background: var(--fill); }
+:is(.split-bar, .split-key) [data-kind="unopened"] { background: light-dark(#5b8fb5, #c4e6ff); }
+:is(.split-bar, .split-key) [data-kind="missed"] { background: light-dark(#b0522d, #e58f6b); }
+.split-key li { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+.split-key [data-kind] { width: 12px; height: 12px; border-radius: 4px; }
+.split-ends { display: flex; justify-content: space-between; margin-top: 6px; }
+.wanted > li { display: flex; align-items: flex-start; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wanted p { margin: 4px 0 0; }
+.tally-number { flex: none; min-width: 34px; font: 700 1.5rem/1.1 var(--display); color: var(--accent); }
+.primary.small { min-height: 44px; padding: 0 18px; }
+.arrange .about .name { display: block; }

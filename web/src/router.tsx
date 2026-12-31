@@ -36,10 +36,10 @@ function parentOf(here: string): string | null {
     if (!second || (!third && ["stats", "members", "access"].includes(second))) return null;
     if (second === "transcript" || second === "draft") return `/admin/episode/${third}`;
     if (third) return ({ show: "/admin/shows", episode: "/admin/shows", post: "/admin/posts", episodes: "/admin" } as Record<string, string>)[second] ?? `/admin/${second}`;
-    return ({ tags: "/admin/members", segments: "/admin/members", groups: "/admin/access" } as Record<string, string>)[second] ?? "/admin";
+    return ({ polls: "/admin/searches", tags: "/admin/members", segments: "/admin/members", groups: "/admin/access" } as Record<string, string>)[second] ?? "/admin";
   }
   if (first === "daily" && second) return third ? `/daily/${second}` : "/daily";
-  if (["notifications", "messages", "feedback", "upgrade", "cancel", "arrange", "kids-stories"].includes(first!)) return "/account";
+  if (["notifications", "messages", "feedback", "upgrade", "cancel", "arrange", "kids-stories", "messages-from-us"].includes(first!)) return "/account";
   return ["", "invocations", "reflections", "library", "daily", "account", "welcome", "bought"].includes(first!) ? null : "/";
 }
 
