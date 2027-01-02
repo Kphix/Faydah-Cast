@@ -6,7 +6,7 @@ import { locale, say } from "./say";
 import { Icon } from "./ui";
 import { daily } from "./wording";
 
-export function untilDay({ name, day }: SpecialDay, today: number): string {
+export function untilDay({ name, day }: Pick<SpecialDay, "name" | "day">, today: number): string {
   const days = Math.round((day - today) / DAY);
   return days === 0 ? say`${name} is today` : days === 1 ? say`${name} is tomorrow` : say`${name} in ${days} days`;
 }

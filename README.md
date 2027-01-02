@@ -28,6 +28,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | The weekly message: how often, the hour, and the words it starts with. Its order and your own words are in Manage, under Staying in touch | `brand/weekly.ts` |
 | The tools themselves: tasbih phrases and targets, prayer time methods, daily reminders and their changing words | `brand/daily.ts` |
 | The days marked in the Islamic calendar, and the calculation it starts with | `hijri` in `brand/daily.ts` |
+| The words of the age quiz, and how many dates people can save | `age` in `brand/daily.ts`, and `savedDates` in `brand/brand.ts` |
 | Kids stories: the age groups, and the hours it opens at bedtime | `kids` in `brand/brand.ts` |
 | Whether listeners can see Kids stories, or only the owner | `kidsStories` in `brand/brand.ts` |
 | Which episodes are for children, their age group and questions | The episode's page in Manage |

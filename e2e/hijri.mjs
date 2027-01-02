@@ -98,6 +98,50 @@ try {
   await answer.getByText("1 Ramadan 1420 AH").waitFor();
   await looks( "convert-gregorian");
 
+  // Saving dates, up to ten, and seeing them again after reopening the app.
+  const saveAs = async (name) => {
+    await page.getByRole("button", { name: "Save this date" }).click();
+    await page.getByLabel("Whose date is it, or what is it for?").fill(name);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+  };
+  await page.getByLabel("Date", { exact: true }).fill("2018-01-09"); // 22 Rabi al-Thani 1439.
+  await saveAs("Amina's birthday");
+  await page.reload();
+  const yours = page.locator(".saved-date");
+  await yours.getByText("22 Rabi al-Thani 1439 AH").waitFor();
+  await yours.getByText("9 Islamic years so far").waitFor();
+
+  // The age quiz.
+  await page.getByRole("button", { name: /How old are you in the Islamic calendar/ }).click();
+  const quiz = page.getByRole("dialog", { name: "How old are you in the Islamic calendar?" });
+  await quiz.getByLabel("Your date of birth").fill("1986-12-27");
+  await quiz.getByLabel("How old do you think you are in Islamic years?").fill("40");
+  await looks("age-quiz");
+  await quiz.getByRole("button", { name: "Show my age" }).click();
+  await page.locator(".confetti i").first().waitFor({ state: "attached" });
+  await page.waitForTimeout(1300);
+  await page.screenshot({ path: `${shots}age-confetti.png` });
+  await quiz.getByText("You said 40.").waitFor();
+  assert.match(await quiz.locator(".age").textContent(), /^41 in the Islamic calendar$/);
+  await quiz.getByText("You are about 15 months ahead.").waitFor();
+  await page.locator(".confetti").waitFor({ state: "detached" });
+  await looks("age-answer");
+  await quiz.getByRole("button", { name: "Save my birthday" }).click();
+  await quiz.getByText("Saved in your dates").waitFor();
+  await quiz.getByRole("button", { name: "Close" }).click();
+  await page.getByText("2 of 10 saved.").waitFor();
+  await looks("saved-dates");
+  for (let i = 3; i <= 10; i++) await saveAs(`Date ${i}`);
+  await page.getByText("You have saved 10 dates").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Save this date" }).count(), 0);
+  for (let i = 3; i <= 10; i++) {
+    await page.getByRole("button", { name: `Delete: Date ${i}`, exact: true }).click();
+    await page.getByRole("button", { name: "Delete for good" }).click();
+  }
+  await page.getByText("2 of 10 saved.").waitFor();
+  await page.goto(`${server.url}/daily/hijri`);
+  await page.getByText(/^My birthday in \d+ days$/).waitFor();
+
   // The same pages in Arabic, right to left.
   await page.evaluate(() => localStorage.setItem("language", "ar"));
   await page.goto(`${server.url}/daily/hijri`);
@@ -106,6 +150,13 @@ try {
   await page.goto(`${server.url}/daily/convert`);
   await page.getByRole("status").getByText("ديسمبر").waitFor();
   await looks("convert-arabic");
+  await page.getByRole("button", { name: /كم عمرك بالتقويم الهجري/ }).click();
+  await page.getByLabel("تاريخ ميلادك").fill("1986-12-27");
+  await page.getByLabel("كم تظن عمرك بالسنوات الهجرية؟").fill("41");
+  await page.getByRole("button", { name: "أظهر الإجابة" }).click();
+  await page.getByText("أصبت!").waitFor();
+  await page.locator(".confetti").waitFor({ state: "detached" });
+  await looks("age-arabic");
   await page.goto(server.url);
   await page.getByRole("button", { name: /18 رجب|17 رجب/ }).click();
   await page.getByText("أول أيام رمضان بعد 44 يومًا").waitFor();
