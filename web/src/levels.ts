@@ -24,6 +24,7 @@ export function opensAt(tier: string): string[] {
     [brand.adhkar.tier, features.adhkar, say`Your own adhkar, typed or in your voice`],
     [brand.prayerPoints.tier, features.prayerPoints, say`Prayer points with reminders`],
     [brand.deeds.tier, features.deeds, say`Good deeds with reminders, ticked off as you go`],
+    [brand.live.tier, features.liveClasses, say`Live classes, where you can type your questions`],
   ];
   return points.filter(([at, isOn]) => isOn && at === tier).map(([, , point]) => point);
 }

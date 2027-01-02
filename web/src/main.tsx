@@ -78,6 +78,8 @@ import { arrived, refreshAlerts, startAlerts } from "./alerts";
 import { startLook } from "./look";
 import { LookPage } from "./LookPanel";
 import { PlayerBar } from "./PlayerBar";
+import { LiveBar, LivePage } from "./pages/live";
+import { AdminClassPage, AdminLivePage } from "./admin/live";
 import { ArrangePage } from "./pages/arrange";
 import { KidsSettingsPage } from "./pages/kidsSettings";
 import { Tour, TourPage } from "./Tour";
@@ -114,6 +116,9 @@ const PAGES: PageEntry[] = [
   ...(brand.features.fastingTracker ? [[/^\/daily\/fasting$/, "listener", () => <FastingPage />]] satisfies PageEntry[] : []),
   ...(brand.features.deeds ? [[/^\/daily\/deeds$/, "listener", () => <DeedsPage />]] satisfies PageEntry[] : []),
   ...(brand.features.hijri ? [[/^\/daily\/hijri$/, "anyone", () => <HijriPage />], [/^\/daily\/convert$/, "anyone", () => <ConvertPage />]] satisfies PageEntry[] : []),
+  [/^\/live$/, "listener", () => <LivePage />],
+  [/^\/admin\/live$/, "owner", () => <AdminLivePage />],
+  [/^\/admin\/live\/([\w-]+)$/, "owner", (id) => <AdminClassPage key={id} id={id} />],
   [/^\/search$/, "anyone", () => <SearchPage />],
   [/^\/look$/, "anyone", () => <LookPage />],
   [/^\/privacy$/, "anyone", () => <Privacy />],
@@ -219,6 +224,7 @@ function App() {
       </nav>
       <main><Page /></main>
       <PlayerBar />
+      <LiveBar />
       <FloatingGoal />
       <AlertCard />
       <Cheer />

@@ -6,6 +6,7 @@ import { MarkButton } from "./library";
 import { BACK_SECONDS, FORWARD_SECONDS, player, seek, setSpeed, skip, SPEEDS, stop, toggle } from "./player";
 import { PlayerReflections } from "./reflections";
 import { RepeatPanel } from "./RepeatPanel";
+import { isLiveOn } from "./live";
 import { Link } from "./router";
 import { Moon } from "./Moon";
 import { TimeButton } from "./reminders";
@@ -28,7 +29,7 @@ export function PlayerBar() {
   const chapters = useChapters(isOpen ? episode : null);
 
   useEffect(() => {
-    document.body.classList.toggle("has-player", episode !== null);
+    document.body.classList.toggle("has-player", episode !== null || isLiveOn());
     if (!episode) sheet.current?.close();
   }, [episode]);
   // Members' episodes have the desert behind them, while the player is open.

@@ -18,6 +18,7 @@ import { HomeTabs } from "../HomeTabs";
 import { AskLink, MessageCard } from "./messages";
 import { HomeCard } from "./notifications";
 import { OwnTags } from "../ownTags";
+import { LiveCard } from "./live";
 import { Search } from "./search";
 import { play, refreshProgress, wanted } from "../player";
 import { isDue, ReminderRow, TimeButton } from "../reminders";
@@ -91,6 +92,7 @@ export function Home() {
         </section>
       )}
       {who && brand.features.greetings && <Greeting name={who.name} />}
+      <LiveCard />
       {who?.ready && <Moods />}
       {who && <MessageCard />}
       {who && <ComeBackCard />}

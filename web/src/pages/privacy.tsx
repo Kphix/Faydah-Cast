@@ -40,6 +40,7 @@ export function Privacy() {
         {features.trivia && <li><strong>When you play trivia,</strong> your answers and scores, the names you play under, and how many free games you've used. Everyone in a challenge sees each other's names and scores there. Your name shows on the community board only if you put it there.</li>}
         {features.prayerAlerts && features.prayerTimes && <li><strong>If you turn on adhan alerts,</strong> your place to about 10 km, your time zone, how your times are worked out, and the sound you chose for each prayer.</li>}
         {features.kidsStories && <li><strong>If you use Kids stories,</strong> your parent code, scrambled so we can't read it. We never ask for a child's name or age. We count how often a story is played, not who played it, and where each one was left stays on your device.</li>}
+        {features.liveClasses && <li><strong>What you type in a live class,</strong> with your name. Only you and the publisher can read it. Cloudflare's AI groups similar messages for the publisher, without your name. We count how many people are listening, and don't keep who. Messages from a class are deleted after 90 days.</li>}
         <li><strong>Questions you send us, and our replies.</strong> Only you and the publisher can read them.</li>
         <li><strong>Voice messages the publisher sends you.</strong> When one goes to several people, the publisher sees how many played it.</li>
         <li><strong>Feedback you send us,</strong> with your email address so we can reply.</li>

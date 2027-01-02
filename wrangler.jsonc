@@ -18,6 +18,9 @@
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "faydah-cast-media" }],
   "ai": { "binding": "AI" },
+  // Each live class has a room of its own, which passes the owner's voice to everyone listening.
+  "durable_objects": { "bindings": [{ "name": "LIVE_ROOMS", "class_name": "LiveRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveRoom"] }],
   "triggers": { "crons": ["10 8 * * *", "* * * * *"] },
   "vars": {
     "BASE_URL": "http://localhost:8787",

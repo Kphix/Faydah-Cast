@@ -8,7 +8,7 @@ export type Part = "audio" | "listening" | "people" | "messages" | "access" | "m
 type IconName = Parameters<typeof Icon>[0]["name"];
 
 const PARTS: [RegExp, Part][] = [
-  [/^\/admin\/(stats|searches|polls)/, "listening"], [/^\/admin\/(members|tags|segments)/, "people"], [/^\/admin\/(messages|voice|notifications|feedback|touch)/, "messages"],
+  [/^\/admin\/(stats|searches|polls)/, "listening"], [/^\/admin\/(members|tags|segments)/, "people"], [/^\/admin\/(messages|voice|notifications|feedback|touch|live)/, "messages"],
   [/^\/admin\/(access|groups)/, "access"], [/^\/admin\/payments/, "money"],
 ];
 const partOf = (here: string): Part => PARTS.find(([address]) => address.test(here))?.[1] ?? "audio";
@@ -35,7 +35,7 @@ export function Manage({ here, children }: { here: string; children: ComponentCh
 
 const SHORTCUTS: [string, string, Part, IconName][] = [
   ["/admin/shows", "Shows and episodes", "audio", "library"], ["/admin/topics", "Topics", "audio", "bookmark"], ["/admin/posts", "Share something", "audio", "share"], ...(brand.features.trivia ? [["/admin/trivia", "Trivia", "audio", "quiz"]] satisfies [string, string, Part, IconName][] : []),
-  ["/admin/messages", "Messages", "messages", "message"], ["/admin/voice", "Voice messages", "messages", "mic"], ["/admin/notifications", "Send a notification", "messages", "bell"],
+  ["/admin/live", "Live classes", "messages", "mic"], ["/admin/messages", "Messages", "messages", "message"], ["/admin/voice", "Voice messages", "messages", "mic"], ["/admin/notifications", "Send a notification", "messages", "bell"],
   ["/admin/feedback", "Read feedback", "messages", "heart"], ...(brand.features.weekly ? [["/admin/touch", "Staying in touch", "messages", "calendar"]] satisfies [string, string, Part, IconName][] : []), ["/admin/tags", "Tags", "people", "tag"], ["/admin/segments", "Segments", "people", "sliders"],
   ["/admin/access/new", "Give access", "access", "lock"], ["/admin/payments", "Payments", "money", "card"], ["/admin/stats", "See all stats", "listening", "chart"], ["/admin/searches", "What people look for", "listening", "search"], ...(brand.features.weekly ? [["/admin/polls", "Ask people", "listening", "quiz"]] satisfies [string, string, Part, IconName][] : []),
 ];
