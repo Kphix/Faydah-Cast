@@ -6,6 +6,7 @@ import type { Me, PrayerCalendar } from "../../shared/types";
 import { hasAlerts } from "./alerts";
 import { DailyBell } from "./DailyReminders";
 import { clockTime } from "./format";
+import { levelOpen } from "./levels";
 import { OwnBell } from "./ownReminders";
 import { hasCalendar } from "./pages/calendar";
 import { DeedsBell, isForToday, myDeeds } from "./pages/deeds";
@@ -76,7 +77,7 @@ const TOOLS: Record<ToolId, Tool> = {
   convert: { name: daily.convert.name, to: "/daily/convert", icon: <Icon name="convert" size={26} />, isOn: hijri },
   trivia: { name: triviaWords.name, to: "/daily/trivia", icon: <Icon name="quiz" size={26} />, isOn: trivia, tier: brand.trivia.tier, takesCodes: true },
 };
-const opensFor = ({ tier, opensFor }: Tool, who: Me | null | undefined) => !tier || (!!who && (opensFor?.(who) ?? who.paying));
+const opensFor = ({ tier, opensFor }: Tool, who: Me | null | undefined) => !tier || (!!who && (opensFor?.(who) ?? levelOpen(who, tier)));
 export const hasTools = brand.features.dailyReminders || Object.values(TOOLS).some(({ isOn }) => isOn);
 
 export interface ShownTool extends Tool { id: ToolId; isLocked: boolean }

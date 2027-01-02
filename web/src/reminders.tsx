@@ -7,6 +7,7 @@ import { toMinute, toTime } from "./ReminderParts";
 import { clockTime, dayAndTime, fieldTime } from "./format";
 import { library, refreshLibrary } from "./library";
 import { allowNotifications, needsInstalling, prepareNotifications } from "./notify";
+import { levelOpen } from "./levels";
 import { goSignIn, Link } from "./router";
 import { locale, say } from "./say";
 import { me, Store } from "./state";
@@ -153,7 +154,7 @@ function Choose({ episode, close }: { episode: Episode; close: () => void }) {
       <div class="actions"><button class="primary" onClick={close}>{say`Done`}</button></div>
     </>
   );
-  const isLocked = listenTimes.tier !== "free" && !who?.paying;
+  const isLocked = listenTimes.tier !== "free" && !levelOpen(who, listenTimes.tier);
   const chip = (label: string, isOn: boolean, onClick: () => void) => <button key={label} type="button" class="chip" aria-pressed={isOn} onClick={onClick}>{label}</button>;
   return (
     <>

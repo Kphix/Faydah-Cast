@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "preact/hooks";
+import { levelTag } from "./levels";
 import { minuteText } from "./ReminderParts";
 import { go } from "./router";
 import { say } from "./say";
@@ -15,7 +16,7 @@ export function PreviewSheet({ tool, onClose }: { tool: ShownTool; onClose: () =
   const { preview, line } = words.about[tool.id];
   return (
     <dialog class="sheet preview" ref={sheet} aria-label={tool.name} onClose={onClose}>
-      <p class="for-members"><Icon name="star" size={20} />{say`For members`}</p>
+      <p class="for-members"><Icon name="star" size={20} />{levelTag(tool.tier)}</p>
       <h2>{tool.name}</h2>
       <p>{preview?.about ?? line}</p>
       {preview && (

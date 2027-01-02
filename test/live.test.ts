@@ -37,9 +37,9 @@ const post = (path: string, cookie?: string, body: unknown = {}, method = "POST"
 const read = async <T>(path: string, cookie: string) => (await call(`/api${path}`, { cookie })).json<T>();
 const start = async (owner: string, body = {}) => (await (await post("/admin/live", owner, { title: "Patience", ...body })).json<{ id: string }>()).id;
 const look = (id: string, owner: string) => read<LiveClass>(`/admin/live/${id}`, owner);
-async function member(email: string) {
+async function member(email: string, at = level.tier) {
   await env.MAIN_DB.batch([
-    env.MAIN_DB.prepare("INSERT INTO grants (id, tier, created_at) VALUES (?, ?, 0)").bind(email, level.tier),
+    env.MAIN_DB.prepare("INSERT INTO grants (id, tier, created_at) VALUES (?, ?, 0)").bind(email, at),
     env.MAIN_DB.prepare("INSERT INTO grant_people (grant_id, email) VALUES (?, ?)").bind(email, email),
   ]);
   return signIn(email);
@@ -103,6 +103,12 @@ test("only the right level can join, and only the owner can give or read a class
   expect((await read<Me>("/me", free)).live).toMatchObject({ open: false });
   expect((await call(`/api/live/${id}/sound`, { cookie: free })).status).toBe(402);
   expect((await type(id, free, "Hello")).status).toBe(402);
+  // Members pay for the level below.
+  expect(tier).toBe("premium");
+  const below = await member("below@example.com", "member");
+  expect((await read<Me>("/me", below)).live).toMatchObject({ open: false });
+  for (const path of ["sound", "line"]) expect((await call(`/api/live/${id}/${path}`, { cookie: below, headers: { upgrade: "websocket", origin: ORIGIN } })).status).toBe(402);
+  expect((await type(id, below, "Hello")).status).toBe(402);
   expect((await read<LivePageData>("/live", free)).mine).toEqual([]);
   expect((await call(`/api/live/${id}/sound`)).status).toBe(401);
   for (const [method, path] of [["GET", ""], ["POST", ""], ["GET", `/${id}`], ["GET", `/${id}/line`], ["POST", `/${id}/end`], ["POST", `/${id}/sort`], ["POST", `/${id}/mark`], ["DELETE", `/${id}`]] as const) {

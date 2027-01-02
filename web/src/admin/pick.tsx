@@ -1,10 +1,12 @@
 import { useState } from "preact/hooks";
+import { brand } from "../../../brand/brand";
 import type { EpisodeChoice, EpisodeGroup, PeopleFilter, Person, Segment, Tag, Topic } from "../../../shared/types";
 import { useApi } from "../state";
 import { Loading, Problem } from "../ui";
 
 export const ANYONE: PeopleFilter = { find: "", level: "", activity: "", paying: "", tagId: "", topicId: "", segmentId: "" };
-export const LEVELS = { "": "Any level", members: "Members", free: "Free" } as const;
+/** Anyone with a level, then each level above the first. */
+export const LEVELS: Record<string, string> = { "": "Any level", members: "Members", ...Object.fromEntries(brand.tiers.slice(1).map(({ id, name }) => [id, name])), free: "Free" };
 export const ACTIVITY = { "": "Any listening", active: "Listened in the last 30 days", quiet: "Not in the last 30 days", never: "Never listened" } as const;
 export const PAYING = { "": "Paying or not", any: "Paying", subscription: "Subscription", once: "One-time purchase", trial: "On a free trial", past: "Paid before, not now", never: "Never paid" } as const;
 const SHOWN = 50;

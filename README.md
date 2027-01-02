@@ -62,7 +62,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | The words listeners agree to | `brand/wording.ts` |
 | Web address, email sender, daily code limit | `vars` in `wrangler.jsonc` |
 | Owner's email, sign-in secret, email key, notification key | Secrets, listed in `.dev.vars.example` |
-| Levels of paid access | `tiers` in `brand/brand.ts` |
+| Levels of paid access | `tiers` in `brand/brand.ts`. What each one opens, as listed on the Membership page, is in `web/src/levels.ts`. A level is on sale once it has a price in Manage |
 | Who has access without paying | Private access, on the Manage page |
 | Shows, episodes and publish dates | The Manage page in the app |
 

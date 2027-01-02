@@ -74,7 +74,7 @@ export const account = new Hono<AppEnv>()
     const me: Me = {
       email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready, name: listener.name,
       emailConsent: choice.email, targetingConsent: choice.targeting, episodesConsent: choice.episodes, newsConsent: choice.news, offersConsent: choice.offers,
-      paying: isPaying(listener), access: listener.access, membership, comeBack, kids, live, canBuy: listener.canBuy, trackers: reaches(listener, brand.trackers.tier), font: isPaying(listener) ? listener.font : null,
+      paying: isPaying(listener), levels: brand.tiers.filter(({ id }) => reaches(listener, id)).map(({ id }) => id), access: listener.access, membership, comeBack, kids, live, canBuy: listener.canBuy, trackers: reaches(listener, brand.trackers.tier), font: isPaying(listener) ? listener.font : null,
       home: homeLayout(settings?.home_layout ? JSON.parse(settings.home_layout) : null), tour: settings != null && settings.tour_from !== null && settings.tour_from <= Date.now(), updates, muted: settings?.muted === 1, switches: { checkIns: settings?.check_ins === 1, searches: settings?.keep_searches === 1, goodTime: settings != null && settings.good_time_since !== null }, goals: goals.results, hasReply: reply?.unread === 1, waiting: news ? news.joinedCount + news.questions : 0,
     };
     return c.json(me);

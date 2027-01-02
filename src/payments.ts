@@ -1,6 +1,6 @@
 import { brand } from "../brand/brand";
-import type { MyMembership, Offer, Offers } from "../shared/types";
-import { isPaying, isOpen } from "./access";
+import type { MovePrice, MyMembership, Offer, Offers } from "../shared/types";
+import { isOpen, isPaying, levelNow, levelOf } from "./access";
 import type { Bindings, Listener } from "./env";
 import { EPISODE_TABLES, FOR_MEMBERS, IS_LIVE, isFreeNow } from "./episodes";
 import { isLiveKey, type Params, stripe, StripeError, VERSION } from "./stripe";
@@ -36,25 +36,43 @@ export async function readSetup(db: D1Database): Promise<Setup | null> {
 
 // ---- What is for sale
 
-/** The prices this listener can pay now. Without an episode or a show, only membership. */
+/** The membership Stripe is running for someone, whether or not it opens anything just now. */
+const runningOf = (env: Bindings, userId: string) =>
+  env.MAIN_DB.prepare(
+    `SELECT s.id, s.status, s.ends_at, p.period, EXISTS (SELECT 1 FROM paid_tiers t WHERE t.subscription_id = s.id) AS open FROM subscriptions s JOIN prices p ON p.id = s.price_id
+     WHERE s.user_id = ? AND s.status IN (SELECT value FROM json_each(?)) ORDER BY s.created_at DESC LIMIT 1`,
+  ).bind(userId, JSON.stringify(RUNNING)).first<{ id: string; status: string; ends_at: number | null; period: Offer["period"]; open: number }>();
+
+/**
+ * The prices this listener can pay now. Without an episode or a show, every level above the one they have.
+ * Someone who already pays for a level can move up if it is paid as often, and if theirs isn't cancelled, late or refunded.
+ */
 export async function offersFor(env: Bindings, listener: Listener, { episode, show }: { episode?: string; show?: string }): Promise<Offers> {
   const now = Date.now();
   const live = episode ? await env.MAIN_DB.prepare(`SELECT e.show_id, e.is_free, e.paid_from FROM ${EPISODE_TABLES} WHERE ${IS_LIVE} AND e.id = ?`).bind(now, episode).first<{ show_id: string; is_free: number; paid_from: number | null }>() : null;
   if (episode && !live) fail(404, "That episode isn't here.");
   const showId = live?.show_id ?? show ?? "";
   const open = episode ? await isOpen(env, listener, { id: episode, isFree: isFreeNow(live!) })
-    : show ? isPaying(listener) || (await owns(env, listener.id, show)) : isPaying(listener);
+    : show ? isPaying(listener) || (await owns(env, listener.id, show)) : levelNow(listener) >= brand.tiers.length;
   if (open || !listener.canBuy) return { open, offers: [] };
   const { results } = await env.MAIN_DB.prepare(
     `${PRICE} WHERE p.ended_at IS NULL AND (p.kind = 'tier' OR (p.kind = 'episode' AND p.target_id = ?1)
        OR (p.kind = 'show' AND p.target_id = ?2 AND EXISTS (SELECT 1 FROM ${EPISODE_TABLES} WHERE e.show_id = ?2 AND ${FOR_MEMBERS.replace("?", "?3")} AND ${IS_LIVE.replace("?", "?3")})))
      ORDER BY p.kind = 'tier', p.kind = 'show', p.amount`,
   ).bind(episode ?? "", showId, now).all<Price>();
+  const running = await runningOf(env, listener.id);
+  const canMove = running !== null && running.open === 1 && running.ends_at === null && running.status !== "past_due";
+  const level = levelNow(listener);
+  const levels = results.filter((price) => price.kind === "tier" && levelOf(price.target_id) > level && (!running || (canMove && price.period === running.period)))
+    .sort((a, b) => levelOf(a.target_id) - levelOf(b.target_id));
+  // Any level opens every episode, so a locked one names only the lowest.
+  const offered = [...results.filter(({ kind }) => kind !== "tier"), ...(episode || show ? levels.filter(({ target_id }) => target_id === levels[0]!.target_id) : levels)];
   const hadTrial = await env.MAIN_DB.prepare("SELECT 1 FROM subscriptions WHERE user_id = ?").bind(listener.id).first();
   return {
     open,
-    offers: results.map(named).filter(({ title }) => title).map((price) => ({
+    offers: offered.map(named).filter(({ title }) => title).map((price) => ({
       priceId: price.id, kind: price.kind, period: price.period, title: price.title, amount: price.amount, currency: price.currency, trialDays: hadTrial ? 0 : price.trial_days,
+      ...(price.kind === "tier" && { tier: price.target_id, isMove: running !== null }),
     })),
   };
 }
@@ -80,7 +98,7 @@ export async function startCheckout(env: Bindings, listener: Listener, priceId: 
   const price = named(found);
   const { open, offers } = await offersFor(env, listener, price.kind === "tier" ? {} : { [price.kind]: price.target_id });
   if (open) fail(409, "This is already open to you.");
-  if (price.kind === "tier" && (await env.MAIN_DB.prepare("SELECT 1 FROM subscriptions WHERE user_id = ? AND status IN (SELECT value FROM json_each(?))").bind(listener.id, JSON.stringify(RUNNING)).first())) {
+  if (price.kind === "tier" && (await runningOf(env, listener.id))) {
     fail(409, "You already have a membership. You can manage it on your You page.");
   }
   const offer = offers.find((one) => one.priceId === priceId) ?? fail(409, "That price has changed. Reload the page and try again.");
@@ -105,6 +123,55 @@ export async function startCheckout(env: Bindings, listener: Listener, priceId: 
     await env.MAIN_DB.prepare("DELETE FROM payers WHERE customer_id = ?").bind(customer).run();
     return (await session(await customerFor(env, listener))).url;
   }
+}
+
+// ---- Moving up a level
+
+/** An amount shown longer ago than this is worked out again. */
+const MOVE_FRESH_MS = 3600_000;
+
+async function moving(env: Bindings, listener: Listener, priceId: string) {
+  const offer = (await offersFor(env, listener, {})).offers.find((one) => one.priceId === priceId && one.isMove) ?? fail(409, "That price has changed. Reload the page and try again.");
+  const running = (await runningOf(env, listener.id))!;
+  return { offer, id: running.id, isTrial: running.status === "trialing", now: await stripe<Subscription>(env, "GET", `subscriptions/${running.id}`) };
+}
+
+/** What moving up would charge today. Nothing changes yet. */
+export async function movePrice(env: Bindings, listener: Listener, priceId: string): Promise<MovePrice> {
+  const { offer, id, isTrial, now } = await moving(env, listener, priceId);
+  const at = Math.floor(Date.now() / 1000);
+  if (isTrial) return { amount: 0, currency: offer.currency, at: at * 1000 };
+  const item = now.items.data[0]!;
+  const preview = await stripe<{ lines: { data: { amount: number; parent: { subscription_item_details?: { proration: boolean } | null; invoice_item_details?: { proration: boolean } | null } | null }[] } }>(env, "POST", "invoices/create_preview", {
+    subscription: id,
+    subscription_details: {
+      items: [{ id: item.id, price_data: { currency: offer.currency, unit_amount: offer.amount, product: item.price.product, recurring: { interval: offer.period } } }],
+      proration_behavior: "always_invoice", proration_date: at,
+    },
+  });
+  // The preview can also hold the next ordinary payment, which isn't charged today.
+  const today = preview.lines.data.filter(({ parent }) => parent?.subscription_item_details?.proration || parent?.invoice_item_details?.proration);
+  return { amount: Math.max(0, today.reduce((sum, { amount }) => sum + amount, 0)), currency: offer.currency, at: at * 1000 };
+}
+
+/** Moves someone up at the amount they were shown. If the payment fails, Stripe changes nothing, and neither does this. */
+export async function moveUp(env: Bindings, listener: Listener, priceId: string, at: number): Promise<void> {
+  if (at > Date.now() || at < Date.now() - MOVE_FRESH_MS) fail(409, "That price has changed. Reload the page and try again.");
+  const { offer, id, isTrial, now } = await moving(env, listener, priceId);
+  const price = await stripe<{ id: string }>(env, "POST", "prices", {
+    currency: offer.currency, unit_amount: offer.amount, recurring: { interval: offer.period }, product_data: { name: `${brand.name} ${offer.title}` },
+  });
+  const moved = await stripe<Subscription>(env, "POST", `subscriptions/${id}`, {
+    items: [{ id: now.items.data[0]!.id, price: price.id }], metadata: { price_id: priceId, user_id: listener.id },
+    proration_behavior: "always_invoice", proration_date: isTrial ? undefined : Math.floor(at / 1000), payment_behavior: "error_if_incomplete",
+  }).catch((error) => {
+    if (!(error instanceof StripeError && error.status === 402)) throw error;
+    console.error(error);
+    fail(402, "Your card wasn't accepted, so nothing was charged and your membership is as it was. Check your card on your You page, or send us a message.");
+  });
+  // The level first. Stripe reports the payment too, so it is recorded even if looking at it now fails.
+  await syncSubscription(env, id);
+  if (moved.latest_invoice) await syncInvoice(env, moved.latest_invoice).catch((error) => console.error("Payment not recorded yet:", error));
 }
 
 /** Stripe's own page for changing a card and seeing receipts. It can cancel there too. */
@@ -132,7 +199,7 @@ interface Session { id: string; mode: string; payment_status: string; client_ref
 interface Subscription {
   id: string; status: string; metadata: Record<string, string>; created: number; trial_end: number | null; cancel_at: number | null; cancel_at_period_end: boolean;
   canceled_at: number | null; cancellation_details: { reason: string | null } | null;
-  latest_invoice: string | null; items: { data: { current_period_end: number }[] };
+  latest_invoice: string | null; items: { data: { id: string; current_period_end: number; price: { product: string } }[] };
 }
 interface Invoice {
   id: string; status: string; amount_paid: number; currency: string;
@@ -198,7 +265,7 @@ export async function syncSubscription(env: Bindings, id: string): Promise<void>
   await env.MAIN_DB.prepare(
     `INSERT INTO subscriptions (id, user_id, price_id, status, trial_ends_at, period_ends_at, ends_at, latest_invoice, created_at, cancelled_at)
      VALUES (?1, (SELECT "id" FROM "user" WHERE "id" = ?2), ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
-     ON CONFLICT (id) DO UPDATE SET status = ?4, trial_ends_at = ?5, period_ends_at = ?6, ends_at = ?7, latest_invoice = ?8, cancelled_at = ?10,
+     ON CONFLICT (id) DO UPDATE SET price_id = ?3, status = ?4, trial_ends_at = ?5, period_ends_at = ?6, ends_at = ?7, latest_invoice = ?8, cancelled_at = ?10,
        come_back_told_at = iif(cancelled_at IS ?10, come_back_told_at, NULL), come_back_answered_at = iif(cancelled_at IS ?10, come_back_answered_at, NULL)`,
   ).bind(id, user_id!, price_id!, now.status, at(now.trial_end), periodEnd, at(now.cancel_at) ?? (now.cancel_at_period_end ? periodEnd : null), now.latest_invoice, now.created * 1000,
     // Only when someone chose it. One that ended because a card kept failing wasn't cancelled by anyone.

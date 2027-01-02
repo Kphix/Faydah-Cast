@@ -14,7 +14,9 @@ const PER_PAGE = 50;
 
 function level({ access: given, paid }: Member): string {
   const nameOf = (id: string) => brand.tiers.find((tier) => tier.id === id)?.name;
-  if (paid) return `${nameOf(paid.tier)}, ${paid.isTrial ? "on a free trial" : `paying by the ${paid.period}`}`;
+  // Someone can pay for one level and be given a higher one.
+  const rank = (id: string) => brand.tiers.findIndex((tier) => tier.id === id);
+  if (paid && !(given && rank(given.tier) > rank(paid.tier))) return `${nameOf(paid.tier)}, ${paid.isTrial ? "on a free trial" : `paying by the ${paid.period}`}`;
   if (!given) return "Free";
   const name = nameOf(given.tier);
   return `${name}, given by you${given.expiresAt === null ? "" : ` until ${date(given.expiresAt)}`}`;

@@ -260,6 +260,115 @@ describe("membership", () => {
   });
 });
 
+describe("moving up a level", () => {
+  const [lower, upper] = [brand.tiers[0]!.id, brand.tiers[1]!.id];
+  const NOON = Date.UTC(2027, 0, 20, 12);
+  /** Someone who pays for the lower level, halfway through their month. */
+  const halfway = async (trialDays = 0) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOON });
+    const ada = await signIn("ada@example.com");
+    await price("tier", lower, 1000, "month", trialDays);
+    await price("tier", upper, 3000, "month");
+    await price("tier", upper, 30_000, "year");
+    const { subscription } = await buy(ada);
+    vi.setSystemTime(NOON + (trialDays ? 1 : 15) * DAY);
+    return { ada, subscription: subscription as string };
+  };
+  const offered = async (cookie: string, where = "") => (await read(`/offers${where}`, cookie)).offers.map(({ tier, period, isMove }: { tier: string; period: string; isMove: boolean }) => [tier, period, isMove]);
+  const quote = async (cookie: string) => {
+    const { offers: [offer] } = await read("/offers", cookie);
+    const reply = await send("/membership/move/price", "POST", cookie, { priceId: offer.priceId });
+    return { priceId: offer.priceId, ...(await reply.json<{ amount: number; at: number }>()) };
+  };
+
+  it("sells each level, and names only the lowest on a locked episode", async () => {
+    const [id, ada] = [await addEpisode({ isFree: false }), await signIn("ada@example.com")];
+    await price("tier", lower, 1000, "month");
+    expect(await offered(ada)).toEqual([[lower, "month", false]]); // A level without a price isn't offered.
+    await price("tier", upper, 900, "month");
+    expect(await offered(ada)).toEqual([[lower, "month", false], [upper, "month", false]]);
+    expect(await offered(ada, `?episode=${id}`)).toEqual([[lower, "month", false]]);
+    await buy(ada, "", 1);
+    expect(await listen(ada, id)).toBe(200);
+    expect(await read("/me", ada)).toMatchObject({ paying: true, levels: [lower, upper], membership: { tier: upper } });
+    expect(await read("/offers", ada)).toEqual({ open: true, offers: [] });
+  });
+
+  it("charges the difference it showed, and opens the level at once", async () => {
+    const { ada, subscription } = await halfway();
+    expect(await read("/me", ada)).toMatchObject({ levels: [lower] });
+    expect(await offered(ada)).toEqual([[upper, "month", true]]); // Theirs is monthly.
+    const today = await quote(ada);
+    expect(today.amount).toBe(1000);
+    expect(await read("/me", ada)).toMatchObject({ levels: [lower] });
+    vi.setSystemTime(NOON + 15 * DAY + 20 * 60_000);
+    expect((await send("/membership/move", "POST", ada, today)).status).toBe(200);
+    expect(await read("/me", ada)).toMatchObject({ levels: [lower, upper], membership: { tier: upper, amount: 3000, endsAt: null } });
+    expect(shop.subscriptions.size).toBe(1);
+    expect((await read("/admin/payments", owner)).sales).toMatchObject([{ amount: 1000, title: "Premium" }, { amount: 1000, title: "Member" }]);
+    expect((await read("/admin/members?level=" + upper, owner)).members).toMatchObject([{ email: "ada@example.com", paid: { tier: upper } }]);
+    // Again, or Stripe's own message late, changes nothing.
+    expect((await send("/membership/move", "POST", ada, today)).status).toBe(409);
+    await tell("customer.subscription.updated", { id: subscription });
+    expect((await read("/me", ada)).membership.tier).toBe(upper);
+    await tell("invoice.paid", { id: shop.bill(subscription, 3000).id });
+    expect((await read("/admin/payments", owner)).sales).toHaveLength(3);
+  });
+
+  it("changes nothing when the card is refused, Stripe is down, or the amount is old", async () => {
+    const { ada } = await halfway();
+    const today = await quote(ada);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    shop.refusesCards = true;
+    expect((await send("/membership/move", "POST", ada, today)).status).toBe(402);
+    shop.refusesCards = false;
+    shop.isDown = true;
+    expect((await send("/membership/move", "POST", ada, today)).status).toBe(502);
+    shop.isDown = false;
+    for (const at of [today.at - 2 * 3_600_000, today.at + 3_600_000]) expect((await send("/membership/move", "POST", ada, { ...today, at })).status).toBe(409);
+    expect(await read("/me", ada)).toMatchObject({ levels: [lower], membership: { tier: lower, amount: 1000 } });
+    expect((await read("/admin/payments", owner)).sales).toHaveLength(1);
+  });
+
+  it("is free during a trial, which carries on", async () => {
+    const { ada, subscription } = await halfway(7);
+    const today = await quote(ada);
+    expect(today.amount).toBe(0);
+    expect((await send("/membership/move", "POST", ada, today)).status).toBe(200);
+    expect(await read("/me", ada)).toMatchObject({ levels: [lower, upper], membership: { tier: upper, amount: 3000, isTrial: true, nextAt: shop.subscriptions.get(subscription)!.trial_end * 1000 } });
+  });
+
+  it("isn't offered when a membership is cancelled, late or refunded, or to someone who doesn't pay", async () => {
+    const { ada, subscription } = await halfway();
+    const today = await quote(ada);
+    await send("/membership/cancel", "POST", ada);
+    expect(await offered(ada)).toEqual([]);
+    expect((await send("/membership/move", "POST", ada, today)).status).toBe(409);
+    await send("/membership/keep", "POST", ada);
+    expect(await offered(ada)).toHaveLength(1);
+    shop.subscriptions.get(subscription)!.status = "past_due";
+    await tell("customer.subscription.updated", { id: subscription });
+    expect(await offered(ada)).toEqual([]);
+    shop.subscriptions.get(subscription)!.status = "active";
+    await tell("customer.subscription.updated", { id: subscription });
+    const payment = shop.invoices.get(shop.subscriptions.get(subscription)!.latest_invoice)!.payments.data[0].payment.payment_intent;
+    shop.refund(payment);
+    await tell("charge.refunded", { id: "ch_1", payment_intent: payment });
+    expect(await offered(ada)).toEqual([]);
+    expect((await send("/membership/move", "POST", await signIn("grace@example.com"), today)).status).toBe(409);
+  });
+
+  it("lets someone who was given the lower level buy the higher one", async () => {
+    const ada = await signIn("ada@example.com");
+    await price("tier", lower, 1000, "month");
+    await price("tier", upper, 3000, "month");
+    await send("/admin/access", "POST", owner, { emails: ["ada@example.com"], tier: lower, groupIds: [], episodeIds: [], expiresAt: null });
+    expect(await offered(ada)).toEqual([[upper, "month", false]]);
+    await buy(ada);
+    expect(await read("/me", ada)).toMatchObject({ levels: [lower, upper] });
+  });
+});
+
 describe("leaving a membership", () => {
   const tier = brand.tiers[0]!.id;
   const NOON = Date.UTC(2027, 0, 20, 12);
