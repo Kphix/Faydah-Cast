@@ -544,7 +544,10 @@ export interface TriviaPage {
   board: { rank: number; name: string; correct: number; isMe: boolean }[];
   /** How many different questions they got right this week, and the name they show on the board. */
   mine: { correct: number; name: string | null; hidden: boolean };
+  progress: TriviaProgress;
 }
+/** learned is how many different questions they have got right in each topic they have started. */
+export interface TriviaProgress { points: number; stars: number; learned: { topic: string; count: number }[] }
 /** What someone sees before they join with a code. */
 export interface TriviaInvite { id: string; kind: TriviaKind; host: string | null; families: [string, string] | null; endsAt: number; total: number; seconds: number; joined: boolean }
 export interface TriviaPlayer { id: string; name: string; side: TriviaSide | null; isMe: boolean; isDone: boolean; answered: number; correct: number | null }
@@ -552,7 +555,10 @@ export interface TriviaGame {
   id: string; kind: TriviaKind; topic: string | null; level: string | null; code: string | null; seconds: number; total: number;
   families: [string, string] | null;
   endsAt: number | null; ended: boolean; isHost: boolean;
-  mine: { answered: number; correct: number };
+  /** points were earned in this game. stars is 0 until it is finished. */
+  mine: { answered: number; correct: number; points: number; stars: number };
+  /** All their points, from every game. */
+  points: number;
   /** The same as in TriviaPage. */
   freeLeft: number | null;
   /** They need to join before they can play this one. */
@@ -563,7 +569,10 @@ export interface TriviaGame {
 }
 export interface TriviaAsked { number: number; english: Pick<TriviaWords, "question" | "answers">; arabic: Pick<TriviaWords, "question" | "answers"> | null; msLeft: number | null }
 type TriviaWhy = Pick<TriviaWords, "explanation" | "source">;
-export interface TriviaResult { isRight: boolean; right: number; picked: number | null; english: TriviaWhy; arabic: TriviaWhy | null; isLast: boolean }
+export interface TriviaResult { isRight: boolean; right: number; picked: number | null; english: TriviaWhy; arabic: TriviaWhy | null; isLast: boolean;
+  /** What a right answer just earned, with the extra for several in a row. Missing when it earned nothing new. */
+  earned?: { points: number; extra: number; run: number };
+}
 
 /** Alerts at prayer times. open is false for anyone below the level it needs. */
 export interface PrayerAlerts { open: boolean; alerts: Alerts | null }

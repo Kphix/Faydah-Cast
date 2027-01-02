@@ -31,6 +31,8 @@ async function member(owner: string, name: string): Promise<string> {
 async function makeMember(owner: string, name: string): Promise<void> {
   expect((await send("/admin/access", owner, { emails: [`${name}@example.com`], tier: "member", expiresAt: null, groupIds: [], episodeIds: [] })).status).toBeLessThan(300);
 }
+/** Enough points to open every level. */
+const allLevels = () => env.MAIN_DB.prepare("INSERT INTO trivia_progress (user_id, points) SELECT id, 1000 FROM \"user\" WHERE true ON CONFLICT (user_id) DO UPDATE SET points = 1000").run();
 const FAMILIES = { kind: "families", topic: null, level: null, seconds: 0, days: 3, name: "Umm Ada", familyA: "The Bellos", familyB: "The Musas" };
 const FRIENDS = { kind: "friends", topic: null, level: null, seconds: 0, days: 1, name: "Ada" };
 const right = (question: string) => triviaQuestions.find(({ english }) => english.question === question)!.english.answers[0];
@@ -77,6 +79,7 @@ describe("trivia questions", () => {
     expect(new Set(ready.map((one) => one.topic))).toEqual(new Set([null, "quran"]));
     expect(ready).toContainEqual({ topic: "quran", level: "easy" });
     expect(ready).not.toContainEqual({ topic: "quran", level: "hard" });
+    await allLevels();
     expect((await send("/trivia/rounds", ada, { topic: "quran", level: "hard" })).status).toBe(409);
     await make("/trivia/rounds", ada, { topic: "quran", level: null });
     expect((await send("/trivia/rounds", ada, { topic: "seerah", level: null })).status).toBe(409);
@@ -93,7 +96,7 @@ describe("trivia questions", () => {
     const round = await make("/trivia/rounds", owner, { topic: "quran", level: null });
     for (const question of (await read<AdminTrivia>("/admin/trivia", owner)).questions.filter(({ topic }) => topic === "quran")) await call(`/api/admin/trivia/questions/${question.id}`, { method: "DELETE", cookie: owner });
     await play(round, owner, 10);
-    expect((await read<TriviaGame>(`/trivia/games/${round}`, owner)).mine).toEqual({ answered: 10, correct: 10 });
+    expect((await read<TriviaGame>(`/trivia/games/${round}`, owner)).mine).toMatchObject({ answered: 10, correct: 10 });
   });
 });
 
@@ -114,7 +117,7 @@ describe("a round alone", () => {
     expect((await send(`/trivia/games/${id}/answer`, ada, { number: 0, picked: 4 })).status).toBe(400);
     expect((await send(`/trivia/games/${id}/answer`, ada, { number: 1, picked: 0 })).status).toBe(409);
     await play(id, ada, 7);
-    expect((await read<TriviaGame>(`/trivia/games/${id}`, ada)).mine).toEqual({ answered: 10, correct: 7 });
+    expect((await read<TriviaGame>(`/trivia/games/${id}`, ada)).mine).toMatchObject({ answered: 10, correct: 7 });
   });
 
   it("keeps the first answer when two arrive", async () => {
@@ -137,6 +140,7 @@ describe("a round alone", () => {
 describe("levels", () => {
   it("are kept to in a round, and every topic made for the library has all three", async () => {
     const owner = await open();
+    await allLevels();
     const id = await make("/trivia/rounds", owner, { topic: "fiqh", level: "hard" });
     await play(id, owner, 10);
     expect(await read<TriviaGame>(`/trivia/games/${id}`, owner)).toMatchObject({ topic: "fiqh", level: "hard", mine: { answered: 10 } });
@@ -261,5 +265,55 @@ describe("the community board", () => {
     await send("/trivia/board", ada, { name: null }, "PUT");
     await send("/trivia/board", ada, { name: "Ada again" }, "PUT");
     expect((await read<TriviaPage>("/trivia", ada))).toMatchObject({ board: [], mine: { name: "Ada", hidden: true } });
+  });
+});
+
+describe("points, stars and shields", () => {
+  const progress = async (cookie: string) => (await read<TriviaPage>("/trivia", cookie)).progress;
+
+  it("come from right answers, with extra for several in a row", async () => {
+    const owner = await open();
+    const id = await make("/trivia/rounds", owner, { topic: "fiqh", level: "easy" });
+    await play(id, owner, 7);
+    // Seven new easy questions, and the extra at three and at five in a row.
+    const points = 7 * 10 + 5 + 10;
+    expect(await read<TriviaGame>(`/trivia/games/${id}`, owner)).toMatchObject({ points, mine: { points, stars: 2 } });
+    expect(await progress(owner)).toEqual({ points, stars: 2, learned: [{ topic: "fiqh", count: 7 }] });
+  });
+
+  it("are paid once, however often an answer is sent, and less for a question they know", async () => {
+    const owner = await open();
+    const id = await make("/trivia/rounds", owner, { topic: "fiqh", level: "easy" });
+    const asked = await (await send(`/trivia/games/${id}/question`, owner)).json<TriviaAsked>();
+    const answer = { number: 0, picked: asked.english.answers.indexOf(right(asked.english.question)!) };
+    await Promise.all([1, 2, 3].map(() => send(`/trivia/games/${id}/answer`, owner, answer)));
+    await send(`/trivia/games/${id}/answer`, owner, answer);
+    expect(await progress(owner)).toEqual({ points: 10, stars: 0, learned: [{ topic: "fiqh", count: 1 }] });
+    await env.MAIN_DB.prepare("INSERT OR IGNORE INTO trivia_learned SELECT p.user_id, q.id, q.topic FROM trivia_players p, trivia_questions q").run();
+    const next = await (await send(`/trivia/games/${id}/question`, owner)).json<TriviaAsked>();
+    expect(await (await send(`/trivia/games/${id}/answer`, owner, { number: 1, picked: next.english.answers.indexOf(right(next.english.question)!) })).json<TriviaResult>()).toMatchObject({ earned: { points: 2, extra: 0, run: 2 } });
+    expect((await progress(owner)).points).toBe(12);
+  });
+
+  it("open the harder levels, while challenges and mixed rounds are always open", async () => {
+    const owner = await open();
+    expect((await send("/trivia/rounds", owner, { topic: null, level: "medium" })).status).toBe(403);
+    await make("/trivia/rounds", owner, { topic: null, level: null });
+    await make("/trivia/challenges", owner, { ...FRIENDS, level: "hard" });
+    await play(await make("/trivia/rounds", owner, { topic: null, level: "easy" }), owner, 10);
+    await make("/trivia/rounds", owner, { topic: null, level: "medium" });
+    expect((await send("/trivia/rounds", owner, { topic: null, level: "hard" })).status).toBe(403);
+  });
+
+  it("stay when old rounds are cleared, and go with the account", async () => {
+    const owner = await open();
+    const ada = await member(owner, "ada");
+    await play(await make("/trivia/rounds", ada, { topic: "fiqh", level: "easy" }), ada, 10);
+    await env.MAIN_DB.prepare("UPDATE trivia_games SET created_at = 0").run();
+    await nightly(env, Date.now());
+    expect(await count("SELECT COUNT(*) AS n FROM trivia_games")).toBe(0);
+    expect(await progress(ada)).toMatchObject({ stars: 3, learned: [{ topic: "fiqh", count: 10 }] });
+    await env.MAIN_DB.prepare("DELETE FROM \"user\" WHERE email = 'ada@example.com'").run();
+    expect(await count("SELECT (SELECT COUNT(*) FROM trivia_progress) + (SELECT COUNT(*) FROM trivia_learned) AS n")).toBe(0);
   });
 });

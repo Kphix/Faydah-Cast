@@ -649,6 +649,26 @@ h1.small { font-size: 1.15rem; letter-spacing: 0; }
 .families h2 { margin-top: 20px; }
 .average { margin: 0; font: 700 1.6rem/1.3 var(--display); }
 .verdict { margin: 16px 0 0; font: 600 1.15rem var(--display); }
+.result { text-align: center; }
+.won-stars { display: inline-flex; gap: 6px; color: var(--line); }
+.won-stars [data-on] { color: var(--gold); animation: win 0.5s ease-out backwards; }
+.won-stars [data-on]:nth-child(2) { animation-delay: 0.2s; }
+.won-stars [data-on]:nth-child(3) { animation-delay: 0.4s; }
+@keyframes win { from { transform: scale(0.2) rotate(-40deg); opacity: 0; } 70% { transform: scale(1.2); } }
+.earned { display: flex; flex-wrap: wrap; gap: 8px; }
+.result .earned { justify-content: center; }
+.earned span { padding: 3px 12px; border-radius: 16px; background: var(--fill); color: var(--on-fill); font-weight: 700; animation: win 0.4s ease-out backwards; }
+.standing { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.standing > span, .standing li { display: grid; }
+.standing ul { display: flex; gap: 20px; margin: 0; padding: 0; list-style: none; text-align: center; }
+.standing li strong { font: 700 1.2rem/1.3 var(--display); font-variant-numeric: tabular-nums; }
+.progress .drawer { margin-top: 10px; }
+.shields { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.shields li { display: flex; align-items: center; gap: 8px; line-height: 1.25; }
+.shield { color: var(--line); }
+.shield[data-shield] { color: var(--gold); }
+.shield[data-shield="silver"] { color: var(--silver); }
+.shield[data-shield="bronze"] { color: var(--bronze); }
 .offer .invite-code { margin: 4px 0; font: 700 2rem var(--body); letter-spacing: 0.18em; text-align: center; user-select: all; }
 
 /* Arabic. The page reads right to left, and everything above follows by itself apart from these. */

@@ -33,4 +33,31 @@ export const trivia = {
     { from: 0.6, line: "Well done. You know a lot." },
     { from: 0, line: "Every question teaches something." },
   ],
+  /** Shown under the result of a round played alone. */
+  closing: "A good place to stop for today.",
+  /** Points, stars, shields and titles. Nothing here is worth money. Set `on` to false to hide it all and open every level. */
+  rewards: {
+    on: true,
+    /** Points for a question the first time someone gets it right, by its level, and for getting it right again. */
+    points: { easy: 10, medium: 20, hard: 30 } as Record<string, number>,
+    again: 2,
+    /** Extra points for right answers in a row, in one round. */
+    inARow: [{ count: 3, points: 5 }, { count: 5, points: 10 }, { count: 10, points: 20 }],
+    /** How much of a round has to be right for one, two and three stars. */
+    stars: [0.5, 0.7, 0.9],
+    /** Points needed to play a round at this level alone. Challenges and mixed rounds are always open. */
+    opens: { medium: 100, hard: 300 } as Record<string, number>,
+    /** How many different questions in a topic have to be right. */
+    shields: [{ id: "bronze", name: "Bronze", from: 3 }, { id: "silver", name: "Silver", from: 6 }, { id: "gold", name: "Gold", from: 10 }],
+    /** The title beside someone's points. */
+    titles: [
+      { from: 0, name: "Footprint" },
+      { from: 100, name: "Dune" },
+      { from: 300, name: "Oasis" },
+      { from: 700, name: "Caravan" },
+      { from: 1500, name: "Crescent" },
+      { from: 3000, name: "Half Moon" },
+      { from: 5000, name: "Full Moon" },
+    ],
+  },
 };

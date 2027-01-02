@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { brand } from "../../../brand/brand";
-import type { TriviaAsked, TriviaChallenge, TriviaGame, TriviaInvite, TriviaPage, TriviaPlayer, TriviaResult, TriviaSide } from "../../../shared/types";
+import type { TriviaAsked, TriviaChallenge, TriviaGame, TriviaInvite, TriviaPage, TriviaPlayer, TriviaProgress, TriviaResult, TriviaSide } from "../../../shared/types";
 import { api } from "../api";
 import { dayAndTime } from "../format";
 import { go, Link } from "../router";
 import { language, locale, say } from "../say";
 import { me, useApi } from "../state";
-import { Icon, Loading, Problem, Slide, useTitle } from "../ui";
+import { Drawer, Icon, Loading, Problem, Slide, useTitle } from "../ui";
 import { trivia } from "../wording";
 
 const PATH = "/daily/trivia";
@@ -42,13 +42,51 @@ function JoinReminder({ left }: { left: number | null }) {
   );
 }
 
+const { rewards } = trivia;
+/** The title these points have earned, and the one after it. */
+function titleFor(points: number) {
+  const at = rewards.titles.reduce((best, one, i) => (points >= one.from ? i : best), 0);
+  return { now: rewards.titles[at]!, next: rewards.titles[at + 1] ?? null };
+}
+/** The level that isn't open yet at these points, and what it needs. */
+const neededFor = (level: string, points: number) => { const from = rewards.on ? rewards.opens[level] ?? 0 : 0; return points < from ? from : 0; };
+const shieldFor = (count: number) => rewards.shields.reduce<(typeof rewards.shields)[number] | null>((best, one) => (count >= one.from ? one : best), null);
+
+const Stars = ({ count }: { count: number }) => (
+  <span class="won-stars" role="img" aria-label={count === 1 ? say`1 star of 3` : say`${count} stars of ${3}`}>{rewards.stars.map((_, i) => <span key={i} data-on={i < count ? "" : undefined}><Icon name="award" size={34} /></span>)}</span>
+);
+
+/** Points, title, stars and shields, and what comes next. */
+function Progress({ progress: { points, stars, learned }, topics }: { progress: TriviaProgress; topics: string[] }) {
+  const { now, next } = titleFor(points);
+  const shields = trivia.topics.map((topic) => ({ ...topic, count: learned.find((one) => one.topic === topic.id)?.count ?? 0 })).filter(({ id, count }) => count > 0 || topics.includes(id)).sort((a, b) => b.count - a.count);
+  const won = shields.filter(({ count }) => shieldFor(count)).length;
+  return (
+    <section class="offer progress" aria-label={say`Your progress`}>
+      <div class="standing">
+        <span><span class="meta">{say`Your title`}</span><strong class="average">{now.name}</strong></span>
+        <ul><li><strong>{number.format(points)}</strong><span class="meta">{say`Points`}</span></li><li><strong>{number.format(stars)}</strong><span class="meta">{say`Stars`}</span></li><li><strong>{number.format(won)}</strong><span class="meta">{say`Shields`}</span></li></ul>
+      </div>
+      {next && <><div class="bar" aria-hidden="true"><span style={{ width: `${((points - now.from) / (next.from - now.from)) * 100}%` }} /></div><p class="meta">{say`${next.from - points} more points to become ${next.name}.`}</p></>}
+      {shields.length > 0 && (
+        <Drawer title={say`Your shields`} about={say`Get different questions right in a topic to win its shield.`}>
+          <ul class="shields">{shields.map(({ id, name, count }) => {
+            const [has, goal] = [shieldFor(count), rewards.shields.find(({ from }) => count < from)];
+            return <li key={id}><span class="shield" data-shield={has?.id}><Icon name="shield" size={30} /></span><span><strong>{name}</strong><span class="meta under">{has && `${has.name}. `}{goal ? say`${count} of ${goal.from} for ${goal.name}` : say`Complete`}</span></span></li>;
+          })}</ul>
+        </Drawer>
+      )}
+    </section>
+  );
+}
+
 interface About { topic: string | null; level: string | null }
 /** What to be asked about, and how hard. Only shows what has enough questions. */
-function Choice({ ready, value: { topic, level }, choose }: { ready: About[]; value: About; choose: (about: About) => void }) {
+function Choice({ ready, value: { topic, level }, choose, points = Infinity }: { ready: About[]; value: About; choose: (about: About) => void; points?: number }) {
   const has = (topic: string | null, level: string | null) => ready.some((one) => one.topic === topic && one.level === level);
   const chips = (label: string, all: { id: string; name: string }[], value: string | null, pick: (id: string | null) => void) => all.length > 0 && (
     <Slide class="chips" label={label}>
-      {[{ id: null, name: say`A mix` }, ...all].map(({ id, name }) => <button type="button" key={id} class="chip" aria-pressed={value === id} onClick={() => pick(id)}>{name}</button>)}
+      {[{ id: null, name: say`A mix` }, ...all].map(({ id, name }) => <button type="button" key={id} class="chip" aria-pressed={value === id} onClick={() => pick(id)}>{id !== null && neededFor(id, points) > 0 && <Icon name="lock" size={16} />}{name}</button>)}
     </Slide>
   );
   return (
@@ -102,19 +140,22 @@ export function TriviaHomePage() {
   const { busy, problem, run } = useRun();
   if (error) return <Problem message={error} retry={reload} />;
   if (!data) return <Loading />;
+  const needed = about.level === null ? 0 : neededFor(about.level, data.progress.points);
   const start = () => run(async () => go(`${PATH}/game/${(await api<{ id: string }>("/trivia/rounds", { method: "POST", body: about })).id}`));
   return (
     <>
       <h1>{trivia.name}</h1>
       <p>{trivia.about}</p>
       {!data.open && <><p>{say`This is for members.`} {brand.trivia.freeGames > 0 && say`If someone gives you a code, you can play their challenge.`}</p><JoinReminder left={data.freeLeft} /></>}
+      {rewards.on && data.ready.length > 0 && (data.open || data.progress.points > 0) && <Progress progress={data.progress} topics={data.ready.flatMap(({ topic }) => topic ?? [])} />}
       {data.open && data.ready.length === 0 && <p>{say`The questions are being prepared. Look again soon.`} {me.get()!.isAdmin && <Link to="/admin/trivia">Approve questions</Link>}</p>}
       {data.open && data.ready.length > 0 && (
         <>
           <section>
             <h2>{say`Play a round`}</h2>
-            <Choice ready={data.ready} value={about} choose={setAbout} />
-            <div class="actions"><button class="primary" disabled={busy} onClick={start}>{say`Start`}</button></div>
+            <Choice ready={data.ready} value={about} choose={setAbout} points={data.progress.points} />
+            {needed > 0 && <p role="status">{say`This level opens at ${needed} points. You have ${data.progress.points}.`}</p>}
+            <div class="actions"><button class="primary" disabled={busy || needed > 0} onClick={start}>{say`Start`}</button></div>
             {problem && <Problem message={problem} />}
           </section>
           <section class="offer">
@@ -269,6 +310,7 @@ function Playing({ game, onDone }: { game: TriviaGame; onDone: () => void }) {
         {result && why && (
           <div class="why">
             <strong>{result.isRight ? say`That's right.` : result.picked === null ? say`The time ran out.` : say`Not this time.`}</strong>
+            {result.earned && <p class="earned"><span>{say`+${result.earned.points} points`}</span>{result.earned.extra > 0 && <span>{say`${result.earned.run} in a row: +${result.earned.extra}`}</span>}</p>}
             <p dir="auto">{why.explanation}</p>
             <p class="meta" dir="auto">{why.source}</p>
           </div>
@@ -355,6 +397,8 @@ export function TriviaGamePage({ id }: { id: string }) {
   const [game, setGame] = useState<TriviaGame | null>(null);
   const [playing, setPlaying] = useState(false);
   const [ending, setEnding] = useState(false);
+  /** They finished it just now, so a new title is news. */
+  const [fresh, setFresh] = useState(false);
   const { busy, problem, run } = useRun();
   useTitle(game ? titleOf(game) : trivia.name);
   useEffect(() => {
@@ -370,19 +414,30 @@ export function TriviaGamePage({ id }: { id: string }) {
   }, [watching]);
   if (error && !game) return <Problem message={error} retry={reload} />;
   if (!game) return <Loading />;
-  if (playing) return <div class="narrow"><h1 class="small" dir="auto">{titleOf(game)}</h1><Playing game={game} onDone={() => { setPlaying(false); reload(); }} /></div>;
+  if (playing) return <div class="narrow"><h1 class="small" dir="auto">{titleOf(game)}</h1><Playing game={game} onDone={() => { setPlaying(false); setFresh(true); reload(); }} /></div>;
 
   const { answered, correct } = game.mine;
   const done = answered >= game.total;
   const again = () => run(async () => go(`${PATH}/game/${(await api<{ id: string }>("/trivia/rounds", { method: "POST", body: { topic: game.topic, level: game.level } })).id}`, { replace: true }));
   const change = (work: () => Promise<unknown>) => run(() => work().then(reload));
   const remove = game.isHost && !game.ended ? (one: TriviaPlayer) => void change(() => api(`/trivia/games/${id}/players/${one.id}`, { method: "DELETE" })) : null;
+  const title = titleFor(game.points).now;
+  const isNewTitle = rewards.on && fresh && done && title.from > game.points - game.mine.points;
   const line = trivia.results.find(({ from }) => correct / game.total >= from)?.line;
   return (
     <>
       <h1 dir="auto">{titleOf(game)}</h1>
       {game.endsAt !== null && <p class="meta">{game.ended ? say`This challenge has ended.` : say`It ends ${dayAndTime(game.endsAt)}.`}</p>}
-      {done && <section class="offer result" role="status"><p class="average">{say`You got ${correct} of ${game.total}`}</p><p>{line}</p></section>}
+      {done && (
+        <section class="offer result" role="status">
+          {rewards.on && <Stars count={game.mine.stars} />}
+          <p class="average">{say`You got ${correct} of ${game.total}`}</p>
+          {rewards.on && game.mine.points > 0 && <p class="earned"><span>{say`+${game.mine.points} points`}</span></p>}
+          {isNewTitle && <p><strong>{say`You have a new title: ${title.name}`}</strong></p>}
+          <p>{line}</p>
+          {game.kind === "solo" && <p class="meta">{trivia.closing}</p>}
+        </section>
+      )}
       {game.kind === "solo" && done && <div class="actions"><button class="primary" disabled={busy} onClick={again}>{say`Play another round`}</button><Link to={PATH} class="quiet">{say`Choose a topic`}</Link></div>}
       {game.kind !== "solo" && !done && !game.ended && !game.locked && <div class="actions"><button class="primary" onClick={() => setPlaying(true)}>{answered > 0 ? say`Carry on` : say`Play my round`}</button></div>}
       {(problem ?? error) && <Problem message={(problem ?? error)!} />}

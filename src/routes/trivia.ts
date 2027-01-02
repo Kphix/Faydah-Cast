@@ -23,12 +23,12 @@ const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 6;
 
 /** A question as it was when the game began. order says which answer is shown in each place, and 0 is the right one. */
-interface Kept { id: string; order: number[]; english: TriviaWords; arabic: TriviaWords | null }
+interface Kept { id: string; topic?: string; level?: string; order: number[]; english: TriviaWords; arabic: TriviaWords | null }
 interface GameRow {
   id: string; kind: TriviaKind; topic: string | null; level: string | null; code: string | null; questions: string; seconds: number;
   family_a: string | null; family_b: string | null; created_by: string | null; ends_at: number | null;
 }
-interface PlayerRow { id: string; game_id: string; user_id: string; name: string; side: TriviaSide | null; removed: number; answered: number; correct: number; is_free: number; asked_at: number | null }
+interface PlayerRow { id: string; game_id: string; user_id: string; name: string; side: TriviaSide | null; removed: number; answered: number; correct: number; is_free: number; asked_at: number | null; points: number; run: number }
 
 const starters = new Set(triviaQuestions.map(({ id }) => id));
 const isOpen = (listener: Listener) => reaches(listener, brand.trivia.tier);
@@ -40,6 +40,10 @@ async function freeLeft(c: AppContext, listener: Listener): Promise<number | nul
 }
 const familiesOf = (game: Pick<GameRow, "family_a" | "family_b">): [string, string] | null => (game.family_a !== null && game.family_b !== null ? [game.family_a, game.family_b] : null);
 const hasEnded = (game: Pick<GameRow, "ends_at">, now: number) => game.ends_at !== null && game.ends_at <= now;
+
+/** Stars for a finished round. */
+const starsFor = (correct: number, total: number) => (words.rewards.on ? words.rewards.stars.filter((share) => correct / total >= share).length : 0);
+const pointsOf = async (c: AppContext, userId: string) => (await c.env.MAIN_DB.prepare("SELECT points FROM trivia_progress WHERE user_id = ?").bind(userId).first<{ points: number }>())?.points ?? 0;
 
 /** Someone who can play rounds of their own and start challenges. */
 function member(c: AppContext): Listener {
@@ -78,14 +82,14 @@ function readLevel(value: unknown): string | null {
 /** Questions for a new game. Those this person hasn't seen come first, then the ones they saw longest ago. */
 async function draw(c: AppContext, userId: string, topic: string | null, level: string | null): Promise<string> {
   const { results } = await c.env.MAIN_DB.prepare(
-    `SELECT id, english, arabic FROM trivia_questions q WHERE approved = 1 AND (?1 IS NULL OR topic = ?1) AND (?4 IS NULL OR level = ?4)
+    `SELECT id, topic, level, english, arabic FROM trivia_questions q WHERE approved = 1 AND (?1 IS NULL OR topic = ?1) AND (?4 IS NULL OR level = ?4)
      ORDER BY (SELECT MAX(answered_at) FROM trivia_answers a WHERE a.user_id = ?2 AND a.question_id = q.id), RANDOM() LIMIT ?3`,
-  ).bind(topic, userId, brand.trivia.round, level).all<{ id: string; english: string; arabic: string | null }>();
+  ).bind(topic, userId, brand.trivia.round, level).all<{ id: string; topic: string; level: string; english: string; arabic: string | null }>();
   if (results.length < FEWEST) fail(409, "There aren't enough questions yet. Look again soon.");
   return JSON.stringify(mixed(results.length).map((at): Kept => {
     const row = results[at]!;
     const english = JSON.parse(row.english) as TriviaWords;
-    return { id: row.id, order: mixed(english.answers.length), english, arabic: row.arabic ? JSON.parse(row.arabic) as TriviaWords : null };
+    return { id: row.id, topic: row.topic, level: row.level, order: mixed(english.answers.length), english, arabic: row.arabic ? JSON.parse(row.arabic) as TriviaWords : null };
   }));
 }
 
@@ -148,7 +152,7 @@ export const trivia = new Hono<AppEnv>()
     const now = Date.now();
     const week = weekStart(now);
     const db = c.env.MAIN_DB;
-    const [topics, challenges, board, mine] = await db.batch([
+    const [topics, challenges, board, mine, progress, learned] = await db.batch([
       db.prepare("SELECT topic, level, COUNT(*) AS n FROM trivia_questions WHERE approved = 1 GROUP BY topic, level"),
       db.prepare(
         `SELECT g.id, g.kind, g.family_a, g.family_b, g.ends_at, p.answered >= json_array_length(g.questions) AS done,
@@ -163,6 +167,8 @@ export const trivia = new Hono<AppEnv>()
          GROUP BY b.user_id ORDER BY rank, b.name LIMIT 20`,
       ).bind(week),
       db.prepare("SELECT (SELECT COUNT(DISTINCT question_id) FROM trivia_answers WHERE is_right = 1 AND user_id = ?1 AND answered_at >= ?2) AS correct, (SELECT name FROM trivia_board WHERE user_id = ?1) AS name, (SELECT hidden FROM trivia_board WHERE user_id = ?1) AS hidden").bind(listener.id, week),
+      db.prepare("SELECT points, stars FROM trivia_progress WHERE user_id = ?").bind(listener.id),
+      db.prepare("SELECT topic, COUNT(*) AS count FROM trivia_learned WHERE user_id = ? GROUP BY topic").bind(listener.id),
     ]);
     const counts = topics!.results as { topic: string; level: string; n: number }[];
     const enough = (topic: string | null, level: string | null) => counts.reduce((sum, one) => sum + ((topic ?? one.topic) === one.topic && (level ?? one.level) === one.level ? one.n : 0), 0) >= FEWEST;
@@ -173,6 +179,7 @@ export const trivia = new Hono<AppEnv>()
       challenges: (challenges!.results as (GameRow & { done: number; players: number })[]).map((row) => ({ id: row.id, kind: row.kind, families: familiesOf(row), endsAt: row.ends_at!, isDone: row.done === 1, players: row.players })),
       board: isOpen(listener) ? (board!.results as { user_id: string; name: string; correct: number; rank: number }[]).map(({ user_id, ...row }) => ({ rank: row.rank, name: row.name, correct: row.correct, isMe: user_id === listener.id })) : [],
       mine: { correct: me.correct, name: me.name, hidden: me.hidden === 1 },
+      progress: { points: 0, stars: 0, ...(progress!.results[0] as { points: number; stars: number } | undefined), learned: learned!.results as TriviaPage["progress"]["learned"] },
     });
   })
   /** Carries on with a round they left, if there is one on the same topic and level. */
@@ -184,6 +191,8 @@ export const trivia = new Hono<AppEnv>()
       "SELECT g.id FROM trivia_players p JOIN trivia_games g ON g.id = p.game_id WHERE p.user_id = ? AND g.kind = 'solo' AND g.topic IS ? AND g.level IS ? AND p.answered < json_array_length(g.questions) LIMIT 1",
     ).bind(listener.id, topic, level).first<{ id: string }>();
     if (left) return c.json({ id: left.id });
+    const needed = words.rewards.on && level !== null ? words.rewards.opens[level] ?? 0 : 0;
+    if (needed > 0 && (await pointsOf(c, listener.id)) < needed) fail(403, `This level opens at ${needed} points.`);
     const id = crypto.randomUUID();
     await c.env.MAIN_DB.batch([
       c.env.MAIN_DB.prepare("INSERT INTO trivia_games (id, kind, topic, level, questions, created_by, created_at) VALUES (?, 'solo', ?, ?, ?, ?, ?)").bind(id, topic, level, await draw(c, listener.id, topic, level), listener.id, Date.now()),
@@ -249,7 +258,8 @@ export const trivia = new Hono<AppEnv>()
     const place = (one: PlayerRow) => (counts(one) ? one.correct : -1);
     return c.json<TriviaGame>({
       id: game.id, kind: game.kind, topic: game.topic, level: game.level, code: game.code, seconds: game.seconds, total, families: familiesOf(game), endsAt: game.ends_at, ended,
-      isHost: game.kind !== "solo" && game.created_by === listener.id, mine: { answered: player.answered, correct: player.correct },
+      isHost: game.kind !== "solo" && game.created_by === listener.id, mine: { answered: player.answered, correct: player.correct, points: player.points, stars: player.answered >= total ? starsFor(player.correct, total) : 0 },
+      points: await pointsOf(c, listener.id),
       freeLeft: free, locked: free === 0 && player.is_free === 0,
       players: game.kind === "solo" ? [] : results.sort((a, b) => place(b) - place(a)).map((one) => ({ id: one.id, name: one.name, side: one.side, isMe: one.id === player.id, isDone: one.answered >= total, answered: one.answered, correct: counts(one) ? one.correct : null })),
       averages: game.kind === "families" ? { a: average("a"), b: average("b") } : null,
@@ -293,10 +303,22 @@ export const trivia = new Hono<AppEnv>()
     const isLate = game.seconds > 0 && now > player.asked_at + game.seconds * 1000 + GRACE_MS;
     const picked = isLate ? null : sent as number | null;
     const result = whyOf(kept, picked, isLast);
+    const run = result.isRight ? player.run + 1 : 0;
+    const topic = kept.topic ?? game.topic;
+    const { rewards } = words;
+    if (rewards.on && result.isRight) {
+      const known = await db.prepare("SELECT 1 FROM trivia_learned WHERE user_id = ? AND question_id = ?").bind(listener.id, kept.id).first();
+      result.earned = { points: known ? rewards.again : rewards.points[kept.level ?? ""] ?? rewards.points.easy!, extra: rewards.inARow.find(({ count }) => count === run)?.points ?? 0, run };
+    }
+    const points = result.earned ? result.earned.points + result.earned.extra : 0;
+    const stars = isLast ? starsFor(player.correct + (result.isRight ? 1 : 0), questions.length) : 0;
     const [saved] = await db.batch([
       db.prepare("INSERT INTO trivia_answers (player_id, number, user_id, question_id, picked, is_right, answered_at) SELECT id, ?2, ?3, ?4, ?5, ?6, ?7 FROM trivia_players WHERE id = ?1 AND answered = ?2 ON CONFLICT DO NOTHING")
         .bind(player.id, number, listener.id, kept.id, picked, result.isRight ? 1 : 0, now),
-      db.prepare("UPDATE trivia_players SET answered = answered + 1, correct = correct + ?, asked_at = NULL WHERE id = ? AND answered = ?").bind(result.isRight ? 1 : 0, player.id, number),
+      // Only when the answer above was saved, so sending it twice doesn't pay twice.
+      db.prepare("INSERT INTO trivia_progress (user_id, points, stars) SELECT ?1, ?2, ?3 WHERE changes() = 1 AND ?2 + ?3 > 0 ON CONFLICT (user_id) DO UPDATE SET points = points + excluded.points, stars = stars + excluded.stars").bind(listener.id, points, stars),
+      db.prepare("INSERT INTO trivia_learned (user_id, question_id, topic) SELECT user_id, question_id, ?3 FROM trivia_answers WHERE player_id = ?1 AND number = ?2 AND is_right = 1 AND ?3 IS NOT NULL ON CONFLICT DO NOTHING").bind(player.id, number, topic),
+      db.prepare("UPDATE trivia_players SET answered = answered + 1, correct = correct + ?, points = points + ?, run = ?, asked_at = NULL WHERE id = ? AND answered = ?").bind(result.isRight ? 1 : 0, points, run, player.id, number),
     ]);
     return c.json(saved!.meta.changes ? result : whyOf(kept, (await already())!.picked, isLast));
   })
