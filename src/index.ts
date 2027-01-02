@@ -19,6 +19,7 @@ import { catalogue } from "./routes/catalogue";
 import { feedback } from "./routes/feedback";
 import { payments, stripeWebhook } from "./routes/payments";
 import { invite } from "./routes/invite";
+import { live } from "./routes/live";
 import { kids } from "./routes/kids";
 import { listening } from "./routes/listening";
 import { ownNotes } from "./routes/ownNotes";
@@ -51,6 +52,8 @@ import { sendWeekly } from "./weekly";
 import { fail } from "./util";
 import { brand } from "../brand/brand";
 
+export { LiveRoom } from "./liveRoom";
+
 /** Must match the nightly entry under "crons" in wrangler.jsonc. The other entry sends reminders and notifications. */
 const NIGHTLY = "10 8 * * *";
 
@@ -65,6 +68,8 @@ app.use(async (c, next) => {
     fail(403, "That request came from another site.");
   }
   await next();
+  // A live class's open line. It has no page to protect, and can't be changed.
+  if (c.res.status === 101) return;
   if (!c.res.headers.has("cache-control")) c.header("cache-control", "private, no-store");
   c.header("x-content-type-options", "nosniff");
 });
@@ -80,6 +85,7 @@ app.route("/", audio);
 app.route("/", account);
 app.route("/", listening);
 app.route("/", kids);
+app.route("/", live);
 app.route("/", reminders);
 app.route("/", feedback);
 app.route("/", topics);

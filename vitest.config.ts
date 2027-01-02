@@ -15,6 +15,7 @@ export default defineConfig({
         compatibilityFlags: ["nodejs_compat"],
         d1Databases: ["MAIN_DB", "LISTENING_DB"],
         r2Buckets: ["MEDIA"],
+        durableObjects: { LIVE_ROOMS: { className: "LiveRoom", useSQLite: true } },
         bindings: {
           BASE_URL: "http://localhost:8787",
           EMAIL_FROM: "", DAILY_CODE_LIMIT: "90", NOTIFICATIONS_PER_RUN: "15", CALENDARS_PER_RUN: "5", GOOGLE_CLIENT_ID: "google-id", GOOGLE_CLIENT_SECRET: "google-secret", GOOGLE_URL: "https://google.test", MICROSOFT_CLIENT_ID: "microsoft-id", MICROSOFT_CLIENT_SECRET: "microsoft-secret", MICROSOFT_URL: "https://microsoft.test", RESEND_API_KEY: "", SONIOX_API_KEY: "a-test-key", AI_URL: "https://ai.test", YOUTUBE_API_KEY: "a-youtube-key", STRIPE_SECRET_KEY: "sk_test_pretend", STRIPE_URL: "https://stripe.test", PUSH_KEY: JSON.stringify(pushKey),

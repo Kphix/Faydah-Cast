@@ -14,6 +14,7 @@ import { fail, readJson, text } from "../util";
 import { disconnect } from "../calendars";
 import { comeBackFor } from "../leaving";
 import { kidsFor } from "./kids";
+import { liveFor } from "../live";
 import { countUnread, wasHere } from "../updates";
 import { clearVoices, voicesOf, welcomeThem } from "../voice";
 
@@ -58,7 +59,7 @@ export const account = new Hono<AppEnv>()
     const listener = c.get("listener");
     if (!listener) return c.json(null);
     if (listener.ready) await wasHere(c.env, listener.id, Date.now());
-    const [choice, reply, news, updates, settings, goals, membership, comeBack, kids] = await Promise.all([
+    const [choice, reply, news, updates, settings, goals, membership, comeBack, kids, live] = await Promise.all([
       consents(c, listener.id),
       c.env.MAIN_DB.prepare("SELECT EXISTS (SELECT 1 FROM conversations WHERE user_id = ?1 AND unread = 1) OR EXISTS (SELECT 1 FROM voice_people WHERE user_id = ?1 AND seen_at IS NULL) AS unread").bind(listener.id).first<{ unread: number }>(),
       listener.isAdmin && listener.ready ? ownerNews(c.env, listener.id) : null,
@@ -68,11 +69,12 @@ export const account = new Hono<AppEnv>()
       membershipOf(c.env.MAIN_DB, listener.id),
       listener.ready ? comeBackFor(c.env, listener) : null,
       kidsFor(c.env, listener),
+      liveFor(c.env, listener),
     ]);
     const me: Me = {
       email: listener.email, isAdmin: listener.isAdmin, ready: listener.ready, name: listener.name,
       emailConsent: choice.email, targetingConsent: choice.targeting, episodesConsent: choice.episodes, newsConsent: choice.news, offersConsent: choice.offers,
-      paying: isPaying(listener), access: listener.access, membership, comeBack, kids, canBuy: listener.canBuy, trackers: reaches(listener, brand.trackers.tier), font: isPaying(listener) ? listener.font : null,
+      paying: isPaying(listener), access: listener.access, membership, comeBack, kids, live, canBuy: listener.canBuy, trackers: reaches(listener, brand.trackers.tier), font: isPaying(listener) ? listener.font : null,
       home: homeLayout(settings?.home_layout ? JSON.parse(settings.home_layout) : null), tour: settings != null && settings.tour_from !== null && settings.tour_from <= Date.now(), updates, muted: settings?.muted === 1, switches: { checkIns: settings?.check_ins === 1, searches: settings?.keep_searches === 1, goodTime: settings != null && settings.good_time_since !== null }, goals: goals.results, hasReply: reply?.unread === 1, waiting: news ? news.joinedCount + news.questions : 0,
     };
     return c.json(me);

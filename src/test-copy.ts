@@ -6,6 +6,8 @@ import headerFile from "../web/public/_headers";
 import type { Bindings } from "./env";
 import server from "./index";
 
+export { LiveRoom } from "./liveRoom";
+
 const FOLDER = "site";
 
 /** The same rules Cloudflare would read from the _headers file: a path, then its indented headers. */

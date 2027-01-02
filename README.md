@@ -42,6 +42,8 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | Trivia questions | The Trivia page in Manage. The ones to begin with are in `brand/triviaQuestions.ts` and `brand/trivia/` |
 | Adhan alerts: the wording, and which level can use them | `alerts` in `brand/daily.ts`, and `prayerAlerts` in `brand/brand.ts` |
 | The adhan recordings members can choose | `brand/adhans.ts` |
+| Live classes: who can join, how long a message can be, and when one left alone ends | `live` in `brand/brand.ts` |
+| Whether listeners can see live classes, or only the owner | `liveClasses` in `brand/brand.ts` |
 | The ideas offered for good deeds | `deeds` in `brand/daily.ts` |
 | Which level can plan good deeds | `deeds` in `brand/brand.ts` |
 | The reminder for someone who has been away | `away` in `brand/brand.ts` |
@@ -98,6 +100,10 @@ Adhan alerts go out the minute a prayer begins, and everyone in one city shares 
 
 Two scheduled jobs are set in `wrangler.jsonc`: one sends reminders and notifications every minute, and one prepares the stats each night.
 
+### Live classes
+
+The owner goes live from Manage. Their browser turns the microphone into MP3 and sends it to a room made for that class (`src/liveRoom.ts`, a Cloudflare Durable Object), which passes it to everyone as one long MP3. Nobody else can send sound, and nothing is recorded. Listeners are about two to five seconds behind. What they type is private to them and the owner. When the owner asks, or when the class ends, Cloudflare's AI groups it, without names (`src/live.ts`). Publishing a new version during a class cuts the sound for a few seconds, so wait until it is over.
+
 ### The solat and fasting trackers
 
 Members mark their solat and fasts, and sisters can turn on menstruation mode. All of it stays on the member's own device and must never be sent to the server, because it includes health information and the privacy notice promises it. The app only pauses for the times a member records. It doesn't rule on which solat or fasts to make up. The logic is in `shared/tracker.ts`.
@@ -131,6 +137,8 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm run build && npm run test:alerts` | Adhan alerts in Chrome, with the clock moved to a prayer |
 | `npm run build && npm run test:tracker` | The solat and fasting trackers in Chrome, and that nothing marked leaves the device |
 | `npm run build && npm run test:finding` | Finding tools, questions, the weekly message and its switches, in Chrome |
+| `npm run build && npm run test:live` | A live class between two devices in Chrome, with a made-up microphone |
+| `npm run build && node e2e/live-stress.mjs` | Hundreds of people in one live class, on this computer only |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |
 
 ## Licences

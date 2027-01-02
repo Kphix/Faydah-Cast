@@ -10,6 +10,8 @@ import { clearVoices } from "./voice";
 const HEARD_FRACTION = 0.5;
 /** Old trivia goes after this long. The privacy notice says so. */
 const KEEP_TRIVIA_MS = 90 * DAY_MS;
+/** What people typed in live classes goes after this long. The privacy notice says so. */
+const KEEP_LIVE_MS = 90 * DAY_MS;
 /** Recent days are added up again each night, because a phone can report late. */
 const RECOUNTED_DAYS = 3;
 
@@ -81,6 +83,8 @@ async function clearLeftovers(env: Bindings, now: number): Promise<void> {
     env.MAIN_DB.prepare('DELETE FROM "session" WHERE "expiresAt" < ?').bind(isoNow),
     env.MAIN_DB.prepare('DELETE FROM "rateLimit" WHERE "lastRequest" < ?').bind(yesterday),
     env.MAIN_DB.prepare("DELETE FROM trivia_games WHERE COALESCE(ends_at, created_at) < ?").bind(now - KEEP_TRIVIA_MS),
+    env.MAIN_DB.prepare("DELETE FROM live_groups WHERE class_id IN (SELECT id FROM live_classes WHERE ended_at < ?)").bind(now - KEEP_LIVE_MS),
+    env.MAIN_DB.prepare("DELETE FROM live_messages WHERE class_id IN (SELECT id FROM live_classes WHERE ended_at < ?)").bind(now - KEEP_LIVE_MS),
   ]);
 }
 

@@ -28,6 +28,8 @@ export interface Me {
   comeBack: ComeBack | null;
   /** Kids stories, or null when it isn't there for them. */
   kids: { hasCode: boolean } | null;
+  /** The class going on right now, or null. `open` is false when their level can't join it. */
+  live: LiveNow | null;
   /** Payments are open to them. */
   canBuy: boolean;
   /** The solat and fasting trackers are open to them. */
@@ -594,3 +596,32 @@ export type WeeklyCard = { id: number } & (
 export interface WeeklySettings { on: boolean; turn: WeeklyKind[]; rating: string; thanksTitle: string; thanksBody: string; voice: Voice | null }
 /** ratings holds how many gave each number of stars, and hours holds how many people have each hour of the day as their good time, or null while there are too few to show. */
 export interface Touch { settings: WeeklySettings; question: string | null; news: string | null; ratings: number[] | null; hours: number[] | null }
+
+/** A live class that is on now. */
+export interface LiveNow { id: string; title: string; startedAt: number; open: boolean }
+/** What a listener typed in this class. */
+export interface MyLiveMessage { id: number; message: string; answered: boolean }
+export interface LivePageData { live: LiveNow | null; mine: MyLiveMessage[] }
+
+/** Sent down the open line to a listener's page. */
+export type ToListener =
+  | { type: "state"; muted: boolean; here: boolean; listening: number }
+  | { type: "answered"; ids: number[]; answered: boolean }
+  | { type: "ended" };
+/** Sent down the open line to the owner's page. */
+export type ToHost = { type: "listening"; listening: number } | { type: "changed" } | { type: "ended" };
+
+export interface LiveMessage { id: number; name: string | null; message: string; createdAt: number; answered: boolean }
+export type LiveKind = "question" | "comment" | "greeting";
+/** Messages about the same thing. The heading is the AI's, and null when there is only one message. */
+export interface LiveGroup { id: string; kind: LiveKind; heading: string | null; messages: LiveMessage[] }
+export interface LiveClassSummary { id: string; title: string; startedAt: number; endedAt: number | null; messages: number; mostListening: number }
+export interface LiveClass extends LiveClassSummary {
+  sorting: "working" | "done" | "failed" | null;
+  problem: string | null;
+  groups: LiveGroup[];
+  /** Arrived since the last sorting, or never sorted. Oldest first. */
+  unsorted: LiveMessage[];
+  hidden: LiveMessage[];
+}
+export interface LiveHome { classes: LiveClassSummary[]; /** How many people would be told that a class has started. */ reachable: number; canNotify: boolean }

@@ -120,6 +120,7 @@ export const loadListener: MiddlewareHandler<AppEnv> = async (c, next) => {
     }
   }
   await next();
+  if (c.res.status === 101) return; // A live class's open line can't carry a cookie. The next request renews it.
   for (const cookie of renewed) c.header("set-cookie", cookie, { append: true });
 };
 

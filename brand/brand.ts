@@ -35,6 +35,11 @@ export const brand = {
    * `round` is how many questions are in a round.
    */
   trivia: { tier: "member", freeGames: 3, round: 10 },
+  /**
+   * Live classes: the lowest level that can join one, and the longest message a listener can type.
+   * A class ends by itself if you lose your connection for `endsAfterMinutes`.
+   */
+  live: { tier: "premium", longestMessage: 300, endsAfterMinutes: 20 },
   /** The lowest level that can have the adhan, a beep or a vibration at prayer times. */
   prayerAlerts: { tier: "member" },
   /** The lowest level that can mark in the solat and fasting trackers. */
@@ -119,6 +124,8 @@ export const brand = {
     ownNotes: true,
     /** A locked space of stories for children, opened from the home page. While this is off, only the owner sees it, to try it before its turn. */
     kidsStories: false,
+    /** Classes you give live by voice, where listeners can type to you. While this is off, only the owner can join one, to try it before its turn. */
+    liveClasses: false,
     feedback: true,
     /** Finds a tool from someone's own words, in the Tools tab and behind the search button. Its words are in finding.ts. */
     toolSearch: true,
