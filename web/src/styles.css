@@ -781,3 +781,20 @@ main.kids { max-width: 560px; min-height: 100dvh; padding-bottom: calc(24px + en
 .tally-number { flex: none; min-width: 34px; font: 700 1.5rem/1.1 var(--display); color: var(--accent); }
 .primary.small { min-height: 44px; padding: 0 18px; }
 .arrange .about .name { display: block; }
+
+/* The page that shows people how to install the app, with small drawings of what to tap. */
+.install .app-icon { display: block; margin-bottom: 16px; border-radius: 20px; }
+.install .topics { margin-top: 20px; }
+.install .topics .quiet { flex: 1; }
+.walk { list-style: none; margin: 16px 0; padding: 0; counter-reset: walk; }
+.walk li { position: relative; counter-increment: walk; margin-bottom: 10px; padding: 16px; padding-inline-start: 60px; border-radius: 20px; background: var(--raised); }
+.walk li::before { content: counter(walk); position: absolute; top: 13px; inset-inline-start: 16px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--fill); color: var(--on-fill); font-weight: 700; }
+.seen { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.seen i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; outline: 3px solid var(--fill); background: var(--solid); color: var(--ink); }
+.seen-bar { min-height: 48px; padding: 4px 6px; border-radius: 24px; background: var(--solid); }
+.seen-bar span { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font-size: 0.875rem; color: var(--soft); direction: ltr; }
+.seen-line { justify-content: space-between; min-height: 48px; padding: 0 16px; border-radius: 14px; outline: 3px solid var(--fill); background: var(--solid); }
+.seen b { padding: 8px 20px; border-radius: 20px; outline: 3px solid var(--fill); background: var(--solid); }
+.seen-icon { flex-direction: column; gap: 4px; width: max-content; }
+.seen-icon img { border-radius: 14px; }
+.seen-icon small { font-size: 0.8125rem; }

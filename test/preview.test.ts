@@ -1,5 +1,6 @@
 import { createExecutionContext } from "cloudflare:test";
 import { expect, it } from "vitest";
+import { share } from "../brand/share";
 import worker from "../src/index";
 import { addEpisode, env, ORIGIN } from "./helpers";
 
@@ -26,4 +27,12 @@ it("says nothing about an episode that isn't out", async () => {
   for (const id of [await addEpisode({ published: false }), await addEpisode({ showPublished: false }), await addEpisode({ publishAt: Date.now() + 60_000 }), "missing"]) {
     expect(await open(id)).toBe(PAGE);
   }
+});
+
+it("the install page arrives with its own title and words", async () => {
+  const pages = { ...env, ASSETS: { fetch: async () => new Response(PAGE, { headers: { "content-type": "text/html" } }) } };
+  const response = await worker.fetch(new Request(`${ORIGIN}/install`) as Parameters<typeof worker.fetch>[0], pages, createExecutionContext());
+  const page = await response.text();
+  expect(page).toContain(`property="og:title" content="${share.install.title}"`);
+  expect(page).toContain(`property="og:url" content="${env.BASE_URL}/install"`);
 });

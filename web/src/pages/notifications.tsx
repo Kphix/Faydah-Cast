@@ -22,8 +22,7 @@ function IPhoneSteps() {
     <>
       <p>{say`Apple only allows notifications from apps on your Home Screen. You need iOS 16.4 or later.`}</p>
       <ol class="steps">
-        <li>{say`Open this page in Safari and tap Share.`}</li>
-        <li>{say`Tap Add to Home Screen.`}</li>
+        <li><Link to="/install">{say`Put the app on your Home Screen. We'll show you how.`}</Link></li>
         <li>{say`Open ${brand.name} from your Home Screen and sign in.`}</li>
         <li>{say`Go to You, then Notifications, and turn them on.`}</li>
       </ol>

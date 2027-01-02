@@ -19,4 +19,9 @@ export const share = {
     join: "Join free",
     more: "See what else is here",
   },
+  /** The page at /install, which shows people how to put the app on their phone. The same words show when its link is shared. */
+  install: {
+    title: `Put ${brand.name} on your phone`,
+    about: "It takes about a minute, it's free, and you don't need an app store. Afterwards it opens from its own icon, like any other app.",
+  },
 };

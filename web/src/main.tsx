@@ -59,6 +59,8 @@ import { OwnNotesPage } from "./pages/ownNotes";
 import { PostPage } from "./pages/post";
 import { UpdatesPage } from "./pages/updates";
 import { Privacy } from "./pages/privacy";
+import { InstallPage } from "./pages/install";
+import { INSTALL, startInstall } from "./install";
 import { refreshProgress } from "./player";
 import { refreshInvocations } from "./invocations";
 import { letGo } from "./repeat";
@@ -116,6 +118,7 @@ const PAGES: PageEntry[] = [
   ...(brand.features.hijri ? [[/^\/daily\/hijri$/, "anyone", () => <HijriPage />], [/^\/daily\/convert$/, "anyone", () => <ConvertPage />]] satisfies PageEntry[] : []),
   [/^\/search$/, "anyone", () => <SearchPage />],
   [/^\/look$/, "anyone", () => <LookPage />],
+  [INSTALL, "anyone", () => <InstallPage />],
   [/^\/privacy$/, "anyone", () => <Privacy />],
   [/^\/sign-in$/, "anyone", () => <SignIn />],
   [/^\/library$/, "listener", () => <LibraryPage />],
@@ -185,7 +188,7 @@ function Page() {
   const next = `?next=${encodeURIComponent(here)}`;
   if (here === "/welcome") return who && !who.ready ? <Welcome /> : <Redirect to="/" />;
   // Someone who left half-way through signing up picks up where they stopped.
-  if (who && !who.ready && here !== "/privacy") return <Redirect to={`/welcome${next}`} />;
+  if (who && !who.ready && here !== "/privacy" && !INSTALL.test(here)) return <Redirect to={`/welcome${next}`} />;
 
   for (const [address, audience, show] of PAGES) {
     const match = address.exec(here);
@@ -228,6 +231,7 @@ function App() {
   );
 }
 
+startInstall();
 startLook();
 startScene();
 startTaps();

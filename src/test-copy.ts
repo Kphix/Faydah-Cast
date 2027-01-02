@@ -5,6 +5,7 @@
 import headerFile from "../web/public/_headers";
 import type { Bindings } from "./env";
 import server from "./index";
+import { hasPreview } from "./preview";
 
 const FOLDER = "site";
 
@@ -42,7 +43,7 @@ export default {
     const isApi = url.pathname.startsWith("/api/");
     // Anyone on the address the test copy started with moves to the new one.
     if (!isApi && url.origin !== env.BASE_URL) return Response.redirect(env.BASE_URL + url.pathname + url.search, 302);
-    if (!isApi && !url.pathname.startsWith("/episode/")) return page(request, env);
+    if (!isApi && !hasPreview(url.pathname)) return page(request, env);
     return server.fetch(request, { ...env, ASSETS: { fetch: (asked) => page(asked, env) } }, context);
   },
 } satisfies ExportedHandler<Bindings>;

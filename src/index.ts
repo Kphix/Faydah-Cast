@@ -40,7 +40,7 @@ import { sendDaily } from "./daily";
 import { sendOwnReminders } from "./ownReminders";
 import { sendDeeds } from "./deeds";
 import { sendDueReminders } from "./reminders";
-import { episodePage } from "./preview";
+import { hasPreview, previewPage } from "./preview";
 import { nightly } from "./stats";
 import { runTranscripts } from "./transcripts";
 import { runDrafts } from "./drafts";
@@ -132,8 +132,7 @@ async function sendToMany(env: Bindings, now: number): Promise<void> {
 
 export default {
   fetch(request, env, context) {
-    const [, episodeId] = /^\/episode\/([\w-]+)$/.exec(new URL(request.url).pathname) ?? [];
-    return episodeId && ["GET", "HEAD"].includes(request.method) ? episodePage(request, env, episodeId) : app.fetch(request, env, context);
+    return hasPreview(new URL(request.url).pathname) && ["GET", "HEAD"].includes(request.method) ? previewPage(request, env) : app.fetch(request, env, context);
   },
   async scheduled(controller, env) {
     if (controller.cron === NIGHTLY) await nightly(env, controller.scheduledTime);
