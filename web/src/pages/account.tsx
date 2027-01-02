@@ -231,9 +231,7 @@ export function Account() {
         <p><Link to="/privacy">{say`Privacy notice`}</Link></p>
       </Drawer>
       {(brand.features.weekly || brand.features.searchLog) && <Row to="/messages-from-us" title={say`Messages from us`} about={say`Check-ins, news and the words you search`} />}
-      <Drawer group="you" title={say`Install the app`} about={say`Keep it on your home screen`}>
-        <p>{say`On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open your browser's menu, then tap Install app or Add to Home screen.`}</p>
-      </Drawer>
+      <Row to="/install" title={say`Install the app`} about={say`Keep it on your home screen`} />
       <h2>{say`Help`}</h2>
       <Row to="/tour" title={say`Show me around`} about={say`A short walk through what each button does`} />
       {brand.features.questions && <Row to="/messages" title={who.hasReply ? say`You have a reply` : say`Ask a question`} about={say`Replies come back here`} />}

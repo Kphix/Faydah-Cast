@@ -21,6 +21,7 @@ Open http://localhost:8787. Sign-in codes are printed in the terminal, not email
 | To change | Edit |
 |---|---|
 | Name, business name, contact address, welcome line, optional features | `brand/brand.ts` |
+| The title and opening words of the page that shows people how to install the app, at `/install` | `install` in `brand/share.ts` |
 | The walkthrough for new listeners | `brand/tour.ts` |
 | Greetings and compliments | `brand/greetings.ts` |
 | The Tools tab: its sections, the order of the tools, the lines under them, and the previews free listeners see | `brand/tools.ts` |
@@ -131,6 +132,7 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm run build && npm run test:alerts` | Adhan alerts in Chrome, with the clock moved to a prayer |
 | `npm run build && npm run test:tracker` | The solat and fasting trackers in Chrome, and that nothing marked leaves the device |
 | `npm run build && npm run test:finding` | Finding tools, questions, the weekly message and its switches, in Chrome |
+| `npm run build && npm run test:install` | The install page in Chrome, as an iPhone, an Android phone and a computer |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |
 
 ## Licences
