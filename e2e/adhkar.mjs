@@ -78,8 +78,8 @@ try {
     await owner.goto(`${server.url}/daily/reminders`);
     assert.equal(await owner.getByLabel("Time for Morning adhkar").inputValue(), "07:00");
     assert.equal(await owner.getByLabel("Morning adhkar", { exact: true }).isChecked(), false);
-    assert.equal(await owner.getByLabel("Time for Breathing space").inputValue(), "16:30");
-    assert.equal(await owner.getByLabel("Breathing space", { exact: true }).isChecked(), false);
+    assert.equal(await owner.getByLabel("Time for Rewind | Relax | Relief").inputValue(), "16:30");
+    assert.equal(await owner.getByLabel("Rewind | Relax | Relief", { exact: true }).isChecked(), false);
     // Choosing a time switches it on, there and on the tool.
     await owner.getByLabel("Time for Tasbih").fill("21:15");
     await owner.locator(".daily-reminder[data-on]", { hasText: "Tasbih" }).waitFor();
