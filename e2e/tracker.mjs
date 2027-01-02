@@ -1,7 +1,7 @@
 // The solat and fasting trackers in a real browser, in the afternoon of the third day of a Ramadan. Nothing marked may leave the device.
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
-import { launch, withoutTour } from "./browser.mjs";
+import { believeClock, launch, withoutTour } from "./browser.mjs";
 import { readable } from "./readable.mjs";
 import { OWNER, startServer } from "./server.mjs";
 
@@ -16,6 +16,7 @@ const LISTENER = "ada@example.com";
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, timezoneId: "America/Toronto", permissions: ["geolocation"], geolocation: { latitude: 43.6532, longitude: -79.3832 } });
 await context.clock.setFixedTime("2027-02-10T16:30:00-05:00");
 await withoutTour(context);
+await believeClock(context);
 const page = await context.newPage();
 page.setDefaultTimeout(10_000);
 page.on("pageerror", (error) => problems.push(error.message));

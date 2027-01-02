@@ -47,8 +47,9 @@ import { runDrafts } from "./drafts";
 import { runChapters } from "./chapters";
 import { inviteBack } from "./leaving";
 import { remindAway } from "./updates";
+import { offsetsFrom, type ServerClock } from "../shared/clock";
 import { sendWeekly } from "./weekly";
-import { fail } from "./util";
+import { fail, timeZone } from "./util";
 import { brand } from "../brand/brand";
 
 /** Must match the nightly entry under "crons" in wrangler.jsonc. The other entry sends reminders and notifications. */
@@ -73,6 +74,14 @@ app.use(async (c, next) => {
 app.post("/auth/email-otp/send-verification-otp", limitCodes, handleAuth);
 app.post("/auth/sign-in/email-otp", handleAuth);
 app.post("/auth/sign-out", handleAuth);
+
+// Phones check their clock here, signed in or not.
+app.get("/clock", (c) => {
+  const asked = c.req.query("zone") ?? "";
+  if (asked !== "UTC" && timeZone(asked) === "UTC") fail(400, "We don't know that time zone.");
+  const now = Date.now();
+  return c.json<ServerClock>({ now, ...offsetsFrom(now, asked) });
+});
 
 app.use(loadListener);
 app.route("/", catalogue);

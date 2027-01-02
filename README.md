@@ -94,6 +94,8 @@ Changing `BETTER_AUTH_SECRET` disconnects every calendar. On the paid Cloudflare
 
 On the paid Cloudflare plan, raise `NOTIFICATIONS_PER_RUN` in `wrangler.jsonc` to 500 so notifications to many people go out faster.
 
+Places change their clock rules with little notice, as Alberta did in 2026, and phones without updates then show the wrong hour. So the app checks a phone's clock and time zone against the server (`shared/clock.ts`, `web/src/clock.ts`), corrects prayer times and alerts, and says so. Use `prayerTime` and `rightNow` from `web/src/clock.ts` for anything about prayer times. One-time reminders and the trackers' own times still follow the phone's clock.
+
 Adhan alerts go out the minute a prayer begins, and everyone in one city shares that minute. With `NOTIFICATIONS_PER_RUN` at 12, 6 to 12 people get theirs on time and the next few a minute later, so move to the paid plan before more members than that turn them on.
 
 Two scheduled jobs are set in `wrangler.jsonc`: one sends reminders and notifications every minute, and one prepares the stats each night.
@@ -129,6 +131,7 @@ Each copy is its own app, with its own listeners and data. Nothing is shared bet
 | `npm run build && npm run test:adhkar` | A member's own adhkar, prayer points and their reminders in Chrome |
 | `npm run build && npm run test:trivia` | A round, and one family against another, in Chrome |
 | `npm run build && npm run test:alerts` | Adhan alerts in Chrome, with the clock moved to a prayer |
+| `npm run build && npm run test:clock` | Prayer times and alerts in Chrome, on phones whose clock is out of date |
 | `npm run build && npm run test:tracker` | The solat and fasting trackers in Chrome, and that nothing marked leaves the device |
 | `npm run build && npm run test:finding` | Finding tools, questions, the weekly message and its switches, in Chrome |
 | `npm run build && npm run test:stress` | Many listeners at once, on this computer only |

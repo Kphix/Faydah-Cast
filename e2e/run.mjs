@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, statSync } from "node:fs";
-import { launch, withoutTour } from "./browser.mjs";
+import { believeClock, launch, withoutTour } from "./browser.mjs";
 import { readable } from "./readable.mjs";
 import { OWNER, startServer } from "./server.mjs";
 import { startSoniox } from "./soniox.mjs";
@@ -26,6 +26,7 @@ const problems = [];
 async function visitor(name, { tour = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   if (!tour) await withoutTour(context);
+  await believeClock(context);
   const page = await context.newPage();
   page.on("pageerror", (error) => problems.push(`${name}: ${error.message}`));
   page.on("console", (message) => { if (message.type() === "error" && !message.text().includes("ERR_INTERNET_DISCONNECTED")) problems.push(`${name}: ${message.text()}`); });

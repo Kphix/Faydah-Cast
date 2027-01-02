@@ -3,6 +3,8 @@ import { brand } from "../../../brand/brand";
 import { type Block, dayOf, isFriday, LENGTHS, minuteOf, outsideInYear, type Plan, type Slot, SLOTS, startsBetween, usualPrayers, type Wanted } from "../../../shared/prayer";
 import type { CalendarProvider, PrayerCalendar } from "../../../shared/types";
 import { api } from "../api";
+import { ClockNote } from "../ClockNote";
+import { prayerTime, rightNow } from "../clock";
 import { clockTime, date, fullDay } from "../format";
 import { type Method, readChoice } from "../prayer";
 import { Link } from "../router";
@@ -126,9 +128,9 @@ function DayBlock({ block, plan, send }: { block: Block; plan: Plan; send: Send 
   const { first, last } = startsBetween(block, length);
   const [at, setAt] = useState(startsAt);
   useEffect(() => setAt(startsAt), [startsAt]);
-  const time = (ms: number) => clockTime(new Date(ms), plan.timeZone);
+  const time = (ms: number) => prayerTime(ms, plan.timeZone);
   const path = `/changes/${day}/${slot}`;
-  const isOver = startsAt <= Date.now();
+  const isOver = startsAt <= rightNow();
   return (
     <li class="block">
       <header><span>{nameOf(slot)}</span><span>{isSkipped ? say`Left out` : say`${time(at)} to ${time(at + (endsAt - startsAt))}`}</span></header>
@@ -152,9 +154,9 @@ function DayBlock({ block, plan, send }: { block: Block; plan: Plan; send: Send 
 function Days({ blocks, plan, send }: { blocks: Block[]; plan: Plan; send: Send }) {
   const days = [...new Set(blocks.map(({ day }) => day))];
   const [chosen, setChosen] = useState<string | null>(null);
-  const today = dayOf(Date.now(), plan.timeZone);
+  const today = dayOf(rightNow(), plan.timeZone);
   // Late in the day there may be nothing left to move, so it opens on the next one.
-  const day = chosen && days.includes(chosen) ? chosen : blocks.find(({ startsAt }) => startsAt > Date.now())?.day ?? days[0];
+  const day = chosen && days.includes(chosen) ? chosen : blocks.find(({ startsAt }) => startsAt > rightNow())?.day ?? days[0];
   if (!day) return <p>{SLOTS.some((slot) => plan.prayers[slot].on) ? say`The sun doesn't rise and set there now, so the times can't be worked out. Follow your local mosque.` : say`Choose at least one prayer below.`}</p>;
   const at = days.indexOf(day);
   return (
@@ -171,7 +173,7 @@ function Days({ blocks, plan, send }: { blocks: Block[]; plan: Plan; send: Send 
 
 /** How the usual time fares as the days grow longer and shorter. */
 function YearNote({ plan, slot }: { plan: Plan; slot: Slot }) {
-  const spans = useMemo(() => outsideInYear(plan, slot, dayOf(Date.now(), plan.timeZone)), [plan, slot]);
+  const spans = useMemo(() => outsideInYear(plan, slot, dayOf(rightNow(), plan.timeZone)), [plan, slot]);
   if (spans.length === 0) return <p class="meta">{say`This time works all year.`}</p>;
   const on = (day: string) => date(noon(day).getTime());
   return (
@@ -268,6 +270,7 @@ export function CalendarPage() {
       {mine.link?.problem === "reconnect" && connection}
       <section>
         <h2>{say`Move a prayer on one day`}</h2>
+        <ClockNote />
         {elsewhere && <p class="meta">{say`These times are for ${place}. If you've moved, change your place below.`}</p>}
         <Days blocks={blocks} plan={plan} send={send} />
       </section>

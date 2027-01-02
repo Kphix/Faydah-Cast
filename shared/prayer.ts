@@ -1,5 +1,6 @@
 import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes } from "adhan";
 import { daily } from "../brand/daily";
+import { wall } from "./clock";
 
 export interface Place { latitude: number; longitude: number }
 export type Method = keyof typeof daily.prayer.methods;
@@ -59,17 +60,6 @@ const MINUTE = 60_000;
 /** Blocks that aren't at a chosen time begin on a tidy minute, such as 12:25 and not 12:23. */
 const TIDY = 5 * MINUTE;
 
-const clocks = new Map<string, Intl.DateTimeFormat>();
-function clockIn(timeZone: string): Intl.DateTimeFormat {
-  let clock = clocks.get(timeZone);
-  if (!clock) clocks.set(timeZone, clock = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }));
-  return clock;
-}
-/** What a clock on the wall shows, written as if that clock were in UTC. */
-function wall(at: number, timeZone: string): number {
-  const part = Object.fromEntries(clockIn(timeZone).formatToParts(at).map(({ type, value }) => [type, Number(value)]));
-  return Date.UTC(part.year!, part.month! - 1, part.day, part.hour, part.minute);
-}
 /** The moment a clock in this time zone shows `minute` on that day. */
 export function momentOf(day: string, minute: number, timeZone: string): number {
   const shown = Date.parse(day) + minute * MINUTE;

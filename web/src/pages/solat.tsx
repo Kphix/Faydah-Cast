@@ -2,7 +2,9 @@ import { useMemo, useState } from "preact/hooks";
 import { addDays } from "../../../shared/prayer";
 import { dayTotals, type Mark, PRAYERS, type Prayer, solatOwed, solatStatus, type Status, spellsOn, streaks, type Tracker, windowsFor } from "../../../shared/tracker";
 import { cheer } from "../cheer";
-import { clockTime, date, fullDay } from "../format";
+import { ClockNote } from "../ClockNote";
+import { prayerTime, rightNow } from "../clock";
+import { date, fullDay } from "../format";
 import { Moon } from "../Moon";
 import { readChoice } from "../prayer";
 import { locale, say, translate } from "../say";
@@ -125,10 +127,11 @@ export function SolatPage() {
       <Marking>
         <section>
           <h2>{day === today ? say`Today` : fullDay(noon(day))}</h2>
+          <ClockNote />
           <ul class="solats">
             {PRAYERS.map((prayer) => {
               const window = windows(day)[prayer];
-              return <PrayerRow key={prayer} day={day} prayer={prayer} status={solatStatus(state, day, prayer, window, now.getTime())} time={here ? clockTime(new Date(window.opens)) : null} onMark={(value) => change(prayer, value)} />;
+              return <PrayerRow key={prayer} day={day} prayer={prayer} status={solatStatus(state, day, prayer, window, rightNow())} time={here ? prayerTime(window.opens) : null} onMark={(value) => change(prayer, value)} />;
             })}
           </ul>
           <DayNote notes={state.solatNotes} day={day} hint={say`Such as when you prayed, or what held you back`} save={(solatNotes) => saveTracker({ solatNotes })} />

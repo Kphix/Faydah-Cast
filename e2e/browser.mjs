@@ -14,3 +14,12 @@ export const withoutTour = (context) => context.route("**/api/me/finish", async 
   await context.request.put(`${origin}/api/me/tour`, { data: { again: false }, headers: { origin } });
   await route.fulfill({ response: answer });
 });
+
+/** For steps that move the browser's clock on purpose. The app checks it against the server, so the server's answer moves too. */
+export const believeClock = (context) => context.route("**/api/clock?*", async (route) => {
+  const answer = await route.fetch();
+  if (!answer.ok()) return route.fulfill({ response: answer });
+  const now = await route.request().frame().evaluate(() => Date.now()).catch(() => null);
+  if (now === null) return route.abort().catch(() => {}); // The page has moved on.
+  await route.fulfill({ response: answer, json: { ...(await answer.json()), now } });
+});
