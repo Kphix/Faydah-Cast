@@ -78,7 +78,7 @@ export const daily = {
       ["Time for your tasbih", "Your beads are ready when you are."],
       ["A quiet minute with your beads", "Tap to carry on counting."],
     ] },
-    { id: "relief", name: "Rewind | Relax | Relief", usually: "16:30", opens: "/", lines: [
+    { id: "relief", name: "Relief Nudges", usually: "16:30", opens: "/", lines: [
       ["Long day? Try this", "Take two quiet minutes before you walk in the door."],
       ["Put one thing down", "Pick one task that can wait until tomorrow, and let it wait."],
       ["A small break for your eyes", "Leave your phone in another room for ten minutes."],
