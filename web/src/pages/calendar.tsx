@@ -5,6 +5,7 @@ import type { CalendarProvider, PrayerCalendar } from "../../../shared/types";
 import { api } from "../api";
 import { clockTime, date, fullDay } from "../format";
 import { type Method, readChoice } from "../prayer";
+import { levelOpen } from "../levels";
 import { Link } from "../router";
 import { say, translate } from "../say";
 import { me, useApi } from "../state";
@@ -26,7 +27,7 @@ const minuteText = (minute: number) => clockTime(new Date(Date.UTC(2000, 0, 1, 0
 /** On the prayer times page, for members and anyone who could become one. */
 export function CalendarLink() {
   const who = me.use();
-  if (!hasCalendar || !(who?.paying || who?.canBuy)) return null;
+  if (!hasCalendar || !(levelOpen(who, brand.calendar.tier) || who?.canBuy)) return null;
   return <Link to="/daily/prayer/calendar" class="drawer onward"><span class="about"><strong>{daily.calendar.name}</strong><span class="meta">{daily.calendar.about}</span></span></Link>;
 }
 

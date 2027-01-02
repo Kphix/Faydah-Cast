@@ -4,17 +4,21 @@ import type { AppContext, Bindings, Listener } from "./env";
 import { emailAddress, fail, uuid, whole } from "./util";
 
 /** How high a tier is, counting from 1. 0 is a free listener, or a tier this copy of the app no longer has. */
-const levelOf = (tier: string) => brand.tiers.findIndex((one) => one.id === tier) + 1;
+export const levelOf = (tier: string) => brand.tiers.findIndex((one) => one.id === tier) + 1;
 const MAX_PEOPLE = 5000;
 
 /** Whether member extras and every paid episode are open to someone, because they pay or were given it. The owner has everything. */
 export function isPaying(listener: Listener): boolean {
-  return listener.isAdmin || [listener.access, listener.paid].some((one) => one !== null && levelOf(one.tier) > 0);
+  return listener.isAdmin || levelNow(listener) > 0;
 }
+
+/** The highest level open to someone, counting from 1. 0 is a free listener. The owner has the top one. */
+export const levelNow = (listener: Pick<Listener, "isAdmin" | "access" | "paid">): number =>
+  listener.isAdmin ? brand.tiers.length : Math.max(0, ...[listener.access, listener.paid].map((one) => (one ? levelOf(one.tier) : 0)));
 
 /** Whether someone has this level or a higher one, for extras that aren't open to every member. */
 export const reaches = (listener: Pick<Listener, "isAdmin" | "access" | "paid">, tier: string): boolean =>
-  listener.isAdmin || [listener.access, listener.paid].some((one) => one !== null && levelOf(one.tier) >= Math.max(1, levelOf(tier)));
+  listener.isAdmin || levelNow(listener) >= Math.max(1, levelOf(tier));
 
 /** The same rule as isPaying, for choosing many listeners at once. Takes accessValues(), with "user" as u. */
 export const HAS_ACCESS = `(EXISTS (SELECT 1 FROM given_access g WHERE g.email = lower(u."email")

@@ -14,6 +14,9 @@ export class FakeStripe {
   asked: string[] = [];
   /** Set to make every request fail, as when Stripe can't be reached. */
   isDown = false;
+  /** Set to refuse the card whenever a change to a membership needs a payment. */
+  refusesCards = false;
+  prices = new Map<string, Thing>();
   /** Where checkout and portal pages live. */
   pages: string;
   #count = 0;
@@ -50,6 +53,27 @@ export class FakeStripe {
     if (kind === "subscriptions" && method === "DELETE") {
       const found = this.subscriptions.get(id!);
       if (found) Object.assign(found, { status: "canceled", canceled_at: Math.floor(Date.now() / 1000), cancellation_details: { reason: "cancellation_requested" } });
+      return give(found);
+    }
+    if (method === "POST" && kind === "prices") return give(this.#keep(this.prices, "price", { unit_amount: Number(values.get("unit_amount")), product: values.get("product_data[name]"), interval: values.get("recurring[interval]") }));
+    if (method === "POST" && path === "invoices/create_preview") {
+      const found = this.subscriptions.get(values.get("subscription")!);
+      const item = "subscription_details[items][0]";
+      if (!found || found.items.data[0].id !== values.get(`${item}[id]`) || !values.get(`${item}[price_data][product]`)) return missing;
+      const amount = Number(values.get(`${item}[price_data][unit_amount]`));
+      const line = (amount: number, proration: boolean) => ({ amount, parent: { subscription_item_details: { proration } } });
+      // Stripe can add the next ordinary payment.
+      return [200, { lines: { data: [line(this.#rest(found, amount, Number(values.get("subscription_details[proration_date]"))), true), line(amount, false)] } }];
+    }
+    if (kind === "subscriptions" && method === "POST" && values.has("items[0][price]")) {
+      const found = this.subscriptions.get(id!);
+      const price = this.prices.get(values.get("items[0][price]")!);
+      if (!found || !price || found.items.data[0].id !== values.get("items[0][id]")) return missing;
+      const due = found.status === "trialing" ? 0 : this.#rest(found, price.unit_amount, Number(values.get("proration_date")));
+      if (due > 0 && this.refusesCards) return [402, { error: { code: "card_declined", message: "Declined" } }];
+      found.items.data[0].price = price;
+      found.metadata = this.#metadata(values, "metadata");
+      this.bill(found.id, due);
       return give(found);
     }
     if (kind === "subscriptions" && method === "POST") {
@@ -91,6 +115,11 @@ export class FakeStripe {
     return [200, session];
   }
 
+  /** The difference between two prices for the rest of the time already paid for. */
+  #rest({ items: { data: [item] } }: Thing, amount: number, at: number): number {
+    return Math.round(((amount - item.price.unit_amount) * (item.current_period_end - at)) / (item.current_period_end - item.current_period_start));
+  }
+
   #charge(amount: number): Thing {
     return this.#keep(this.payments, "pi", { latest_charge: { refunded: false, amount_refunded: 0, amount } });
   }
@@ -107,7 +136,7 @@ export class FakeStripe {
     const now = Math.floor(Date.now() / 1000);
     const subscription = this.#keep(this.subscriptions, "sub", {
       status: trial ? "trialing" : "active", metadata: inner, created: now, trial_end: trial ? now + trial * 86_400 : null, cancel_at: null, cancel_at_period_end: false, canceled_at: null, cancellation_details: { reason: null },
-      latest_invoice: null, items: { data: [{ current_period_end: now + (trial || 30) * 86_400 }] },
+      latest_invoice: null, items: { data: [{ id: this.#id("si"), price: { unit_amount: session.amount_total, product: session.kept.name }, current_period_start: now, current_period_end: now + (trial || 30) * 86_400 }] },
     });
     this.bill(subscription.id, trial ? 0 : session.amount_total, session.currency);
     Object.assign(session, { subscription: subscription.id, invoice: subscription.latest_invoice, payment_status: trial ? "no_payment_required" : "paid" });

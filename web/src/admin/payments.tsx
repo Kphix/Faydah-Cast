@@ -4,6 +4,7 @@ import { leaving } from "../../../brand/leaving";
 import type { AdminPrice, Leaving, PaymentsPage, Sale } from "../../../shared/types";
 import { api } from "../api";
 import { date } from "../format";
+import { opensAt } from "../levels";
 import { Link } from "../router";
 import { money } from "../shop";
 import { useApi } from "../state";
@@ -122,6 +123,11 @@ function WhyTheyLeave({ data }: { data: Leaving }) {
   );
 }
 
+/** What to know before putting a higher level on sale. */
+const LevelNote = ({ id, name, below }: { id: string; name: string; below: string }) => (
+  <p>{opensAt(id).length === 0 && `Nothing in the app is only for ${name} yet, so leave its prices empty until something is. `}Listeners see {name} once it has a price. It includes everything in {below}. Someone who pays for {below} by the month can move up if {name} has a monthly price, and the same goes for a yearly one. They pay only the difference for the time left.</p>
+);
+
 export function AdminPaymentsPage() {
   useTitle("Payments");
   const { data, error, reload } = useApi<PaymentsPage>("/admin/payments");
@@ -137,7 +143,7 @@ export function AdminPaymentsPage() {
         {figure("Paying members", (data.subscribers - data.trials).toLocaleString())}{figure("Trying it free", data.trials.toLocaleString())}
       </dl>
       <p class="meta">Money in, less refunds, before Stripe's fees.{data.key === "test" && " These are test payments, not real ones."}</p>
-      {brand.tiers.map(({ id, name }) => <section key={id}><h2>Membership: {name}</h2><PriceFields kind="tier" id={id} note="A new price is for new members. People who already pay keep theirs. Leave a box empty to not offer it." /></section>)}
+      {brand.tiers.map(({ id, name }, i) => <section key={id} aria-label={name}><h2>Membership: {name}</h2>{i > 0 && <LevelNote id={id} name={name} below={brand.tiers[i - 1]!.name} />}<PriceFields kind="tier" id={id} note="A new price is for new members. People who already pay keep theirs. Leave a box empty to not offer it." /></section>)}
       <h2>One episode or show</h2>
       <p>Open it from <Link to="/admin/shows">your shows</Link> to set its price.</p>
       <WhyTheyLeave data={data.leaving} />
@@ -152,7 +158,7 @@ export function AdminPaymentsPage() {
           ))}
         </ul>
       )}
-      <p class="meta">Listeners are told you send their money back within {brand.payments.refundDays} working days of them asking. To give a refund, open the payment in Stripe. A full refund locks what it opened. To stop a membership from charging again, cancel it in Stripe too.</p>
+      <p class="meta">Listeners are told you send their money back within {brand.payments.refundDays} working days of them asking. To give a refund, open the payment in Stripe. A full refund locks what it opened. To stop a membership from charging again, cancel it in Stripe too. If someone wants their money back after moving up a level, refund that payment, cancel the membership in Stripe, and give them the level they had under <Link to="/admin/access">Private access</Link> until the time they paid for runs out.</p>
     </>
   );
 }

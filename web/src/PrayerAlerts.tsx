@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { brand } from "../../brand/brand";
 import { adhans } from "../../brand/adhans";
 import { ALERTED, type Alerts, type Ring } from "../../shared/prayer";
 import type { PrayerAlerts } from "../../shared/types";
@@ -7,6 +8,7 @@ import { api } from "./api";
 import { allowNotifications, phoneState, prepareNotifications } from "./notify";
 import { readChoice } from "./prayer";
 import { BellLine } from "./ReminderParts";
+import { levelOpen } from "./levels";
 import { Link } from "./router";
 import { say, translate } from "./say";
 import { me } from "./state";
@@ -97,7 +99,7 @@ function inWords(mine: Alerts | null): string | null {
 /** Beside prayer times in the Tools tab: which prayers have an alert, or an invitation to set one. Only for those who can. */
 export function AlertsBell() {
   const words = inWords(alerts.use());
-  return me.use()?.paying ? <BellLine on={words !== null}>{words ?? say`Set an alert`}</BellLine> : null;
+  return levelOpen(me.use(), brand.prayerAlerts.tier) ? <BellLine on={words !== null}>{words ?? say`Set an alert`}</BellLine> : null;
 }
 
 /** On the prayer times page, for members and anyone who could become one. */
@@ -106,11 +108,12 @@ export function AlertsDrawer() {
   const mine = alerts.use();
   const here = where.use();
   const leftover = hasLeftover.use();
-  if (!hasAlerts || !(who?.paying || who?.canBuy || leftover) || !(here || mine || leftover)) return null;
+  const isOpen = levelOpen(who, brand.prayerAlerts.tier);
+  if (!hasAlerts || !(isOpen || who?.canBuy || leftover) || !(here || mine || leftover)) return null;
   const { name, about } = daily.alerts;
   return (
     <Drawer title={name} about={inWords(mine) ?? about}>
-      {who?.paying ? <Choices /> : (
+      {isOpen ? <Choices /> : (
         <>
           <p>{say`This is for members.`} {who?.canBuy && <Link to="/upgrade">{say`See membership`}</Link>}</p>
           {leftover && <div class="actions"><button class="quiet" onClick={() => save(null)}>{say`Delete my saved place and alerts`}</button></div>}

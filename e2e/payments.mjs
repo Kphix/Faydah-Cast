@@ -83,13 +83,19 @@ try {
     await owner.getByRole("link", { name: "Payments", exact: true }).click();
     await owner.getByRole("button", { name: "Connect Stripe" }).click();
     await owner.getByRole("heading", { name: "Test mode" }).waitFor();
-    await owner.getByLabel("Testers' emails").fill("buyer@example.com, member@example.com");
+    await owner.getByLabel("Testers' emails").fill("buyer@example.com, member@example.com, climber@example.com");
     await owner.getByRole("button", { name: "Save testers" }).click();
     await owner.getByText("Saved.").waitFor();
-    await owner.getByLabel("Price a month (CAD)").fill("10");
+    const premium = owner.getByRole("region", { name: "Premium" });
+    await premium.getByText("Nothing in the app is only for Premium yet").waitFor();
+    await premium.getByLabel("Price a month (CAD)").fill("25");
+    await premium.getByRole("button", { name: "Save price" }).first().click();
+    await premium.getByText("Saved.").waitFor();
+    await looks(owner, "level-prices");
+    await owner.getByLabel("Price a month (CAD)").first().fill("10");
     await owner.getByLabel("Free days to try it").first().fill("7");
     await owner.getByRole("button", { name: "Save price" }).first().click();
-    await owner.getByText("Saved.").nth(1).waitFor();
+    await owner.getByText("Saved.").nth(2).waitFor();
     await owner.goto(episodeUrl.replace("/episode/", "/admin/episode/"));
     await unfold(owner, "Price for this episode");
     await owner.getByLabel("Price (CAD)").fill("5");
@@ -191,6 +197,7 @@ try {
     await member.getByRole("link", { name: /^Membership/ }).click();
     await member.getByText("Free for 7 days, then").waitFor();
     await looks(member, "upgrade");
+    await member.getByRole("region", { name: "Premium" }).getByText("Everything in Member").waitFor();
     await member.getByRole("button", { name: "Try it free" }).click();
     await member.getByRole("link", { name: "Pay" }).click();
     await member.getByText("You're a member now.").waitFor();
@@ -282,6 +289,45 @@ try {
     await member.getByRole("button", { name: "Delete my account" }).click();
     await member.getByRole("link", { name: "Start listening" }).waitFor();
     assert.deepEqual([...stripe.shop.subscriptions.values()].map(({ status }) => status), ["canceled"]);
+  });
+
+  await step("a member moves up to Premium, after seeing what it costs today", async () => {
+    const member = await visitor("climber");
+    await member.goto(`${server.url}/sign-in`);
+    await signIn(member, "climber@example.com");
+    await member.getByRole("button", { name: "Continue" }).click();
+    await member.getByRole("heading", { level: 1 }).first().waitFor();
+    await member.goto(`${server.url}/upgrade`);
+    await member.getByRole("button", { name: "Try it free" }).click();
+    await member.getByRole("link", { name: "Pay" }).click();
+    await member.getByText("You're a member now.").waitFor();
+    await member.goto(`${server.url}/account`);
+    await member.getByRole("heading", { name: "Move up to Premium" }).waitFor();
+    await member.getByRole("button", { name: "See what you'd pay today" }).click();
+    await member.getByText("You pay nothing today.").waitFor();
+    await member.getByRole("button", { name: "Not now" }).click();
+    // The free days end, and the first month is paid.
+    const plan = [...stripe.shop.subscriptions.values()].at(-1);
+    plan.status = "active";
+    await stripe.tell("invoice.paid", { id: stripe.shop.bill(plan.id, 1000).id });
+    await stripe.tell("customer.subscription.updated", { id: plan.id });
+    await member.reload();
+    await member.getByRole("button", { name: "See what you'd pay today" }).click();
+    await member.getByText(/You pay CA?\$1[45]\.\d\d today/).waitFor();
+    await member.getByRole("heading", { name: "Move up to Premium" }).scrollIntoViewIfNeeded();
+    await looks(member, "move-up");
+    await member.evaluate(() => localStorage.setItem("language", "ar"));
+    await member.reload();
+    await member.getByRole("button", { name: "اعرف ما ستدفعه اليوم" }).click();
+    await member.getByRole("button", { name: "انتقل الآن" }).scrollIntoViewIfNeeded();
+    await looks(member, "move-up-arabic");
+    await member.evaluate(() => localStorage.removeItem("language"));
+    await member.reload();
+    await member.getByRole("button", { name: "See what you'd pay today" }).click();
+    await member.getByRole("button", { name: "Move up now" }).click();
+    await member.getByText("Everything in Premium is open to you now.").waitFor();
+    assert.equal(await member.getByRole("heading", { name: "Move up to Premium" }).count(), 0);
+    await looks(member, "premium");
   });
 
   assert.deepEqual(problems, []);

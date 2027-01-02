@@ -20,6 +20,8 @@ export interface Me {
   offersConsent: boolean;
   /** Whether member extras are open to them. */
   paying: boolean;
+  /** The ids of every level open to them, lowest first. */
+  levels: string[];
   /** What they were given privately, or null. */
   access: MyAccess | null;
   /** What they pay for, or null. */
@@ -75,10 +77,15 @@ export interface MyMembership {
   endsAt: number | null;
 }
 
-/** Something that can be bought now. title is the episode, the show or the level. */
-export interface Offer { priceId: string; kind: "episode" | "show" | "tier"; period: "once" | "month" | "year"; title: string; amount: number; currency: string; trialDays: number }
+/**
+ * Something that can be bought now. title is the episode, the show or the level, and tier is the level's id.
+ * isMove: it changes the membership they already pay for, so it is paid with the same card and only the difference is charged.
+ */
+export interface Offer { tier?: string; isMove?: boolean; priceId: string; kind: "episode" | "show" | "tier"; period: "once" | "month" | "year"; title: string; amount: number; currency: string; trialDays: number }
 /** open: there is nothing to buy, because it is already theirs. */
 export interface Offers { open: boolean; offers: Offer[] }
+/** What moving up a level costs today, for the rest of the time already paid for. at fixes the moment it is worked out for. */
+export interface MovePrice { amount: number; currency: string; at: number }
 
 /** A price the owner set. An amount of null means it isn't sold that way. */
 export interface AdminPrice { period: Offer["period"]; amount: number | null; trialDays: number }
@@ -127,7 +134,8 @@ export interface Tag extends Named, Opens { people: number; expiresAt: number | 
 /** An empty value means any. */
 export interface PeopleFilter {
   find: string;
-  level: "" | "members" | "free";
+  /** "members" is anyone with a level, and the id of a tier is that level and up. */
+  level: "" | "members" | "free" | (string & {});
   /** Active means they listened in the last 30 days. */
   activity: "" | "active" | "quiet" | "never";
   /** How they pay, if they do. A free trial isn't paying yet, and access the owner gave never counts. */

@@ -15,9 +15,10 @@ export const brand = {
   repeat: { times: [3, 7, 33, 100], minutes: [5, 10, 15, 30, 60] },
   /**
    * The levels of paid access, lowest first. Each includes everything in the ones before it.
-   * An id is saved with people's access, so don't change it later. The names can change.
+   * An id is saved with people's access, so don't change it later. The names can change, in arabic.ts too.
+   * Nobody is offered a level until you give it a price in Manage, under Payments.
    */
-  tiers: [{ id: "member", name: "Member" }],
+  tiers: [{ id: "member", name: "Member" }, { id: "premium", name: "Premium" }],
   /**
    * What prices are in, as a three-letter code. `live` allows real payments: until it is true the app only accepts a Stripe test key,
    * and only the testers you name in Manage can buy. Before turning it on, settle sales tax.
