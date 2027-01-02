@@ -180,6 +180,24 @@ describe("daily reminders", () => {
     expect((await send("/daily-reminders/other", ada, { minute: 1, timeZone: "UTC" })).status).toBe(404);
   });
 
+  it("says a new line each day, in the language each phone uses the app in", async () => {
+    clock(NOON);
+    const ada = await listener("ada@example.com", { news: false });
+    const relief = daily.reminders.find(({ id }) => id === "relief")!;
+    expect(relief.arabic).toHaveLength(relief.lines.length);
+    await send("/phones", ada, { endpoint: "https://fcm.googleapis.com/tablet", ...PHONE_KEYS, timeZone: "UTC", language: "ar" }, "POST");
+    await send("/daily-reminders/relief", ada, { minute: 13 * 60, timeZone: "UTC" });
+    delivery();
+    const said: string[] = [];
+    const encode = TextEncoder.prototype.encode;
+    vi.spyOn(TextEncoder.prototype, "encode").mockImplementation(function (this: TextEncoder, text = "") { said.push(text); return encode.call(this, text); });
+    for (let day = 0; day < relief.lines.length; day++) await run(NOON + 3_600_000 + day * DAY_MS);
+    const sent = (lines: [string, string][]) => lines.filter(([title, under]) => said.some((text) => text.includes(JSON.stringify(title)) && text.includes(JSON.stringify(under)))).length;
+    expect([sent(relief.lines), sent(relief.arabic!)]).toEqual([7, 7]);
+    await send("/phones", ada, { endpoint: "https://fcm.googleapis.com/tablet", ...PHONE_KEYS, timeZone: "UTC", language: "en" }, "POST");
+    expect(await count(env.MAIN_DB, "SELECT COUNT(*) AS n FROM push_subscriptions WHERE language = 'en'")).toBe(2);
+  });
+
   it("follows them to another time zone", async () => {
     clock(NOON);
     const ada = await listener("ada@example.com", { news: false });

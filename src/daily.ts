@@ -43,9 +43,12 @@ export async function sendDaily(env: Bindings, now: number, most: number): Promi
     const { meta } = await db.prepare("UPDATE daily_reminders SET next_at = ? WHERE user_id = ? AND kind = ? AND next_at = ?").bind(nextAt(now, minute, time_zone), user_id, kind, next_at).run();
     const about = daily.reminders.find(({ id }) => id === kind);
     if (meta.changes === 0 || !about || now - next_at > TOO_LATE_MS) continue;
-    const [title, body] = about.lines[Math.floor(next_at / DAY_MS) % about.lines.length]!;
-    const { results: phones } = await db.prepare("SELECT endpoint, p256dh, auth FROM ringing_phones WHERE user_id = ? ORDER BY created_at DESC LIMIT ?").bind(user_id, PHONES).all<Phone>();
-    await Promise.all(phones.map((phone) => sendTo(env, phone, { title, body, path: about.opens }, now, KEEP_TRYING_SECONDS)));
+    const { results: phones } = await db.prepare("SELECT endpoint, p256dh, auth, language FROM ringing_phones WHERE user_id = ? ORDER BY created_at DESC LIMIT ?").bind(user_id, PHONES).all<Phone & { language: string }>();
+    await Promise.all(phones.map((phone) => {
+      const lines = (phone.language === "ar" && about.arabic) || about.lines;
+      const [title, body] = lines[Math.floor(next_at / DAY_MS) % lines.length]!;
+      return sendTo(env, phone, { title, body, path: about.opens }, now, KEEP_TRYING_SECONDS);
+    }));
     used += phones.length;
   }
   return used;

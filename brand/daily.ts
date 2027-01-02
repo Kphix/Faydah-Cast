@@ -1,5 +1,9 @@
 import type { Method } from "../shared/hijri";
 
+type Lines = [title: string, under: string][];
+/** `arabic` holds the same lines in the same order, for phones that use the app in Arabic. Without it they get the English. */
+interface DailyKind { id: string; name: string; usually: string; opens: string; lines: Lines; arabic?: Lines }
+
 // The tools people can use every day. Switch each one on or off under `features` in brand.ts, and set their order in tools.ts.
 export const daily = {
   title: "Tools",
@@ -74,7 +78,24 @@ export const daily = {
       ["Time for your tasbih", "Your beads are ready when you are."],
       ["A quiet minute with your beads", "Tap to carry on counting."],
     ] },
-  ] as { id: string; name: string; usually: string; opens: string; lines: [title: string, under: string][] }[],
+    { id: "relief", name: "Breathing space", usually: "16:30", opens: "/", lines: [
+      ["Long day? Try this", "Take two quiet minutes before you walk in the door."],
+      ["Put one thing down", "Pick one task that can wait until tomorrow, and let it wait."],
+      ["A small break for your eyes", "Leave your phone in another room for ten minutes."],
+      ["Let your shoulders drop", "Breathe out slowly, three times."],
+      ["Make room for your next prayer", "Find a quiet spot for it now, so you don't have to rush."],
+      ["You don't have to carry it alone", "Send a short message to someone you trust."],
+      ["A few minutes just for you", "Make a warm drink, and sit down while you have it."],
+    ], arabic: [
+      ["يوم طويل؟ جرّب هذا", "خذ دقيقتين من الهدوء قبل أن تدخل البيت."],
+      ["ضع عنك شيئًا واحدًا", "اختر مهمة يمكنها الانتظار إلى الغد، ودعها تنتظر."],
+      ["استراحة قصيرة لعينيك", "اترك هاتفك في غرفة أخرى عشر دقائق."],
+      ["أرخِ كتفيك", "ازفر ببطء، ثلاث مرات."],
+      ["أفسح وقتًا لصلاتك القادمة", "ابحث الآن عن مكان هادئ لها، حتى لا تستعجل."],
+      ["لست مضطرًا إلى حمل ذلك وحدك", "أرسل رسالة قصيرة إلى شخص تثق به."],
+      ["دقائق لك وحدك", "حضّر مشروبًا دافئًا، واجلس وأنت تشربه."],
+    ] },
+  ] as DailyKind[],
   /** Adhkar each person keeps for themselves: typed, recorded, or added as a sound or a picture. They stay on that person's device. */
   adhkar: {
     name: "My adhkar",

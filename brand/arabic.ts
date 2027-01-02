@@ -970,6 +970,7 @@ export const arabic: Record<string, string | Counted> = {
   "Daily reminders": "التذكيرات اليومية",
   "Morning adhkar": "أذكار الصباح",
   "Evening adhkar": "أذكار المساء",
+  "Breathing space": "متنفَّس",
   "Time for {0}": "وقت {0}",
   "Sign in to get reminders.": "سجّل الدخول لتصلك التذكيرات.",
   "Your notifications are muted, so these won't come.": "إشعاراتك مكتومة، لذلك لن تصلك هذه التذكيرات.",

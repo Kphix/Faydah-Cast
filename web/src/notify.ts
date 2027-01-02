@@ -36,7 +36,7 @@ async function register(): Promise<void> {
   const { pushManager } = await navigator.serviceWorker.ready;
   const phone = (await pushManager.getSubscription()) ?? (await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decode(key!) }));
   const { endpoint, keys } = phone.toJSON();
-  await api("/phones", { method: "POST", body: { endpoint, p256dh: keys?.p256dh, auth: keys?.auth, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+  await api("/phones", { method: "POST", body: { endpoint, p256dh: keys?.p256dh, auth: keys?.auth, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, language } });
 }
 
 /** Call straight from a tap. Returns whether this device will now get notifications. */
