@@ -23,6 +23,10 @@
   --ink: light-dark(#1f271b, #ffffff);
   --soft: light-dark(#34423a, #dcf0ff);
   --accent: light-dark(#07507f, #f0dca4);
+  /* The stars and shields in trivia. */
+  --gold: #cdb166;
+  --silver: #9db4c4;
+  --bronze: #b5783f;
   --fill: #cdb166;
   --on-fill: #1f271b;
   /* The star on tools for members. */

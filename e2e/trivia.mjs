@@ -45,13 +45,13 @@ async function step(name, run) {
   await run();
   console.log(`✓ ${name}`);
 }
-/** Answers whatever is on screen with the first answer, to the end. */
-async function play(page, onAnswer) {
+/** Answers whatever is on screen with the first answer, or the one pick finds, to the end. */
+async function play(page, onAnswer, pick = async () => page.locator(".answers button").first()) {
   for (let i = 1; i <= 10; i++) {
     await page.getByText(`Question ${i} of 10`).waitFor();
-    await page.locator(".answers button").first().click();
+    await (await pick()).click();
     await page.locator(".answers [data-mark=right]").waitFor();
-    if (i === 1) await onAnswer?.();
+    await onAnswer?.(i);
     await page.getByRole("button", { name: i === 10 ? "See how I did" : "Next question" }).click();
   }
   await page.getByText(/^You got \d+ of 10$/).waitFor();
@@ -99,10 +99,22 @@ try {
     await owner.getByRole("button", { name: "Take my name off the board" }).waitFor();
     await owner.getByRole("button", { name: "Hadith" }).click();
     await owner.getByRole("button", { name: "Hard", exact: true }).click();
+    await owner.getByText("This level opens at 300 points. You have 0.").waitFor();
+    assert.ok(await owner.getByRole("button", { name: "Start", exact: true }).isDisabled());
+    await owner.getByRole("button", { name: "Easy", exact: true }).click();
     await looks(owner, "trivia-home");
+    const { questions } = await owner.evaluate(async () => (await fetch("/api/admin/trivia")).json());
+    const answers = new Map(questions.map(({ english }) => [english.question, english.answers[0]]));
     await owner.getByRole("button", { name: "Start", exact: true }).click();
-    await play(owner, () => looks(owner, "trivia-answer"));
+    await play(owner, (i) => i === 3 && looks(owner, "trivia-answer"), async () => owner.locator(".answers button", { hasText: answers.get(await owner.locator(".quiz h2").innerText()) }).first());
+    await owner.getByRole("img", { name: "3 stars of 3" }).waitFor();
+    await owner.getByText("You have a new title: Dune").waitFor();
+    await owner.getByText("A good place to stop for today.").waitFor();
     await looks(owner, "trivia-round");
+    await owner.goto(`${server.url}${PAGE}`);
+    await owner.locator("summary", { hasText: "Your shields" }).click();
+    await owner.getByText("Gold. Complete").waitFor();
+    await looks(owner, "trivia-shields");
   });
 
   await step("one family invites another", async () => {
