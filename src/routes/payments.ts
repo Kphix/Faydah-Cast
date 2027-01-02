@@ -4,7 +4,7 @@ import { leaving } from "../../brand/leaving";
 import type { AdminPrice, Offer, PaymentsPage, Sale } from "../../shared/types";
 import { adminOnly, readyListener } from "../auth";
 import type { AppContext, AppEnv } from "../env";
-import { billingPage, connect, handleEvent, offersFor, readSetup, startCheckout, type StripeEvent, syncSession } from "../payments";
+import { billingPage, connect, handleEvent, movePrice, moveUp, offersFor, readSetup, startCheckout, type StripeEvent, syncSession } from "../payments";
 import { answerComeBack, leave, readLeaving, saveReason, stay } from "../leaving";
 import { isLiveKey, signedByStripe, StripeError } from "../stripe";
 import { logged } from "./admin";
@@ -78,9 +78,20 @@ export const payments = new Hono<AppEnv>()
     const price = await c.env.MAIN_DB.prepare("SELECT kind, target_id FROM prices WHERE id = ?").bind(session.metadata?.price_id ?? "").first<{ kind: Offer["kind"]; target_id: string }>();
     if (!price) fail(404, "That payment isn't here.");
     // Some ways to pay take days to clear. Until then nothing opens.
-    return c.json({ paid: session.payment_status !== "unpaid", kind: price.kind, to: price.kind === "tier" ? "/" : `/${price.kind}/${price.target_id}` });
+    return c.json({ paid: session.payment_status !== "unpaid", kind: price.kind, to: price.kind === "tier" ? "/" : `/${price.kind}/${price.target_id}`, tier: price.kind === "tier" ? price.target_id : undefined });
   })
   .post("/billing", async (c) => c.json({ url: await asking(billingPage(c.env, readyListener(c))) }))
+  /** What moving up a level costs today, asked before anyone agrees to it. */
+  .post("/membership/move/price", async (c) => {
+    const listener = readyListener(c);
+    return c.json(await asking(movePrice(c.env, listener, uuid((await readJson(c)).priceId, "Price"))));
+  })
+  .post("/membership/move", async (c) => {
+    const listener = readyListener(c);
+    const body = await readJson(c);
+    await asking(moveUp(c.env, listener, uuid(body.priceId, "Price"), whole(body.at, "Time", 0, Number.MAX_SAFE_INTEGER)), "We couldn't change your membership just now. Please try again.");
+    return c.json({ ok: true });
+  })
   /** Cancels straight away, whether or not they say why. */
   .post("/membership/cancel", async (c) => {
     const listener = readyListener(c);

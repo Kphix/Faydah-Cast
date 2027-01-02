@@ -1,5 +1,6 @@
+import { brand } from "../brand/brand";
 import type { Paying, PeopleFilter } from "../shared/types";
-import { accessValues, HAS_ACCESS } from "./access";
+import { accessValues, HAS_ACCESS, tiersFrom } from "./access";
 import type { Bindings } from "./env";
 import { DAY_MS, fail, uuid } from "./util";
 
@@ -32,7 +33,7 @@ const maybeId = (value: unknown, name: string) => (value ? uuid(value, name) : "
 export function readFilter(body: Record<string, unknown>): PeopleFilter {
   return {
     find: typeof body.find === "string" ? body.find.trim().toLowerCase().slice(0, 100) : "",
-    level: one(body.level, ["", "members", "free"], "Level"),
+    level: one(body.level, ["", "members", "free", ...brand.tiers.map(({ id }) => id)], "Level"),
     activity: one(body.activity, ["", "active", "quiet", "never"], "Listening"),
     paying: one(body.paying, ["", "any", "subscription", "once", "trial", "past", "never"], "Paying"),
     tagId: maybeId(body.tagId, "Tag"), topicId: maybeId(body.topicId, "Topic"), segmentId: maybeId(body.segmentId, "Segment"),
@@ -48,7 +49,8 @@ export async function matching(env: Bindings, filter: PeopleFilter, now: number)
     add(`(instr(lower(u."email"), ?) > 0 OR instr(lower((SELECT coalesce(display_name, '') FROM profiles WHERE user_id = u."id")), ?) > 0
       OR EXISTS (SELECT 1 FROM user_tags JOIN tags ON tags.id = tag_id WHERE user_id = u."id" AND instr(lower(tags.name), ?) > 0))`, filter.find, filter.find, filter.find);
   }
-  if (filter.level) add(filter.level === "members" ? HAS_ACCESS : `NOT ${HAS_ACCESS}`, ...accessValues(now));
+  if (filter.level === "members" || filter.level === "free") add(filter.level === "members" ? HAS_ACCESS : `NOT ${HAS_ACCESS}`, ...accessValues(now));
+  else if (filter.level) add(HAS_ACCESS, now, tiersFrom(filter.level), tiersFrom(filter.level));
   if (filter.paying) add(PAYING[filter.paying]);
   if (filter.tagId) add('EXISTS (SELECT 1 FROM user_tags WHERE user_id = u."id" AND tag_id = ?)', filter.tagId);
   if (filter.topicId) add('EXISTS (SELECT 1 FROM listener_topics WHERE user_id = u."id" AND topic_id = ?)', filter.topicId);

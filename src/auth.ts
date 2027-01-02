@@ -4,7 +4,7 @@ import { emailOTP } from "better-auth/plugins";
 import type { MiddlewareHandler } from "hono";
 import { sendCode } from "./email";
 import type { AppContext, AppEnv, Bindings } from "./env";
-import { accessGivenTo, ownerEmails } from "./access";
+import { accessGivenTo, currentTiers, ownerEmails } from "./access";
 import { isLiveKey } from "./stripe";
 import { DAY_MS, emailAddress, fail, keyedHash } from "./util";
 
@@ -101,7 +101,7 @@ export const loadListener: MiddlewareHandler<AppEnv> = async (c, next) => {
       const [profile, access, paid, shop] = await Promise.all([
         c.env.MAIN_DB.prepare("SELECT display_name, font FROM profiles WHERE user_id = ?").bind(id).first<{ display_name: string | null; font: string | null }>(),
         emailVerified ? accessGivenTo(c.env.MAIN_DB, email) : null,
-        c.env.MAIN_DB.prepare("SELECT tier, trial FROM paid_tiers WHERE user_id = ? ORDER BY trial LIMIT 1").bind(id).first<{ tier: string; trial: number }>(),
+        c.env.MAIN_DB.prepare("SELECT t.tier, t.trial FROM paid_tiers t LEFT JOIN json_each(?) level ON level.value = t.tier WHERE t.user_id = ? ORDER BY level.key DESC, t.trial LIMIT 1").bind(currentTiers(), id).first<{ tier: string; trial: number }>(),
         c.env.STRIPE_SECRET_KEY ? c.env.MAIN_DB.prepare("SELECT live, ? IN (SELECT value FROM json_each(testers)) AS tester FROM stripe_setup").bind(email.toLowerCase()).first<{ live: number; tester: number }>() : null,
       ]);
       c.set("listener", {
