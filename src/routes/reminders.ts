@@ -73,10 +73,10 @@ export const reminders = new Hono<AppEnv>()
     // A shared phone belongs to whoever is signed in on it now.
     const zone = timeZone(body.timeZone);
     await c.env.MAIN_DB.prepare(
-      `INSERT INTO push_subscriptions (endpoint, user_id, created_at, p256dh, auth, time_zone) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-       ON CONFLICT (endpoint) DO UPDATE SET user_id = ?2, created_at = ?3, p256dh = ?4, auth = ?5, time_zone = ?6`,
+      `INSERT INTO push_subscriptions (endpoint, user_id, created_at, p256dh, auth, time_zone, language) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+       ON CONFLICT (endpoint) DO UPDATE SET user_id = ?2, created_at = ?3, p256dh = ?4, auth = ?5, time_zone = ?6, language = ?7`,
     )
-      .bind(endpoint, listener.id, Date.now(), p256dh, auth, zone).run();
+      .bind(endpoint, listener.id, Date.now(), p256dh, auth, zone, body.language === "ar" ? "ar" : "en").run();
     const now = Date.now();
     await Promise.all([
       moveDaily(c.env, listener.id, zone, now), moveOwnReminders(c.env, listener.id, zone, now),
